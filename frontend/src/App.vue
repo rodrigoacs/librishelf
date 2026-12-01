@@ -8,7 +8,8 @@
       href="#main-content"
     >{{ t('common.skipToContent') }}</a>
 
-    <NavigationMenu v-if="showNavigation" />
+    <!-- Celular: só a barra de abas (sem gaveta, sem barra do topo) -->
+    <NavigationMenu v-if="showNavigation && !phone" />
 
     <main
       class="main-content"
@@ -32,13 +33,14 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import NavigationMenu from './components/NavigationMenu.vue'
 import ToastHost from './components/ui/ToastHost.vue'
 import ConfirmHost from './components/ui/ConfirmHost.vue'
 import { isAuthenticated, currentUser } from './services/session.js'
+import { refreshPendingRequests } from './services/social.js'
 import EmailBanner from './components/EmailBanner.vue'
 import OfflineBanner from './components/OfflineBanner.vue'
 import TabBar from './components/TabBar.vue'
@@ -56,6 +58,12 @@ const showNavigation = computed(() => {
   if (route.meta.public) return isAuthenticated.value
   return Boolean(route.meta.requiresAuth)
 })
+
+// Selo da Comunidade (barra de abas, menu lateral, Início): confere os
+// pedidos ao trocar de tela (no máximo 1×/min, services/social.js)
+watch(() => route.path, () => {
+  if (showNavigation.value && currentUser.value) refreshPendingRequests()
+}, { immediate: true })
 
 // Versão nova dos termos: pede o aceite em qualquer tela com o menu, menos
 // nas páginas dos termos (para ler antes) e em Conta (para quem não concorda

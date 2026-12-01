@@ -1,7 +1,7 @@
 <template>
   <div class="page home-container">
     <PullRefresh :state="pull" />
-    <PageHeader :title="greeting">
+    <PageHeader :title="t('menu.home')">
       <template #subtitle>
         <p
           v-if="summary"
@@ -15,11 +15,24 @@
           height="1.1rem"
         />
       </template>
-      <template
-        v-if="!isEmpty && !loadError"
-        #actions
-      >
+      <template #actions>
+        <!-- Celular: o avatar abre a Conta (adicionar fica no "+" da barra) -->
+        <router-link
+          v-if="phone"
+          :to="{ name: 'settings' }"
+          class="account-avatar"
+          :aria-label="t('menu.settings')"
+          data-press
+        >
+          <ReaderAvatar
+            :username="currentUser?.name ?? ''"
+            :avatar="currentUser?.avatarVersion ?? null"
+            size="bar"
+            solid
+          />
+        </router-link>
         <AppButton
+          v-else-if="!isEmpty && !loadError"
           :label="t('home.addBook')"
           icon="pi pi-plus"
           class="btn-primary add-btn-home"
@@ -28,55 +41,34 @@
       </template>
     </PageHeader>
 
-    <!-- Avisos entram junto com o conteúdo, não por cima do esqueleto -->
-    <!-- Pulou os primeiros passos (pacote 42): retoma de onde parou -->
-    <router-link
-      v-if="resumeOnboarding"
-      :to="{ name: 'onboarding' }"
-      class="notice"
-    >
-      <i
-        class="pi pi-compass"
-        aria-hidden="true"
-      ></i>
-      <span>{{ t('home.resumeOnboarding') }}</span>
-      <i
-        class="pi pi-angle-right notice-arrow"
-        aria-hidden="true"
-      ></i>
-    </router-link>
-
-    <router-link
-      v-if="!loading && pendingRequests > 0"
-      :to="{ name: 'community' }"
-      class="notice"
-    >
-      <i
-        class="pi pi-user-plus"
-        aria-hidden="true"
-      ></i>
-      <span>{{ t('home.pendingRequests', { n: pendingRequests }, pendingRequests) }}</span>
-      <i
-        class="pi pi-angle-right notice-arrow"
-        aria-hidden="true"
-      ></i>
-    </router-link>
-
-    <router-link
-      v-if="readThisYear > 0"
-      :to="{ name: 'year' }"
-      class="notice year-notice"
-    >
-      <i
-        class="pi pi-sparkles"
-        aria-hidden="true"
-      ></i>
-      <span>{{ t('home.yearInBooks', { year: new Date().getFullYear(), n: readThisYear }, readThisYear) }}</span>
-      <i
-        class="pi pi-angle-right notice-arrow"
-        aria-hidden="true"
-      ></i>
-    </router-link>
+    <!-- Atalhos (cada linha só quando faz sentido), juntos com o conteúdo -->
+    <GroupedList v-if="shortcuts">
+      <!-- Pulou os primeiros passos (pacote 42): retoma de onde parou -->
+      <GroupedRow
+        v-if="resumeOnboarding"
+        :label="t('home.resumeOnboarding')"
+        icon="pi pi-compass"
+        tone="green"
+        :to="{ name: 'onboarding' }"
+      />
+      <GroupedRow
+        v-if="showRequests"
+        :label="t('home.requestsRow')"
+        :aria-label="t('home.pendingRequests', { n: pendingRequests }, pendingRequests)"
+        icon="pi pi-user-plus"
+        tone="blue"
+        :badge="pendingRequests"
+        :to="{ name: 'community', query: { tab: 'requests' } }"
+      />
+      <GroupedRow
+        v-if="readThisYear > 0"
+        :label="t('home.yearRow')"
+        :value="t('home.yearValue', { n: readThisYear, year: currentYear })"
+        icon="pi pi-calendar"
+        tone="orange"
+        :to="{ name: 'year' }"
+      />
+    </GroupedList>
 
     <!-- Carregando: o mesmo desenho das seções (Lendo agora + estante) -->
     <div
@@ -188,25 +180,36 @@
         aria-labelledby="home-reading-title"
       >
         <div class="shelf-head">
-          <h2 class="section-title" id="home-reading-title">{{ t('home.readingNow') }}</h2>
-          <router-link
-            v-if="readingTotal > READING_SHOWN"
-            :to="{ name: 'library', query: { status: 'reading' } }"
-            class="see-all"
-          >{{ t('home.seeReading') }}</router-link>
+          <h2
+            id="home-reading-title"
+            class="section-title"
+          >
+            <router-link
+              :to="{ name: 'library', query: { status: 'reading' } }"
+              class="title-link"
+            >{{ t('home.readingNow') }}<i
+              class="pi pi-chevron-right"
+              aria-hidden="true"
+            ></i></router-link>
+          </h2>
         </div>
 
-        <div
-          v-if="readingBooks.length"
-          class="reading-grid"
-        >
-          <ReadingNowCard
-            v-for="book in readingBooks.slice(0, READING_SHOWN)"
-            :key="book.book_id"
-            :book="book"
-            @updated="reload"
-          />
-        </div>
+        <template v-if="readingBooks.length">
+          <div class="reading-grid">
+            <ReadingNowCard
+              v-for="(book, index) in readingBooks"
+              :key="book.book_id"
+              :book="book"
+              class="stagger-in"
+              :style="{ '--i': index }"
+              @updated="reload"
+            />
+          </div>
+          <p
+            v-if="readingBooks.length > 1"
+            class="reading-hint"
+          >{{ t('home.readingSwipe', { n: readingBooks.length }) }}</p>
+        </template>
 
         <!-- Nada em "Lendo": um convite em vez da seção sumir -->
         <form
@@ -373,10 +376,13 @@ import { useToast } from '../services/toast.js'
 import { useRouter } from 'vue-router'
 import { holdScroll } from '../services/scrollRestore.js'
 import SearchField from '../components/ui/SearchField.vue'
+import GroupedList from '../components/ui/GroupedList.vue'
+import GroupedRow from '../components/ui/GroupedRow.vue'
+import { useIsPhone } from '../composables/useIsPhone.js'
 
 const SHELF_SIZE = 6
-// "Lendo agora" em destaque: até 3 cards grandes
-const READING_SHOWN = 3
+// "Lendo agora": carrossel no celular, grade no largo; o resto pelo título
+const READING_SHOWN = 8
 const ACTIVITY_SIZE = 4
 
 const { t } = useI18n()
@@ -386,7 +392,6 @@ const router = useRouter()
 const loading = ref(true)
 const recentBooks = ref([])
 const readingBooks = ref([])
-const readingTotal = ref(0)
 const inviteSearch = ref('')
 const goal = ref(null)
 const recommendations = ref([])
@@ -401,19 +406,21 @@ const retrying = ref(false)
 // Só é "vazia" se a estante carregou; falha de rede ou 500 mostra o erro
 const isEmpty = computed(() => !loading.value && !loadError.value && total.value === 0)
 
-const greeting = computed(() => {
-  const hour = new Date().getHours()
-  const key = hour < 5 ? 'home.evening' : hour < 12 ? 'home.morning' : hour < 18 ? 'home.afternoon' : 'home.evening'
-  return t(key, { name: currentUser.value?.name ?? '' })
-})
+const currentYear = new Date().getFullYear()
+const phone = useIsPhone()
+const showRequests = computed(() => !loading.value && pendingRequests.value > 0)
+const shortcuts = computed(() => resumeOnboarding.value || showRequests.value || readThisYear.value > 0)
 
+// "150 livros · 25 lidos em 2026 · meta de 12 cumprida"
 const summary = computed(() => {
   if (loading.value || loadError.value || total.value === 0) return ''
-  let read
-  if (!goal.value) read = t('home.readThisYear', { n: readThisYear.value }, readThisYear.value)
-  else if (readThisYear.value >= goal.value) read = t('home.goalDone', { n: readThisYear.value, goal: goal.value })
-  else read = t('home.readOfGoal', { n: readThisYear.value, goal: goal.value })
-  return `${t('home.totalBooks', { n: total.value }, total.value)} · ${read}`
+  const parts = [
+    t('home.totalBooks', { n: total.value }, total.value),
+    t('home.readThisYear', { n: readThisYear.value, year: currentYear }, readThisYear.value)
+  ]
+  if (goal.value && readThisYear.value >= goal.value) parts.push(t('home.goalDone', { goal: goal.value }))
+  else if (goal.value) parts.push(t('home.readOfGoal', { n: readThisYear.value, goal: goal.value }))
+  return parts.join(' · ')
 })
 
 // Livro novo pelo "+" da barra de abas (celular)
@@ -427,12 +434,10 @@ async function reload() {
       api.getDashboardStats()
     ])
     readingBooks.value = reading.result || []
-    readingTotal.value = reading.total || 0
     goal.value = stats.goal ?? null
     recentBooks.value = recent.result || []
     total.value = recent.total || 0
-    const year = new Date().getFullYear()
-    readThisYear.value = stats.readingByYear?.find(entry => Number(entry.year) === year)?.count ?? 0
+    readThisYear.value = stats.readingByYear?.find(entry => Number(entry.year) === currentYear)?.count ?? 0
     loadError.value = false
   } catch {
     // Mantém o que já estava na tela; sem nada carregado, mostra o erro
@@ -505,11 +510,6 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-/* Visual do aviso em main.css (.notice) */
-.notice {
-  margin-top: -1rem;
-}
-
 .home-container {
   /* Casca e recuo em .page (main.css); conteúdo na largura toda */
   display: flex;
@@ -537,6 +537,48 @@ onMounted(async () => {
 
 .shelf-head h2 {
   margin: 0;
+}
+
+.title-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: inherit;
+  text-decoration: none;
+}
+
+.title-link .pi {
+  color: var(--text-secondary);
+  font-size: 0.8em;
+}
+
+.title-link:hover .pi {
+  color: var(--main-color);
+}
+
+.title-link:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+  border-radius: var(--radius-sm);
+}
+
+.reading-hint {
+  display: none;
+  margin: var(--space-2) 0 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-footnote);
+}
+
+/* Avatar de 44 px que abre a Conta (celular) */
+.account-avatar {
+  display: inline-flex;
+  border-radius: 50%;
+  text-decoration: none;
+}
+
+.account-avatar:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
 }
 
 .see-all {
@@ -758,16 +800,30 @@ onMounted(async () => {
 
 @media (max-width: 639.98px) {
   .home-container {
-    gap: var(--space-6);
+    gap: var(--space-5);
   }
 
-  /* Adicionar fica no "+" da barra de abas */
-  .home-container > .page-header :deep(.page-header-actions) {
-    display: none;
-  }
-
+  /* Carrossel: cards de 312 px (cabem "Atualizar" e "Terminei" lado a lado
+     com a Inter) que rolam para o lado, um encaixado por vez.
+     O contain impede que a largura dos cards estique a página inteira. */
   .reading-grid {
-    grid-template-columns: minmax(0, 1fr);
+    contain: inline-size;
+    display: flex;
+    gap: var(--space-3);
+    margin: 0 calc(-1 * var(--page-pad-x));
+    padding: 0 var(--page-pad-x) var(--space-1);
+    overflow-x: auto;
+    scroll-padding-inline: var(--page-pad-x);
+    scroll-snap-type: x mandatory;
+  }
+
+  .reading-grid > * {
+    flex: 0 0 min(312px, 84%);
+    scroll-snap-align: start;
+  }
+
+  .reading-hint {
+    display: block;
   }
 
   .reading-invite {

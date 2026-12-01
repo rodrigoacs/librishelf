@@ -13,7 +13,7 @@
       <a
         :href="href"
         class="nav-item"
-        :class="{ active: isActive || (item.route === '/lists' && route.name === 'list') }"
+        :class="{ active: isActive || (item.route === '/books/lists' && route.name === 'list') }"
         :aria-current="isExactActive ? 'page' : undefined"
         :style="{ '--i': index }"
         @click="event => onItemClick(event, navigate)"
@@ -53,58 +53,43 @@
 </template>
 
 <script setup>
-import { computed, watch } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { currentUser, logout } from '../../services/session.js'
-import { useToast } from '../../services/toast.js'
-import { pendingRequests, refreshPendingRequests, resetPendingRequests } from '../../services/social.js'
+import { currentUser } from '../../services/session.js'
+import { pendingRequests } from '../../services/social.js'
+import { useLogout } from '../../composables/useLogout.js'
 
 /**
- * Itens do menu lateral (gaveta no celular e no tablet) e o "Sair".
+ * Itens do menu lateral (fixo no computador, gaveta no tablet) e o "Sair".
  * Clique simples num item: emite `navigate` com a função de navegar do
  * router-link; quem tem a gaveta fecha antes e só então navega.
  */
 const emit = defineEmits(['navigate'])
 
-const router = useRouter()
 const route = useRoute()
 const { t } = useI18n()
-const toast = useToast()
+const handleLogout = useLogout()
 
 const items = computed(() => [
   { label: t('menu.home'), icon: 'pi pi-home', route: '/' },
   { label: t('menu.library'), icon: 'pi pi-book', route: '/books' },
-  { label: t('menu.lists'), icon: 'pi pi-list', route: '/lists' },
-  { label: t('menu.authors'), icon: 'pi pi-users', route: '/authors' },
-  { label: t('menu.publishers'), icon: 'pi pi-building', route: '/publishers' },
-  { label: t('menu.categories'), icon: 'pi pi-tags', route: '/tags' },
-  { label: t('menu.loans'), icon: 'pi pi-arrow-up-right', route: '/loans' },
+  { label: t('menu.lists'), icon: 'pi pi-list', route: '/books/lists' },
+  { label: t('menu.authors'), icon: 'pi pi-users', route: '/books/authors' },
+  { label: t('menu.publishers'), icon: 'pi pi-building', route: '/books/publishers' },
+  { label: t('menu.categories'), icon: 'pi pi-tags', route: '/books/tags' },
+  { label: t('menu.loans'), icon: 'pi pi-arrow-up-right', route: '/books/loans' },
   { label: t('menu.dashboard'), icon: 'pi pi-chart-bar', route: '/dashboard' },
   { label: t('menu.community'), icon: 'pi pi-globe', route: '/community', badge: pendingRequests.value },
   { label: t('menu.settings'), icon: 'pi pi-user', route: '/settings' },
   ...(currentUser.value?.isAdmin ? [{ label: t('menu.admin'), icon: 'pi pi-shield', route: '/admin' }] : [])
 ])
 
-// Selo da Comunidade: confere os pedidos ao trocar de tela (no máximo 1×/min)
-watch(() => route.path, () => {
-  if (currentUser.value) refreshPendingRequests()
-}, { immediate: true })
-
 // Ctrl/⌘/Shift/botão do meio continuam com o comportamento do navegador
 function onItemClick(event, navigate) {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
   event.preventDefault()
   emit('navigate', navigate)
-}
-
-async function handleLogout() {
-  // Mesmo se a chamada falhar, este aparelho sai; o pedido fica guardado e
-  // o servidor encerra a sessão quando o app voltar a ter conexão.
-  const { serverDone } = await logout()
-  resetPendingRequests()
-  if (!serverDone) toast.add({ severity: 'warn', detail: t('menu.logoutPending'), life: 10000 })
-  router.push('/login')
 }
 </script>
 

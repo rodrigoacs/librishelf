@@ -19,7 +19,25 @@
           :aria-controls="titleId"
           @click="titleExpanded = !titleExpanded"
         >{{ titleExpanded ? t('bookDialog.titleLess') : t('bookDialog.titleFull') }}</button>
-        <h2 class="book-author">{{ book.authors || (loading ? '' : t('bookDialog.unknownAuthor')) }}</h2>
+        <!-- Celular, livro do dono: cada autor é um link para os livros dele -->
+        <h2
+          v-if="phoneLayout && !isReadOnly && book.authorNames?.length"
+          class="book-author author-links"
+        >
+          <template
+            v-for="(name, index) in book.authorNames"
+            :key="name"
+          >
+            <router-link
+              :to="{ name: 'library', query: { author: name } }"
+              @click="emit('navigate')"
+            >{{ name }}</router-link><template v-if="index < book.authorNames.length - 1">, </template>
+          </template>
+        </h2>
+        <h2
+          v-else
+          class="book-author"
+        >{{ book.authors || (loading ? '' : t('bookDialog.unknownAuthor')) }}</h2>
         <template v-if="book.series && !loading">
           <router-link
             v-if="!isReadOnly"
@@ -45,24 +63,22 @@
             {{ seriesLabel }}
           </span>
         </template>
-        <!-- Celular: editora · páginas e categorias logo abaixo do autor -->
+        <!-- Celular: "Editora · 283 págs. · Categoria" e o status em menu -->
         <template v-if="phoneLayout && !loading && !loadFailed">
           <p
             v-if="phoneMeta"
             class="phone-meta"
           >{{ phoneMeta }}</p>
-          <div
-            v-if="tagList.length"
-            class="tags-list phone-tags"
-            :aria-label="t('bookDialog.tags')"
-          >
-            <span
-              v-for="(tag, index) in tagList"
-              :key="`${tag}-${index}`"
-              class="tag-chip"
-              :style="{ '--tag-color': tagColor(tag) }"
-            >{{ tag }}</span>
-          </div>
+          <MenuButton
+            v-if="!isReadOnly"
+            class="status-menu"
+            menu-id="book-status-menu"
+            variant="accent"
+            :icon="currentStatus === 'none' ? 'pi pi-plus' : STATUS_ICONS[currentStatus]"
+            :label="statusMenuLabel"
+            :aria-label="t('status.menuLabel', { status: statusMenuLabel })"
+            :items="statusItems"
+          />
         </template>
         <template v-if="!loading && !loadFailed && !(phoneLayout && !isReadOnly)">
           <StarRating
@@ -86,6 +102,8 @@
       <!-- Ações do dono (Editar, ⋯) ao lado do título -->
       <slot name="actions"></slot>
     </div>
+
+    <slot name="after-header"></slot>
 
     <div
       v-if="!loading && !loadFailed"
@@ -136,8 +154,22 @@
         </span>
       </div>
 
+      <GroupedList
+        v-if="phoneLayout && detailRows.length"
+        :title="t('bookDialog.details')"
+        hidden-title
+        class="detail-rows"
+      >
+        <GroupedRow
+          v-for="row in detailRows"
+          :key="row.key"
+          :label="row.label"
+          :value="row.value"
+        />
+      </GroupedList>
+
       <ul
-        v-if="bodyMeta.length"
+        v-else-if="bodyMeta.length"
         class="meta-line"
       >
         <li
@@ -200,6 +232,9 @@ import { computed, ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import StarRating from '../StarRating.vue'
 import PillButton from '../form/PillButton.vue'
+import MenuButton from '../ui/MenuButton.vue'
+import GroupedList from '../ui/GroupedList.vue'
+import GroupedRow from '../ui/GroupedRow.vue'
 import { tagColor } from '../../utils/tagColors.js'
 import { statusOf, STATUS_OPTIONS, STATUS_ICONS } from '../../utils/readingStatus.js'
 import { seriesText } from '../../utils/series.js'
@@ -235,14 +270,54 @@ function formatDate(value) {
   return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString(locale.value)
 }
 
-// Celular: "Editora Farol · 340 págs." (o ano e o ISBN ficam na linha de baixo)
+// Celular: "Selo Coruja · 283 págs. · Terror" (o ano e o ISBN vão para o
+// grupo de detalhes)
 const phoneMeta = computed(() => [
   props.book.publisher,
-  props.book.page_count ? t('bookDialog.pagesShort', { n: props.book.page_count }, props.book.page_count) : ''
+  props.book.page_count ? t('bookDialog.pagesShort', { n: props.book.page_count }, props.book.page_count) : '',
+  ...tagList.value
 ].filter(Boolean).join(' · '))
 
-// Linha de baixo: no celular sem a editora, que já subiu para o título
-const bodyMeta = computed(() => (props.phoneLayout ? metaItems.value.filter(item => item.key !== 'publisher') : metaItems.value))
+// Status em menu (celular): o atual marcado, "Tirar status" quando houver um
+const statusMenuLabel = computed(() => {
+  const status = currentStatus.value
+  if (status === 'read') return t('bookDialog.readOn', { date: shortDate(props.book.read_date) })
+  if (status === 'none') return t('status.none')
+  return statusCaption.value && status === 'reading' ? statusCaption.value : t(`status.${status}`)
+})
+
+const statusItems = computed(() => [
+  ...STATUS_OPTIONS.map(option => ({
+    label: t(`status.${option}`),
+    icon: STATUS_ICONS[option],
+    checked: currentStatus.value === option,
+    disabled: props.readSaving,
+    command: () => { if (currentStatus.value !== option) emit('change-status', option) }
+  })),
+  ...(currentStatus.value !== 'none'
+    ? [{ separator: true }, { label: t('status.clear'), icon: 'pi pi-times', disabled: props.readSaving, command: () => emit('change-status', currentStatus.value) }]
+    : [])
+])
+
+// "21 fev. 2024" (sem os "de" do pt; em inglês, "Feb 21, 2024")
+function shortDate(value) {
+  const date = value instanceof Date ? value : new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  return new Intl.DateTimeFormat(locale.value, { day: 'numeric', month: 'short', year: 'numeric' })
+    .formatToParts(date)
+    .map(part => (part.type === 'literal' && part.value.trim() === 'de' ? ' ' : part.value))
+    .join('')
+}
+
+// Celular: ano de publicação e ISBN num grupo de detalhes
+const detailRows = computed(() => metaItems.value.filter(item => item.key !== 'publisher').map(item => ({
+  key: item.key,
+  label: item.key === 'isbn' ? 'ISBN' : t('bookDialog.publishedLabel'),
+  value: item.key === 'isbn' ? props.book.isbn : item.text
+})))
+
+// Linha de baixo (tablet e computador): editora · ano · ISBN
+const bodyMeta = computed(() => metaItems.value)
 
 // Editora · ano · ISBN numa linha só; a data completa fica no title.
 const metaItems = computed(() => {
@@ -271,7 +346,7 @@ function measureTitle() {
   const el = titleEl.value
   // Só onde o CSS corta (line-clamp abaixo de 640 px)
   titleClamped.value = Boolean(el) && !titleExpanded.value &&
-    getComputedStyle(el).webkitLineClamp !== 'none' && el.scrollHeight > el.clientHeight + 1
+    getComputedStyle(el).webkitLineClamp !== 'none' && el.scrollHeight > el.clientHeight + 4
 }
 
 let titleObserver = null
@@ -586,29 +661,45 @@ a.series-line:hover {
     padding-right: 0;
   }
 
+  /* Título em serifa 26/30, autor em link na cor de destaque */
+  .book-title {
+    font-size: 1.625rem;
+    line-height: 1.15;
+  }
+
+  .book-author {
+    font-size: var(--fs-body);
+    font-weight: 400;
+  }
+
+  .author-links a {
+    color: var(--main-color);
+    text-decoration: none;
+  }
+
+  .author-links a:hover {
+    text-decoration: underline;
+  }
+
   .phone-meta {
     margin: 0;
-    font-size: var(--fs-sm);
+    font-size: var(--fs-subhead);
     color: var(--text-secondary);
   }
 
-  .phone-tags {
-    margin-top: var(--space-1);
+  .status-menu {
+    align-self: flex-start;
+    margin-top: var(--space-2);
   }
 }
 
-.phone-meta,
-.phone-tags {
+.phone-meta {
   display: none;
 }
 
 @media (max-width: 639.98px) {
   .phone-meta {
     display: block;
-  }
-
-  .phone-tags {
-    display: flex;
   }
 }
 </style>

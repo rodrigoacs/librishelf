@@ -21,9 +21,6 @@
     "admin": "Admin",
     "adminRole": "Admin",
     "logoutPending": "You're signed out on this device. Without a connection the session is still open on the server: it will be closed as soon as the app is back online.",
-    "search": "Search books",
-    "appearance": "Appearance",
-    "menuTab": "Menu",
     "tabsLabel": "Main navigation",
     "loans": "Loans"
   },
@@ -54,11 +51,8 @@
     "undo": "Undo"
   },
   "home": {
-    "morning": "Good morning, {name}",
-    "afternoon": "Good afternoon, {name}",
-    "evening": "Good evening, {name}",
-    "totalBooks": "{n} book on the shelf | {n} books on the shelf",
-    "readThisYear": "none read this year | {n} read this year | {n} read this year",
+    "totalBooks": "{n} book | {n} books",
+    "readThisYear": "none read in {year} | {n} read in {year} | {n} read in {year}",
     "addBook": "Add book",
     "pendingRequests": "{n} person wants to follow you | {n} people want to follow you",
     "recentlyAdded": "Recently added",
@@ -72,25 +66,27 @@
     "tipRead": "Mark the books you have read and give them 1 to 5 stars.",
     "tipShare": "In Account, make your library public to share the link and find other readers.",
     "readingNow": "Reading now",
-    "seeReading": "See all",
-    "readOfGoal": "{n} of {goal} for this year's goal",
+    "readOfGoal": "{n} of {goal} for the goal",
     "recommended": "Recommended for you",
     "findReaders": "Find readers",
     "recSimilar": "{n} reader like you has it | {n} readers like you have it",
     "recPopular": "On {n} reader's shelf | On {n} readers' shelves",
     "recAdded": "On your list",
     "recAddedToast": "\"{title}\" was added to Want to read.",
-    "goalDone": "{n} read this year · {goal}-book goal reached",
+    "goalDone": "{goal}-book goal reached",
     "openBook": "Open \"{title}\"",
     "finished": "Finished",
     "finishedToast": "\"{title}\" moved to Read.",
     "inviteTitle": "What are you reading?",
     "inviteText": "Mark a book as Reading and it shows up here, with the date you started.",
     "inviteWant": "Pick from my Want to read list",
-    "yearInBooks": "Your {year} in books: see your recap | Your {year} in books: 1 book so far. See your recap | Your {year} in books: {n} books so far. See your recap",
     "loadError": "Your books are still saved. Check your connection and try again.",
     "loadErrorTitle": "Couldn't load your shelf",
-    "resumeOnboarding": "Continue your first steps"
+    "resumeOnboarding": "Continue your first steps",
+    "requestsRow": "Requests to follow you",
+    "yearRow": "Your year in books",
+    "yearValue": "{n} in {year}",
+    "readingSwipe": "{n} books · swipe to see the next one"
   },
   "book": {
     "toast_added": "Book added",
@@ -150,7 +146,7 @@
     "pages": "Pages"
   },
   "library": {
-    "search_ph": "Search by title, author or ISBN...",
+    "search_ph": "Title, author, publisher or ISBN",
     "search_ph_short": "Search books",
     "filters_adv": "Advanced filters",
     "filtering_by": "Filtering by:",
@@ -218,7 +214,20 @@
     "dimCount": "{dim}: {n} selected | {dim}: {n} selected",
     "pickerSearch": "Search {name}",
     "pickerEmpty": "Nothing found",
-    "countBooks": "{n} book | {n} books"
+    "countBooks": "{n} book | {n} books",
+    "shortcuts": "Library sections",
+    "moreActions": "More library actions",
+    "sortMenu": "Sort and filter: {current}",
+    "moreFilters": "More filters",
+    "sortShort": {
+      "recent": "Recent",
+      "title": "Title",
+      "authors": "Author",
+      "readDate": "Read date",
+      "pubDate": "Published",
+      "rating": "Rating",
+      "series": "Series"
+    }
   },
   "bookDialog": {
     "bookCover": "Book cover",
@@ -247,7 +256,10 @@
     "moreActions": "More book actions",
     "titleFull": "Show full title",
     "titleLess": "Show less",
-    "pagesShort": "{n} page | {n} pages"
+    "pagesShort": "{n} page | {n} pages",
+    "backTo": "Back to {name}",
+    "details": "Details",
+    "publishedLabel": "Published"
   },
   "authors": {
     "title": "Authors",
@@ -314,7 +326,11 @@
     "tilePages": "Pages",
     "tileRating": "Average rating",
     "myYear": "My year in books",
-    "otherTags": "Others"
+    "otherTags": "Others",
+    "monthsCard": "Books read per month",
+    "monthAverage": "average {n}",
+    "invalidIsbnRow": "{n} book with an invalid ISBN does not show up in the community | {n} books with an invalid ISBN do not show up in the community",
+    "fix": "Fix"
   },
   "login": {
     "header": "Your personal library, everywhere.",
@@ -380,7 +396,12 @@
       "orange": "orange",
       "yellow": "yellow"
     },
-    "accentGroup": "Accent color"
+    "accentGroup": "Accent color",
+    "title": "Theme",
+    "auto": "Automatic",
+    "light": "Light",
+    "dark": "Dark",
+    "autoHelp": "Automatic follows your device’s light or dark setting."
   },
   "language": {
     "switchTo": "Switch language to {lang}"
@@ -491,7 +512,8 @@
     "groups": {
       "profile": "Profile",
       "privacy": "Privacy",
-      "security": "Security"
+      "security": "Security",
+      "appearance": "Appearance"
     },
     "blockedCount": "{n} reader | {n} readers",
     "blockedNone": "Nobody",
@@ -850,7 +872,9 @@
     "none": "No rating",
     "set": "Rate {n} of 5 stars",
     "clear": "Remove rating",
-    "yours": "Your rating"
+    "yours": "Your rating",
+    "outOf": "{n} of 5",
+    "tapAgain": "Tap the same star again to remove the rating."
   },
   "isbn": {
     "search": "Look up",
@@ -916,7 +940,9 @@
       "over": "The current page is past the total ({total}).",
       "percent": "Enter a percentage from 0 to 100.",
       "save": "Could not save the progress."
-    }
+    },
+    "row": "Progress",
+    "pagesValue": "{page} of {total} pages"
   },
   "history": {
     "panelTitle": "Your readings",
@@ -951,7 +977,8 @@
     },
     "clearTitle": "Delete the reading history?",
     "clearMessage": "This book has {n} recorded readings. Changing the status deletes all of them.",
-    "clearConfirm": "Delete and change"
+    "clearConfirm": "Delete and change",
+    "startReread": "Start a reread"
   },
   "unsubscribe": {
     "loading": "Unsubscribing…",
@@ -1036,7 +1063,8 @@
     "and_more": "and {n} more",
     "feed_empty_title": "Nothing here yet",
     "event_review": "reviewed",
-    "list_by": "List by {name} · {n} book | List by {name} · {n} books"
+    "event_list": "created a list",
+    "list_books": "{n} book | {n} books"
   },
   "forgot": {
     "title": "Forgot your password",
@@ -1084,7 +1112,8 @@
     "none": "On the shelf",
     "clear": "Clear status",
     "readingSince": "Reading since {date}",
-    "wantCaption": "On your to-read list"
+    "wantCaption": "On your to-read list",
+    "menuLabel": "Reading status: {status}"
   },
   "goal": {
     "title": "{year} goal",
@@ -2311,7 +2340,8 @@
       "impersonation": "Impersonating someone",
       "spam": "Spam or advertising",
       "other": "Other"
-    }
+    },
+    "noneShort": "No photo"
   },
   "plan": {
     "title": "Plans",

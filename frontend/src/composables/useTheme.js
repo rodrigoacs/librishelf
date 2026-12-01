@@ -1,12 +1,14 @@
 import { computed, ref, watch } from 'vue'
 import { currentUser } from '../services/session.js'
 import api from '../services/api.js'
+import { normalizeThemeChoice, resolveTheme, THEME_CHOICES } from '../utils/theme.js'
 
 /**
  * Tema e cor de destaque. O valor inicial é aplicado também por um script
  * inline no index.html (antes do CSS carregar), para não piscar o tema errado.
  *
- * Grátis, no aparelho: claro/escuro e as 6 cores de destaque.
+ * Grátis, no aparelho: Automático (segue o sistema, padrão), claro ou escuro
+ * e as 6 cores de destaque.
  * Pro (pacote 29), na conta: paletas extras, cores extras e ícone do app.
  * O que vem da conta vale por cima do aparelho e continua valendo sem Pro
  * (só não dá para trocar). Escolher uma opção grátis tira a do Pro da conta.
@@ -17,14 +19,17 @@ export const PRO_ACCENTS = ['teal', 'pink', 'indigo']
 export const PRO_PALETTES = { paper: 'light', amoled: 'dark', slate: 'dark', forest: 'dark' }
 export const APP_ICONS = ['night', 'paper', 'mono']
 
-const BROWSER_BAR = { dark: '#121212', light: '#f0f0f3', paper: '#f3ecdf', amoled: '#000000', slate: '#0f172a', forest: '#0f1a14' }
+const BROWSER_BAR = { dark: '#000000', light: '#f2f2f7', paper: '#f3ecdf', amoled: '#000000', slate: '#0f172a', forest: '#0f1a14' }
 
 const THEME_KEY = 'user-theme'
 const ACCENT_KEY = 'user-accent'
 // Cópia do que vem da conta, só para o index.html aplicar antes do Vue
 const ACCOUNT_KEY = 'user-personalization'
 
-const currentTheme = ref('dark')
+// Escolha do aparelho ('auto' | 'light' | 'dark') e o tema do sistema
+const themeChoice = ref('auto')
+const systemDark = ref(true)
+const currentTheme = computed(() => resolveTheme(themeChoice.value, systemDark.value))
 const accentColor = ref('blue')
 const account = ref({ palette: null, accent: null, appIcon: null })
 // Tema de uma página (pacote 33): na biblioteca pública de quem tem Pro, a
@@ -122,11 +127,15 @@ export function initTheme() {
   const savedTheme = readStorage(THEME_KEY)
   const savedAccent = readStorage(ACCENT_KEY)
 
-  if (savedTheme === 'light' || savedTheme === 'dark') {
-    currentTheme.value = savedTheme
-  } else if (window.matchMedia?.('(prefers-color-scheme: light)').matches) {
-    currentTheme.value = 'light'
-  }
+  themeChoice.value = normalizeThemeChoice(savedTheme)
+  // Automático acompanha a troca do sistema ao vivo (ex.: modo escuro à noite)
+  // https://developer.mozilla.org/en-US/docs/Web/API/MediaQueryList/change_event
+  const scheme = window.matchMedia?.('(prefers-color-scheme: dark)')
+  systemDark.value = scheme ? scheme.matches : true
+  scheme?.addEventListener?.('change', event => {
+    systemDark.value = event.matches
+    if (themeChoice.value === 'auto') applyTheme()
+  })
 
   if (ACCENT_COLORS.includes(savedAccent)) accentColor.value = savedAccent
 
@@ -162,11 +171,18 @@ async function dropAccount(item) {
 }
 
 export function useTheme() {
-  function toggleTheme() {
-    currentTheme.value = effectiveTheme() === 'dark' ? 'light' : 'dark'
-    writeStorage(THEME_KEY, currentTheme.value)
+  /** Automático, Claro ou Escuro (tira a paleta do Pro, como as outras escolhas grátis) */
+  function setTheme(choice) {
+    if (!THEME_CHOICES.includes(choice)) return
+    themeChoice.value = choice
+    writeStorage(THEME_KEY, choice)
     dropAccount('palette')
     applyTheme()
+  }
+
+  // Menu lateral: alterna entre claro e escuro (sai do Automático)
+  function toggleTheme() {
+    setTheme(effectiveTheme() === 'dark' ? 'light' : 'dark')
   }
 
   function setAccent(colorName) {
@@ -180,10 +196,12 @@ export function useTheme() {
   return {
     // O que está valendo (conta por cima do aparelho): 'dark' | 'light' e a cor
     currentTheme: shownTheme,
+    themeChoice,
     accentColor: shownAccent,
     account,
     themeVersion,
     toggleTheme,
+    setTheme,
     setAccent,
     availableColors: ACCENT_COLORS
   }

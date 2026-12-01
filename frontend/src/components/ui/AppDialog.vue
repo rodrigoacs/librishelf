@@ -1,12 +1,20 @@
 <template>
+  <!-- Tela cheia do celular com a barra de abas (floating): vai para o
+       <body> e abre sem ser modal, para a barra continuar por cima e tocável -->
+  <Teleport
+    to="body"
+    :disabled="!floating"
+  >
   <dialog
     v-if="rendered"
     ref="dialogEl"
+    v-bind="$attrs"
     class="app-dialog"
-    :class="[dialogClass, `size-${size}`, { 'is-drawer': drawer, 'is-sheet': asSheet, 'is-page': asPage }]"
+    :class="[dialogClass, `size-${size}`, { 'is-drawer': drawer, 'is-sheet': asSheet, 'is-page': asPage, 'is-floating': floating }]"
     :aria-label="ariaLabel || undefined"
     :aria-labelledby="ariaLabelledby || (header ? headerId : undefined)"
     @cancel.prevent="onCancel"
+    @keydown.esc="onFloatingEsc"
     @mousedown.self="pressedBackdrop = true"
     @click.self="onBackdropClick"
     @close="onNativeClose"
@@ -54,6 +62,7 @@
       <slot v-else />
     </div>
   </dialog>
+  </Teleport>
 </template>
 
 <script setup>
@@ -63,6 +72,8 @@ import { useIsPhone } from '../../composables/useIsPhone.js'
 import { useDrag } from '../../composables/useDrag.js'
 import { pushOverlay } from '../../services/backStack.js'
 import { MOTION, SPRING, canAnimate, rubberBand, shouldComplete } from '../../utils/motion.js'
+import { inertOutside } from '../../utils/inertOutside.js'
+import { registerFloating } from '../../services/appNav.js'
 
 /**
  * Janela modal com o <dialog> nativo, no lugar do Dialog do PrimeVue.
@@ -76,7 +87,10 @@ import { MOTION, SPRING, canAnimate, rubberBand, shouldComplete } from '../../ut
  *   - por padrão vira folha de baixo (sheet): sobe com mola, segue o dedo
  *     pela alça/cabeçalho e fecha puxando para baixo (distância ou puxão
  *     rápido, utils/motion.js → shouldComplete); o fundo escurece junto;
- *   - page: tela cheia (livro aberto);
+ *   - page: tela cheia (livro aberto). Abre sem ser modal (floating): o
+ *     <dialog> vai para o <body>, fica abaixo da barra de abas e o resto da
+ *     página fica inert à mão (utils/inertOutside.js), menos
+ *     [data-keep-active] (barra de abas, avisos);
  *   - o voltar do celular fecha (services/backStack.js), salvo backCloses=false
  *     (quem já vive na URL, como o ?book=).
  * A partir de 640 px nada disso vale: diálogo centrado, como sempre.
@@ -111,6 +125,8 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['update:visible', 'hide', 'show'])
+defineOptions({ inheritAttrs: false })
+
 const { t } = useI18n()
 const headerId = `app-dialog-title-${Math.random().toString(36).slice(2, 9)}`
 
@@ -123,6 +139,17 @@ let returnFocus = null
 const phone = useIsPhone()
 const asPage = computed(() => phone.value && props.page && !props.drawer)
 const asSheet = computed(() => phone.value && props.sheet && !props.page && !props.drawer)
+// Tela cheia do celular: decidido ao abrir (não muda com ele aberto)
+const floating = ref(false)
+let restoreInert = null
+let unregisterFloating = null
+
+function releaseInert() {
+  restoreInert?.()
+  restoreInert = null
+  unregisterFloating?.()
+  unregisterFloating = null
+}
 
 // Voltar do celular
 let releaseBack = null
@@ -216,6 +243,7 @@ function lockScroll(lock) {
 }
 
 async function open() {
+  if (!dialogEl.value?.open) floating.value = asPage.value
   rendered.value = true
   await nextTick()
   const el = dialogEl.value
@@ -231,7 +259,13 @@ async function open() {
     return
   }
   returnFocus = document.activeElement
-  el.showModal()
+  if (floating.value) {
+    el.show()
+    restoreInert = inertOutside(document.body, [el, ...document.querySelectorAll('[data-keep-active]')])
+    unregisterFloating = registerFloating(requestClose)
+  } else {
+    el.showModal()
+  }
   lockScroll(true)
   watchBack()
   emit('show')
@@ -256,6 +290,7 @@ async function close() {
 }
 
 function onNativeClose() {
+  releaseInert()
   dragOffset = 0
   dialogEl.value?.style.removeProperty('--sheet-fade')
   if (panelEl.value) panelEl.value.style.transform = ''
@@ -284,6 +319,14 @@ async function requestClose() {
   return true
 }
 
+// Sem ser modal não há o evento cancel: o Esc fecha à mão, mas só o que vem
+// do próprio diálogo (não de uma confirmação ou menu aberto por cima)
+function onFloatingEsc(event) {
+  if (!floating.value || event.defaultPrevented) return
+  if (event.target.closest?.('dialog') !== dialogEl.value || event.target.closest?.('[popover]')) return
+  onCancel()
+}
+
 function onCancel() {
   if (props.closeOnEscape && props.closable) requestClose()
 }
@@ -297,6 +340,7 @@ function onBackdropClick() {
 watch(() => props.visible, value => (value ? open() : close()), { immediate: true })
 
 onBeforeUnmount(() => {
+  releaseInert()
   stopPanelAnimation()
   forgetBack()
   if (dialogEl.value?.open) dialogEl.value.close()
@@ -536,6 +580,12 @@ html.dialog-open {
   border: none;
   border-radius: 0;
   box-shadow: none;
+}
+
+.app-dialog.is-floating {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
 }
 
 .app-dialog.is-page[open] {

@@ -1,8 +1,9 @@
 <template>
   <div
+    ref="root"
     class="star-rating"
-    :class="[`size-${size}`, { readonly, animated }]"
-    role="group"
+    :class="[`size-${size}`, { readonly, animated, radio }]"
+    :role="radio && !readonly ? 'radiogroup' : 'group'"
     :aria-label="label || t('rating.label')"
   >
     <template v-if="readonly">
@@ -24,13 +25,17 @@
         class="star-btn"
         :class="{ on: value <= (hover || modelValue || 0), pop: animated && value <= popped }"
         :style="animated ? { '--n': value - 1 } : undefined"
+        :role="radio ? 'radio' : undefined"
         :aria-label="t('rating.set', { n: value })"
-        :aria-pressed="modelValue === value"
+        :aria-pressed="radio ? undefined : modelValue === value"
+        :aria-checked="radio ? modelValue === value : undefined"
+        :tabindex="radio ? (value === (modelValue || 1) ? 0 : -1) : undefined"
         :disabled="disabled"
         @mouseenter="hover = value"
         @mouseleave="hover = 0"
         @focus="hover = 0"
         @click="select(value)"
+        @keydown="event => radio && onRadioKey(event, value)"
       >
         <i
           :key="animated ? `${value}-${popKey}` : value"
@@ -40,7 +45,7 @@
         ></i>
       </button>
       <button
-        v-if="modelValue"
+        v-if="modelValue && !radio"
         type="button"
         class="clear-btn"
         :aria-label="t('rating.clear')"
@@ -72,12 +77,26 @@ const props = defineProps({
   size: { type: String, default: 'md' },
   label: { type: String, default: '' },
   // As estrelas pulam uma a uma ao dar a nota (livro aberto no celular)
-  animated: { type: Boolean, default: false }
+  animated: { type: Boolean, default: false },
+  // Grupo de rádio (livro aberto no celular): setas trocam a nota, sem o X
+  // (tocar de novo na estrela marcada tira a nota)
+  radio: { type: Boolean, default: false }
 })
 
 const emit = defineEmits(['update:modelValue'])
 const { t } = useI18n()
 const hover = ref(0)
+const root = ref(null)
+
+// Setas no grupo de rádio: vão para a estrela vizinha e já dão a nota
+function onRadioKey(event, value) {
+  const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[event.key]
+  if (!step) return
+  event.preventDefault()
+  const next = Math.min(5, Math.max(1, value + step))
+  if (next !== props.modelValue) emit('update:modelValue', next)
+  root.value?.querySelectorAll('.star-btn')[next - 1]?.focus()
+}
 
 const popped = ref(0)
 const popKey = ref(0)
@@ -151,6 +170,23 @@ function select(value) {
 
 .star-rating.size-lg .pi {
   font-size: var(--fs-xl);
+}
+
+/* Estrelas de 44 × 44 (livro aberto no celular) */
+.star-rating.size-xl {
+  gap: var(--space-1);
+}
+
+.star-rating.size-xl .star-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+}
+
+.star-rating.size-xl .pi {
+  font-size: 1.75rem;
 }
 
 /* Pulo em cascata: só transform; movimento reduzido desliga no main.css */

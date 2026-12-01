@@ -9,6 +9,7 @@
       :label="t('settings.delete.button')"
       :help="t('settings.delete.desc')"
       icon="pi pi-trash"
+      tone="red"
       interactive
       danger
       class="row-delete"

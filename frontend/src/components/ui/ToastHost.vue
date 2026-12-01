@@ -2,6 +2,7 @@
   <div
     ref="hostEl"
     class="toast-host"
+    data-keep-active
     popover="manual"
   >
     <TransitionGroup

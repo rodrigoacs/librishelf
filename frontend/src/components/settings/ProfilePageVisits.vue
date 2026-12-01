@@ -5,6 +5,7 @@
     :label="t('profilePage.visits.title')"
     :value="rowValue"
     icon="pi pi-chart-bar"
+    tone="teal"
     interactive
     @click="open"
   />

@@ -230,7 +230,8 @@ function refreshData() {
 // 390 × 700. Rolando para baixo o cabeçalho recolhe (passa por baixo da barra
 // do app); qualquer rolagem para cima, foco nele ou modo seleção traz de volta.
 const headerCollapsed = ref(false)
-const COLLAPSE_QUERY = '(max-width: 1023.98px)'
+// Só no tablet: no celular o cabeçalho (título grande) rola com a página
+const COLLAPSE_QUERY = '(min-width: 640px) and (max-width: 1023.98px)'
 let lastScrollY = 0
 let scrollFrame = 0
 function onWindowScroll() {
@@ -570,13 +571,21 @@ onUnmounted(() => {
 }
 
 @media (max-width: 639.98px) {
-  .content-section {
-    padding: var(--space-4) var(--page-pad-x) var(--space-6);
+  /* Título grande: o cabeçalho rola com a página (sem ficar preso) */
+  .header-section,
+  .header-section.collapsed {
+    position: static;
+    transform: none;
   }
 
+  .content-section {
+    padding: var(--space-2) var(--page-pad-x) var(--space-6);
+  }
+
+  /* 3 colunas: 16 px entre as linhas e 12 px entre as colunas */
   .books-grid {
-    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-    gap: var(--space-4);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4) var(--space-3);
   }
 }
 </style>

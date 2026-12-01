@@ -24,7 +24,7 @@ beforeAll(async () => {
 
   await addBook({ title: 'Fundação', authors: 'Isaac Asimov', isbn: '9788576570653' })
   await addBook({ title: 'Eu, Robô', authors: 'Isaac Asimov' })
-  await addBook({ title: 'Duna', authors: 'Frank Herbert' })
+  await addBook({ title: 'Duna', authors: 'Frank Herbert', publisher: 'Aleph' })
   await addBook({ title: 'Bons Presságios', authors: 'Neil Gaiman, Terry Pratchett' })
   await addBook({ title: '100% Ficção', authors: 'Autora Qualquer' })
 })
@@ -46,6 +46,10 @@ describe('Busca da biblioteca', () => {
 
   it('encontra pelo segundo autor do livro', async () => {
     expect(await search('Pratchett')).toEqual(['Bons Presságios'])
+  })
+
+  it('encontra pelo nome da editora', async () => {
+    expect(await search('aleph')).toEqual(['Duna'])
   })
 
   it('% e _ digitados são texto, não curinga', async () => {

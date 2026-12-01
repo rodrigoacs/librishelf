@@ -2,6 +2,8 @@
   <div class="page entity-container">
     <PageHeader
       :title="t(`${i18nKey}.title`)"
+      :back="{ name: 'library' }"
+      :back-label="t('menu.library')"
       :subtitle="t(`${i18nKey}.subtitle`)"
       divider
     >

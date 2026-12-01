@@ -3,6 +3,8 @@
     <PullRefresh :state="pull" />
     <PageHeader
       :title="t('loans.title')"
+      :back="{ name: 'library' }"
+      :back-label="t('menu.library')"
       :subtitle="t('loans.subtitle')"
     />
 

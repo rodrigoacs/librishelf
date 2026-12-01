@@ -49,10 +49,10 @@
 
         <span
           v-if="isRead && !showQuick"
-          class="bookmark-ribbon"
+          class="read-mark"
           :title="t('book.read_ribbon')"
           aria-hidden="true"
-        ></span>
+        ><i class="pi pi-check"></i></span>
       </span>
 
       <span class="book-details">
@@ -69,7 +69,8 @@
           class="book-series"
         >{{ seriesText(book, t, locale) }}</span>
         <!-- O nome do botão é o texto visível (status, título, autor, série);
-             "Lido" aparece só como fita, então vai em texto para leitor de tela -->
+             "Lido" aparece só como o círculo com visto, então vai em texto
+             para leitor de tela -->
         <span
           v-if="isRead"
           class="sr-only"
@@ -151,8 +152,8 @@ const displayDialog = ref(false)
 const bookId = computed(() => props.book.book_id ?? props.book.id)
 const status = computed(() => statusOf(props.book))
 const isRead = computed(() => status.value === 'read')
-// Na biblioteca do dono a própria fita é o botão: lido = fita cheia (clicar
-// desmarca); não lido = fita vazada que aparece ao passar o mouse.
+// Na biblioteca do dono o círculo do canto da capa é o botão: lido = branco
+// com o visto (tocar desmarca); não lido = círculo vazado.
 const showQuick = computed(() => props.quickActions && !props.readOnly && !props.selectable)
 const { saving, toggleRead } = useReadToggle(() => props.book, payload => emit('updated', payload))
 // cover_version null = sem capa: desenha direto, sem pedir a imagem
@@ -176,75 +177,69 @@ function onCoverError(event) {
   position: relative;
 }
 
-/* Marcar como lido sem abrir o livro: a fita do canto superior direito é o
-   botão. Lido = fita cheia; não lido = fita escura vazada, sempre visível
-   (o celular é o padrão: mesma fita e tamanho no mouse e no toque). */
-.quick-read {
+/* O círculo fica no canto de baixo da capa (2:3): 150cqw = altura da capa */
+.book-card-wrapper {
+  container-type: inline-size;
+}
+
+/* Marcar como lido sem abrir o livro: o círculo de 22 px no canto de baixo
+   da capa é o botão. Lido = branco com o visto na cor de destaque; não lido
+   = vazado (anel branco sobre fundo escuro). No toque o ::after (main.css)
+   leva a área a 44 px. */
+.quick-read,
+.read-mark {
   position: absolute;
-  top: -2px;
-  right: 8px;
+  top: calc(150cqw - 22px - var(--space-2));
+  right: var(--space-2);
   z-index: 4;
-  width: 34px;
-  height: 46px;
-  padding: 6px 0 0;
-  border: none;
-  /* O desenho da fita fica no ::before: com o clip-path no próprio botão, a
-     área de toque também era recortada e não dava para aumentá-la */
-  background: transparent;
-  --ribbon-bg: rgba(0, 0, 0, 0.6);
-  color: rgba(255, 255, 255, 0.85);
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #ffffff;
+  color: var(--main-solid);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.read-mark {
+  pointer-events: none;
+}
+
+.quick-read {
   cursor: pointer;
-  transition: opacity 0.15s ease, height 0.2s ease, transform 0.2s ease;
+  transition: transform var(--dur-short) var(--ease-standard), background-color var(--dur-short) linear;
 }
 
-.quick-read::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--ribbon-bg);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
-  transition: background-color 0.15s ease;
+.quick-read .pi,
+.read-mark .pi {
+  font-size: 0.7rem;
+  font-weight: 800;
 }
 
-.quick-read .pi {
-  position: relative;
-  font-size: var(--fs-sm);
-  font-weight: 700;
-}
-
-.quick-read.is-read {
-  --ribbon-bg: var(--main-solid);
-  color: var(--on-main);
+.quick-read:not(.is-read) {
+  background: rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.9);
+  color: transparent;
 }
 
 .quick-read:focus-visible {
-  outline: none;
-  height: 52px;
-  --ribbon-bg: var(--main-solid);
-  color: var(--on-main);
-  opacity: 1;
+  outline: var(--focus-ring);
+  outline-offset: 2px;
 }
 
 @media (hover: hover) {
-  /* Acompanha o card, que sobe 5 px ao passar o mouse, e cresce para
-     baixo: a ponta desce 6 px na tela (com 48 px a ponta ficava no lugar e
-     a fita parecia crescer para cima) */
-  .book-card-wrapper:hover .quick-read {
-    height: 57px;
+  /* Acompanha o card, que sobe 5 px ao passar o mouse */
+  .book-card-wrapper:hover .quick-read,
+  .book-card-wrapper:hover .read-mark {
     transform: translateY(-5px);
   }
 
   .quick-read:not(.is-read):hover {
-    --ribbon-bg: rgba(0, 0, 0, 0.8);
-    color: #ffffff;
-  }
-
-  .quick-read.is-read:hover {
-    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5)) brightness(1.1);
+    color: rgba(255, 255, 255, 0.9);
   }
 }
 
@@ -318,33 +313,6 @@ button.book-card {
   background: linear-gradient(to top, rgba(0, 0, 0, 0.6) 0%, transparent 100%);
   pointer-events: none;
   z-index: 2;
-}
-
-.bookmark-ribbon {
-  position: absolute;
-  top: -2px;
-  right: 8px;
-  width: 34px;
-  height: 46px;
-  background-color: var(--main-solid);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
-  display: flex;
-  justify-content: center;
-  padding-top: 6px;
-  z-index: 3;
-  transition: height 0.2s ease;
-}
-
-/* O card sobe 5 px: com 53 px a ponta da fita desce 6 px na tela */
-.book-card:hover .bookmark-ribbon {
-  height: 57px;
-}
-
-.bookmark-ribbon i {
-  color: var(--on-main);
-  font-size: var(--fs-sm);
-  font-weight: bold;
 }
 
 .select-check {
@@ -438,6 +406,57 @@ button.book-card {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* Celular (redesign HIG): só a capa (raio 4, sombra leve) e o título em
+   uma linha embaixo, sem card. Autor, série e o selo de status continuam no
+   nome do botão (fora da vista), para leitor de tela e para os testes. */
+@media (max-width: 639.98px) {
+  .book-card,
+  .book-details {
+    background: none;
+    box-shadow: none;
+  }
+
+  .book-card {
+    overflow: visible;
+    border-radius: 0;
+  }
+
+  .cover-wrapper {
+    border-radius: 4px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  }
+
+  .cover-overlay {
+    display: none;
+  }
+
+  .book-details {
+    padding: var(--space-2) 0 0;
+  }
+
+  .book-title {
+    display: block;
+    overflow: hidden;
+    font-size: var(--fs-footnote);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .book-author,
+  .book-series,
+  .status-badge {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+}
+
 .book-series {
   display: block;
   font-size: var(--fs-xs);

@@ -17,11 +17,23 @@ describe('aba acesa', () => {
     expect(activeTab('home')).toBe('home')
     expect(activeTab('library')).toBe('library')
     expect(activeTab('community')).toBe('community')
+    expect(activeTab('dashboard')).toBe('dashboard')
   })
 
-  it('as outras telas acendem "Menu", onde elas estão', () => {
-    for (const name of ['lists', 'list', 'authors', 'publishers', 'tags', 'dashboard', 'settings', 'admin', 'year', 'not-found', undefined]) {
-      expect(activeTab(name)).toBe('menu')
+  it('subtelas da Biblioteca acendem a Biblioteca', () => {
+    for (const name of ['lists', 'list', 'authors', 'publishers', 'tags', 'loans']) {
+      expect(activeTab(name)).toBe('library')
+    }
+  })
+
+  it('Retrospectiva e Conta abrem do Início', () => {
+    expect(activeTab('year')).toBe('home')
+    expect(activeTab('settings')).toBe('home')
+  })
+
+  it('telas fora das abas não acendem nenhuma', () => {
+    for (const name of ['admin', 'import', 'pricing', 'not-found', undefined]) {
+      expect(activeTab(name)).toBe(null)
     }
   })
 })

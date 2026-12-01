@@ -26,17 +26,8 @@
         >{{ book.title }}</button>
       </h3>
       <p class="reading-author">{{ book.authors }}</p>
-      <p
-        v-if="since"
-        class="reading-since"
-      >
-        <i
-          class="pi pi-calendar"
-          aria-hidden="true"
-        ></i>
-        {{ since }}
-      </p>
       <ReadingProgress
+        ref="progressRef"
         class="progress"
         :book-id="book.book_id"
         :title="book.title"
@@ -44,15 +35,26 @@
         :current-page="progress.currentPage"
         :progress-percent="progress.percent"
         compact
+        :own-button="false"
         @saved="onProgressSaved"
       />
-      <AppButton
-        :label="t('home.finished')"
-        icon="pi pi-check"
-        class="btn-sm btn-outlined finish-btn"
-        :loading="saving"
-        @click="finish"
-      />
+      <div
+        v-if="!progressRef?.editing"
+        class="reading-actions"
+      >
+        <AppButton
+          :label="t('progress.update')"
+          :aria-label="t('progress.updateFor', { title: book.title })"
+          class="btn-sm btn-tonal"
+          @click="progressRef?.startEditing()"
+        />
+        <AppButton
+          :label="t('home.finished')"
+          class="btn-sm btn-tonal"
+          :loading="saving"
+          @click="finish"
+        />
+      </div>
     </div>
 
     <BookDialog
@@ -68,7 +70,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppButton from './ui/AppButton.vue'
 import { useToast } from '../services/toast.js'
@@ -76,18 +78,19 @@ import api from '../services/api.js'
 import BookCover from './BookCover.vue'
 import BookDialog from './BookDialog.vue'
 import ReadingProgress from './book/ReadingProgress.vue'
-import { fromApiDate, toApiDate } from '../utils/dates.js'
+import { toApiDate } from '../utils/dates.js'
 
-/** Livro em "Lendo agora" no Início: capa maior, desde quando, progresso e "Terminei". */
+/** Livro em "Lendo agora" no Início: capa, progresso, "Atualizar" e "Terminei". */
 const props = defineProps({
   book: { type: Object, required: true }
 })
 
 const emit = defineEmits(['updated'])
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const toast = useToast()
 
 const dialogOpen = ref(false)
+const progressRef = ref(null)
 const saving = ref(false)
 
 // Progresso atualizado aqui mesmo, sem recarregar o Início
@@ -104,11 +107,6 @@ function onProgressSaved({ reading, pageCount }) {
   progress.value = { pageCount, currentPage: reading.currentPage, percent: reading.progressPercent }
 }
 
-const since = computed(() => {
-  const date = fromApiDate(props.book.started_at)
-  return date ? t('status.readingSince', { date: date.toLocaleDateString(locale.value) }) : ''
-})
-
 async function finish() {
   saving.value = true
   try {
@@ -124,25 +122,26 @@ async function finish() {
 </script>
 
 <style scoped>
+/* Card de 300 px (carrossel no celular, grade no largo): capa 84 × 126,
+   título em serifa 18, progresso e as duas ações em cápsula tonal */
 .reading-card {
   display: flex;
-  gap: var(--space-4);
-  padding: var(--space-4);
-  background: var(--bg-panel);
-  border: 1px solid var(--border-color);
-  border-radius: var(--card-radius);
+  gap: var(--space-3);
   min-width: 0;
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  border-radius: var(--card-radius);
+  background: var(--bg-panel);
 }
 
 .cover-btn {
-  flex: 0 0 104px;
+  flex: 0 0 84px;
+  align-self: flex-start;
   padding: 0;
   border: none;
-  background: none;
-  cursor: pointer;
   border-radius: var(--radius-sm);
-  box-shadow: var(--shadow-2);
-  align-self: flex-start;
+  background: none;
+  box-shadow: var(--shadow-1);
+  cursor: pointer;
 }
 
 .cover-btn:focus-visible,
@@ -153,32 +152,33 @@ async function finish() {
 
 .reading-info {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
   flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
 .reading-title {
   margin: 0;
   font-family: var(--font-display);
   font-size: var(--fs-lg);
+  font-weight: 700;
   line-height: 1.25;
 }
 
 .title-btn {
+  display: -webkit-box;
   padding: 0;
+  overflow: hidden;
   border: none;
   background: none;
-  font: inherit;
   color: var(--text-primary);
+  font: inherit;
   text-align: left;
   cursor: pointer;
-  display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
-  overflow: hidden;
 }
 
 .title-btn:hover {
@@ -187,9 +187,9 @@ async function finish() {
 
 .reading-author {
   margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--fs-sm);
   overflow: hidden;
+  color: var(--text-secondary);
+  font-size: var(--fs-subhead);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -198,22 +198,23 @@ async function finish() {
   margin-top: var(--space-2);
 }
 
-.reading-since {
-  margin: 0.15rem 0 0;
+.progress :deep(.label) {
+  color: var(--text-secondary);
+  font-size: var(--fs-footnote);
+}
+
+.reading-actions {
   display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  color: var(--text-muted);
-  font-size: var(--fs-xs);
-}
-
-.reading-since .pi {
-  font-size: var(--fs-xs);
-}
-
-.finish-btn.btn {
+  flex-wrap: wrap;
+  row-gap: var(--space-2);
+  gap: var(--space-2);
   margin-top: auto;
-  align-self: flex-start;
-  border-radius: var(--radius-pill);
+  padding-top: var(--space-3);
+}
+
+.reading-actions .btn {
+  padding-inline: var(--space-3);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
 }
 </style>

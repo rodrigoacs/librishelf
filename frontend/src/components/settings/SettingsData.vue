@@ -8,6 +8,7 @@
       :label="t('settings.data.exportJson')"
       :help="t('settings.data.exportJsonHelp')"
       icon="pi pi-download"
+      tone="blue"
       trail-icon=""
       interactive
       :loading="exporting === 'json'"
@@ -19,6 +20,7 @@
       :label="t('settings.data.exportCsv')"
       :help="t('settings.data.exportCsvHelp')"
       icon="pi pi-file"
+      tone="green"
       trail-icon=""
       interactive
       :loading="exporting === 'csv'"
@@ -30,6 +32,7 @@
       :label="t('settings.data.importTitle')"
       :help="t('settings.data.importShort')"
       icon="pi pi-upload"
+      tone="orange"
       interactive
       class="row-import"
       @click="router.push({ name: 'import' })"

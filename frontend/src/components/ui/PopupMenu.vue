@@ -17,12 +17,18 @@
         class="popup-separator"
         role="separator"
       />
+      <p
+        v-else-if="item.heading"
+        class="popup-heading"
+        role="presentation"
+      >{{ item.heading }}</p>
       <button
         v-else
         type="button"
-        role="menuitem"
+        :role="item.checked === undefined ? 'menuitem' : 'menuitemradio'"
+        :aria-checked="item.checked === undefined ? undefined : String(Boolean(item.checked))"
         class="popup-item"
-        :class="{ danger: item.danger }"
+        :class="{ danger: item.danger, checked: item.checked }"
         tabindex="-1"
         :disabled="item.disabled"
         @click="choose(item)"
@@ -33,6 +39,11 @@
           aria-hidden="true"
         ></i>
         <span>{{ item.label }}</span>
+        <i
+          v-if="item.checked"
+          class="pi pi-check popup-check"
+          aria-hidden="true"
+        ></i>
       </button>
     </template>
   </div>
@@ -47,6 +58,8 @@ import { ref } from 'vue'
  * andam entre os itens.
  *
  *   <PopupMenu ref="menu" id="x" :items="[{ label, icon, command, danger? }, { separator: true }]" />
+ * Opção de escolha única (ordenar, status): `checked: true|false` vira
+ * menuitemradio com o visto; `{ heading: 'Ordenar' }` é um rótulo de grupo.
  *   menu.value.toggle(event)
  */
 defineProps({
@@ -123,7 +136,7 @@ defineExpose({ toggle })
   min-width: 12rem;
   padding: var(--space-1);
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-group);
   background: var(--bg-panel);
   color: var(--text-primary);
   box-shadow: var(--shadow-3);
@@ -170,6 +183,22 @@ defineExpose({ toggle })
 .popup-item:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.popup-item.checked {
+  font-weight: 600;
+}
+
+.popup-item .popup-check {
+  margin-left: auto;
+  color: var(--main-color);
+}
+
+.popup-heading {
+  margin: 0;
+  padding: var(--space-2) var(--space-3) var(--space-1);
+  color: var(--text-secondary);
+  font-size: var(--fs-footnote);
 }
 
 .popup-separator {

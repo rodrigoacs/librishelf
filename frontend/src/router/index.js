@@ -19,8 +19,9 @@ import { needsOnboarding } from '../utils/onboarding.js'
  *                  mostra o menu, a não ser que seja standalone)
  *   title        — chave de pageTitle.* para o título da aba (services/pageTitle.js)
  *   noindex      — fora de buscadores; 'server' = o nginx decide (ver pageTitle.js)
- *   depth        — profundidade para a transição no celular: 1 (padrão) = tela
- *                  do menu, 2 = detalhe (desliza de lado; entre telas 1, esmaece)
+ *   depth        — profundidade para a transição no celular: 1 (padrão) = aba,
+ *                  2 = subtela ou detalhe, 3 = detalhe da subtela (mais fundo
+ *                  desliza de lado; na mesma profundidade, esmaece)
  *
  * Views carregadas sob demanda: o chart.js do Dashboard e as telas internas
  * não entram no bundle do login.
@@ -31,13 +32,21 @@ const router = createRouter({
   routes: [
     { path: '/', name: 'home', component: () => import('../views/Home.vue'), meta: { requiresAuth: true, title: 'home' } },
     { path: '/books', name: 'library', component: () => import('../views/Library.vue'), meta: { requiresAuth: true, title: 'library' } },
-    { path: '/authors', name: 'authors', component: () => import('../views/Author.vue'), meta: { requiresAuth: true, title: 'authors' } },
-    { path: '/publishers', name: 'publishers', component: () => import('../views/Publisher.vue'), meta: { requiresAuth: true, title: 'publishers' } },
-    { path: '/tags', name: 'tags', component: () => import('../views/Tags.vue'), meta: { requiresAuth: true, title: 'tags' } },
-    { path: '/lists', name: 'lists', component: () => import('../views/Lists.vue'), meta: { requiresAuth: true, title: 'lists' } },
-    { path: '/lists/:id(\\d+)', name: 'list', component: () => import('../views/ListDetail.vue'), meta: { requiresAuth: true, title: 'list', depth: 2 } },
+    // Subtelas da Biblioteca (redesign HIG): a aba Biblioteca fica acesa em
+    // /books/*; os endereços antigos (/lists, /authors...) redirecionam
+    { path: '/books/lists', name: 'lists', component: () => import('../views/Lists.vue'), meta: { requiresAuth: true, title: 'lists', depth: 2 } },
+    { path: '/books/lists/:id(\\d+)', name: 'list', component: () => import('../views/ListDetail.vue'), meta: { requiresAuth: true, title: 'list', depth: 3 } },
+    { path: '/books/authors', name: 'authors', component: () => import('../views/Author.vue'), meta: { requiresAuth: true, title: 'authors', depth: 2 } },
+    { path: '/books/publishers', name: 'publishers', component: () => import('../views/Publisher.vue'), meta: { requiresAuth: true, title: 'publishers', depth: 2 } },
+    { path: '/books/tags', name: 'tags', component: () => import('../views/Tags.vue'), meta: { requiresAuth: true, title: 'tags', depth: 2 } },
+    { path: '/books/loans', name: 'loans', component: () => import('../views/Loans.vue'), meta: { requiresAuth: true, title: 'loans', depth: 2 } },
+    { path: '/lists', redirect: to => ({ name: 'lists', query: to.query, hash: to.hash }) },
+    { path: '/lists/:id(\\d+)', redirect: to => ({ name: 'list', params: to.params, query: to.query, hash: to.hash }) },
+    { path: '/authors', redirect: to => ({ name: 'authors', query: to.query, hash: to.hash }) },
+    { path: '/publishers', redirect: to => ({ name: 'publishers', query: to.query, hash: to.hash }) },
+    { path: '/tags', redirect: to => ({ name: 'tags', query: to.query, hash: to.hash }) },
+    { path: '/loans', redirect: to => ({ name: 'loans', query: to.query, hash: to.hash }) },
     { path: '/year/:year(\\d{4})?', name: 'year', component: () => import('../views/YearInBooks.vue'), meta: { requiresAuth: true, title: 'year', depth: 2 } },
-    { path: '/loans', name: 'loans', component: () => import('../views/Loans.vue'), meta: { requiresAuth: true, title: 'loans' } },
     { path: '/dashboard', name: 'dashboard', component: () => import('../views/Dashboard.vue'), meta: { requiresAuth: true, title: 'dashboard' } },
     { path: '/community', name: 'community', component: () => import('../views/Community.vue'), meta: { requiresAuth: true, title: 'community' } },
     { path: '/settings', name: 'settings', component: () => import('../views/Settings.vue'), meta: { requiresAuth: true, title: 'settings' } },

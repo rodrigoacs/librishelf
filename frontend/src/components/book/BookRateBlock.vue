@@ -1,20 +1,32 @@
 <template>
+  <!-- "Sua nota" em card (celular): o texto e "4 de 5" em cima, as 5
+       estrelas de 44 px (grupo de rádio) e a legenda de como tirar a nota -->
   <section
     class="rate-block"
     aria-labelledby="rate-block-title"
   >
-    <h3
-      id="rate-block-title"
-      class="section-title rate-title"
-    >{{ t('rating.yours') }}</h3>
-    <StarRating
-      :model-value="rating"
-      size="lg"
-      animated
-      :disabled="saving"
-      :label="t('rating.label')"
-      @update:model-value="value => emit('rate', value)"
-    />
+    <div class="rate-card">
+      <div class="rate-head">
+        <h3
+          id="rate-block-title"
+          class="rate-title"
+        >{{ t('rating.yours') }}</h3>
+        <span
+          class="rate-value"
+          aria-hidden="true"
+        >{{ rating ? t('rating.outOf', { n: rating }) : t('rating.none') }}</span>
+      </div>
+      <StarRating
+        :model-value="rating"
+        size="xl"
+        radio
+        animated
+        :disabled="saving"
+        :label="t('rating.label')"
+        @update:model-value="value => emit('rate', value)"
+      />
+    </div>
+    <p class="grouped-footer">{{ t('rating.tapAgain') }}</p>
   </section>
 </template>
 
@@ -22,7 +34,7 @@
 import { useI18n } from 'vue-i18n'
 import StarRating from '../StarRating.vue'
 
-/** "Sua nota" logo depois do cartão da leitura (celular). */
+/** "Sua nota" no livro aberto do celular, logo depois do cabeçalho. */
 defineProps({
   rating: { type: Number, default: null },
   saving: { type: Boolean, default: false }
@@ -33,22 +45,43 @@ const { t } = useI18n()
 </script>
 
 <style scoped>
-@media (max-width: 639.98px) {
-  .rate-block {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-  }
+.rate-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
 
-  .rate-title {
-    margin: 0;
-  }
+.rate-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4) var(--space-2);
+  border-radius: var(--radius-lg);
+  background: var(--bg-panel);
+}
 
-  /* 5 estrelas de 44 px + o X de limpar = 264 px: cabe a partir de 296 px
-     (antes passavam da coluna ao lado da capa e cortavam o X) */
-  .rate-block :deep(.star-rating) {
-    flex-wrap: nowrap;
-    margin-left: calc(-1 * var(--space-2));
-  }
+.rate-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.rate-title {
+  margin: 0;
+  font-size: var(--fs-body);
+  font-weight: 400;
+}
+
+.rate-value {
+  color: var(--text-secondary);
+  font-size: var(--fs-subhead);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A primeira estrela alinha com o texto (o alvo de 44 px sobra à esquerda) */
+.rate-card :deep(.star-rating) {
+  flex-wrap: nowrap;
+  margin-left: calc(-1 * var(--space-2));
 }
 </style>

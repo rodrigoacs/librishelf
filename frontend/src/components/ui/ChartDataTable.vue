@@ -1,6 +1,9 @@
 <template>
-  <details class="chart-data">
-    <summary>{{ t('dashboard.showData') }}</summary>
+  <component
+    :is="summary ? 'details' : 'div'"
+    class="chart-data"
+  >
+    <summary v-if="summary">{{ t('dashboard.showData') }}</summary>
     <table>
       <caption class="sr-only">{{ caption }}</caption>
       <thead>
@@ -19,7 +22,7 @@
         </tr>
       </tbody>
     </table>
-  </details>
+  </component>
 </template>
 
 <script setup>
@@ -33,7 +36,9 @@ defineProps({
   caption: { type: String, required: true },
   labelHeader: { type: String, required: true },
   valueHeader: { type: String, required: true },
-  rows: { type: Array, required: true } // [{ label, value }]
+  rows: { type: Array, required: true }, // [{ label, value }]
+  // false: só a tabela, sem o "Ver os números" (quem usa abre e fecha)
+  summary: { type: Boolean, default: true }
 })
 
 const { t } = useI18n()

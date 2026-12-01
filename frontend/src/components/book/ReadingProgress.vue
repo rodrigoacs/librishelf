@@ -14,9 +14,9 @@
       v-if="!editing"
       class="summary"
     >
-      <span class="label">{{ compact ? shortLabel : label }}</span>
+      <span class="label">{{ compact && ownButton ? shortLabel : label }}</span>
       <button
-        v-if="editable"
+        v-if="editable && ownButton"
         type="button"
         class="update-btn"
         :class="{ 'icon-only': compact }"
@@ -153,7 +153,10 @@ const props = defineProps({
   currentPage: { type: Number, default: null },
   progressPercent: { type: Number, default: null },
   editable: { type: Boolean, default: true },
-  compact: { type: Boolean, default: false }
+  compact: { type: Boolean, default: false },
+  // false: sem o lápis; quem usa põe o próprio "Atualizar" e chama
+  // startEditing() pelo ref (card do Lendo agora). O rótulo fica por extenso.
+  ownButton: { type: Boolean, default: true }
 })
 const emit = defineEmits(['saved'])
 const { t } = useI18n()
@@ -212,6 +215,8 @@ async function toggleMode() {
   await nextTick()
   firstInput.value?.focus()
 }
+
+defineExpose({ startEditing, editing })
 
 const isInt = value => Number.isInteger(value)
 

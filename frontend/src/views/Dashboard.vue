@@ -2,33 +2,44 @@
   <div class="page dashboard-container">
     <PageHeader
       :title="t('dashboard.title')"
-      :subtitle="t('dashboard.subtitle')"
+      :subtitle="phone ? '' : t('dashboard.subtitle')"
     >
       <template #actions>
-      <div class="header-side">
-        <router-link
-          v-if="!phone"
-          :to="{ name: 'year', params: { year } }"
-          class="year-link"
-        >
-          <i
-            class="pi pi-sparkles"
-            aria-hidden="true"
-          ></i>
-          {{ t('year.title', { year }) }}
-        </router-link>
-        <label
-          class="sr-only"
-          for="dashboard-year"
-        >{{ t('dashboard.yearLabel') }}</label>
-        <AppSelect
-          inputId="dashboard-year"
-          :modelValue="year"
-          :options="yearOptions"
-          class="year-dropdown"
-          @update:modelValue="changeYear"
+        <!-- Celular: "2026 ⌄" em vidro, na altura do título -->
+        <MenuButton
+          v-if="phone"
+          menu-id="dashboard-year-menu"
+          variant="glass"
+          :label="String(year)"
+          :aria-label="`${t('dashboard.yearLabel')}: ${year}`"
+          :items="yearItems"
         />
-      </div>
+        <div
+          v-else
+          class="header-side"
+        >
+          <router-link
+            :to="{ name: 'year', params: { year } }"
+            class="year-link"
+          >
+            <i
+              class="pi pi-sparkles"
+              aria-hidden="true"
+            ></i>
+            {{ t('year.title', { year }) }}
+          </router-link>
+          <label
+            class="sr-only"
+            for="dashboard-year"
+          >{{ t('dashboard.yearLabel') }}</label>
+          <AppSelect
+            inputId="dashboard-year"
+            :modelValue="year"
+            :options="yearOptions"
+            class="year-dropdown"
+            @update:modelValue="changeYear"
+          />
+        </div>
       </template>
     </PageHeader>
 
@@ -65,7 +76,7 @@
       class="dashboard-content"
     >
       <router-link
-        v-if="stats.invalidIsbn > 0"
+        v-if="stats.invalidIsbn > 0 && !phone"
         :to="{ name: 'library', query: { isbn: 'invalid' } }"
         class="notice is-warn isbn-notice"
       >
@@ -90,8 +101,43 @@
         @open-month="month => openLibrary({ status: 'read', year: String(year), month: String(month) })"
         @open-tag="name => openLibrary({ tags: name })"
       >
-        <template #month-table>
+        <template #after-months>
+          <GroupedList>
+            <GroupedRow
+              v-if="stats.invalidIsbn > 0"
+              :label="t('dashboard.invalidIsbnRow', { n: stats.invalidIsbn }, stats.invalidIsbn)"
+              icon="pi pi-exclamation-triangle"
+              tone="orange"
+              :to="{ name: 'library', query: { isbn: 'invalid' } }"
+            >
+              <template #trailing>
+                <span class="row-fix">{{ t('dashboard.fix') }}</span>
+              </template>
+            </GroupedRow>
+            <GroupedRow
+              :label="t('dashboard.myYear')"
+              icon="pi pi-sparkles"
+              tone="blue"
+              :to="{ name: 'year', params: { year } }"
+            />
+            <GroupedRow
+              :label="t('dashboard.showData')"
+              icon="pi pi-align-left"
+              tone="gray"
+              interactive
+              :trail-icon="numbersOpen ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
+              :aria-expanded="numbersOpen ? 'true' : 'false'"
+              aria-controls="dashboard-month-numbers"
+              @click="numbersOpen = !numbersOpen"
+            />
+          </GroupedList>
+          <!-- Leituras de cada mês em tabela (leitor de tela e quem prefere
+               ler os valores), aberta pela linha "Ver os números" -->
           <ChartDataTable
+            v-show="numbersOpen"
+            id="dashboard-month-numbers"
+            class="numbers-table"
+            :summary="false"
             :caption="t('dashboard.readingByMonth', { year })"
             :label-header="t('dashboard.month')"
             :value-header="t('dashboard.readings')"
@@ -155,6 +201,9 @@ import ChartDataTable from '../components/ui/ChartDataTable.vue'
 import AppSkeleton from '../components/ui/AppSkeleton.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
 import AppSelect from '../components/ui/AppSelect.vue'
+import MenuButton from '../components/ui/MenuButton.vue'
+import GroupedList from '../components/ui/GroupedList.vue'
+import GroupedRow from '../components/ui/GroupedRow.vue'
 import PhoneOverview from '../components/dashboard/PhoneOverview.vue'
 import GoalCard from '../components/dashboard/GoalCard.vue'
 import KpiGrid from '../components/dashboard/KpiGrid.vue'
@@ -194,6 +243,16 @@ const yearOptions = computed(() => {
   const years = new Set([CURRENT_YEAR, year.value, ...stats.value.readingByYear.map(item => item.year)])
   return [...years].sort((a, b) => b - a)
 })
+
+// "2026 ⌄" do celular: os mesmos anos do seletor do largo
+const yearItems = computed(() => yearOptions.value.map(value => ({
+  label: String(value),
+  checked: value === year.value,
+  command: () => changeYear(value)
+})))
+
+// "Ver os números" (celular): abre a tabela das leituras de cada mês
+const numbersOpen = ref(false)
 
 const readInYear = computed(() =>
   stats.value.readingByMonth.reduce((sum, item) => sum + item.count, 0)
@@ -250,6 +309,19 @@ onMounted(loadStats)
 </script>
 
 <style scoped>
+/* "Corrigir" na linha do aviso de ISBN (a linha toda é o link) */
+.row-fix {
+  flex: none;
+  color: var(--main-color);
+  font-weight: 500;
+}
+
+.numbers-table {
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-group);
+  background: var(--bg-panel);
+}
+
 /* Visual do aviso em main.css (.notice) */
 .isbn-notice {
   margin-bottom: var(--space-6);
@@ -344,16 +416,5 @@ onMounted(loadStats)
     gap: var(--space-4);
   }
 
-  .dashboard-container > .page-header :deep(.page-header-actions),
-  .header-side {
-    width: 100%;
-    justify-content: space-between;
-  }
-
-  /* A 320 o link da retrospectiva e o ano não cabem lado a lado */
-  .header-side {
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-4);
-  }
 }
 </style>

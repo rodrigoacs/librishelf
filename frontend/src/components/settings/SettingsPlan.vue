@@ -17,6 +17,7 @@
       :value="currentName"
       :help="validity"
       icon="pi pi-star"
+      tone="purple"
       interactive
       @click="router.push({ name: 'pricing' })"
     />
@@ -25,6 +26,7 @@
       :label="t('settings.plan.trial')"
       :help="t('settings.plan.trialHelp')"
       icon="pi pi-clock"
+      tone="orange"
       interactive
       trail-icon=""
       :loading="busy === 'trial'"
@@ -33,6 +35,7 @@
     <SettingsRow
       :label="t('settings.plan.history')"
       icon="pi pi-receipt"
+      tone="gray"
       interactive
       @click="openHistory"
     />
@@ -42,6 +45,7 @@
       :label="t('settings.plan.withdraw')"
       :help="t('settings.plan.withdrawHelp', { date: longDate(withdrawable.withdrawableUntil) })"
       icon="pi pi-replay"
+      tone="blue"
       interactive
       danger
       trail-icon=""
@@ -53,6 +57,7 @@
       :label="t('settings.plan.cancel')"
       :help="t('settings.plan.cancelHelp')"
       icon="pi pi-times-circle"
+      tone="red"
       interactive
       danger
       trail-icon=""

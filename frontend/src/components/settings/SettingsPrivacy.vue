@@ -83,6 +83,7 @@
       :label="t('block.listTitle')"
       :value="blockedValue"
       icon="pi pi-ban"
+      tone="red"
       interactive
       class="row-blocked"
       @click="blockedSheetOpen = true"

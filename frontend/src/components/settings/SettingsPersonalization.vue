@@ -11,6 +11,7 @@
       :label="t('personalization.palette.title')"
       :value="labelOf(paletteOptions, chosen.palette)"
       icon="pi pi-palette"
+      tone="indigo"
       interactive
       @click="sheet = 'palette'"
     />
@@ -18,6 +19,7 @@
       :label="t('personalization.accent.title')"
       :value="labelOf(accentOptions, chosen.accent)"
       icon="pi pi-circle"
+      tone="purple"
       interactive
       @click="sheet = 'accent'"
     />
@@ -25,6 +27,7 @@
       :label="t('personalization.icon.title')"
       :value="labelOf(iconOptions, chosen.appIcon)"
       icon="pi pi-mobile"
+      tone="gray"
       interactive
       @click="sheet = 'appIcon'"
     />
@@ -32,6 +35,7 @@
       :label="t('personalization.cover.title')"
       :value="coverValue"
       icon="pi pi-image"
+      tone="teal"
       interactive
       @click="sheet = 'profileCover'"
     />

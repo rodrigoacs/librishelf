@@ -35,7 +35,7 @@
       root.style.setProperty('--main-color-rgb', 'var(--' + accent + '-rgb)')
       root.style.setProperty('--main-solid-rgb', 'var(--' + accent + '-solid-rgb)')
     }
-    var bar = (pz && bars[pz.palette]) || (theme === 'light' ? '#f0f0f3' : '#121212')
+    var bar = (pz && bars[pz.palette]) || (theme === 'light' ? '#f2f2f7' : '#000000')
     var metas = document.querySelectorAll('meta[name="theme-color"]')
     for (var i = 0; i < metas.length; i++) metas[i].setAttribute('content', bar)
     if (lang === 'en') root.lang = 'en'

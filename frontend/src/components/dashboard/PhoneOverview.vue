@@ -1,6 +1,6 @@
 <template>
-  <!-- Painel no celular (abaixo de 640 px), como no trailer: números do ano,
-       barras do mês que crescem, rosca das categorias e "Meu ano em livros".
+  <!-- Painel no celular (abaixo de 640 px): números do ano, barras do mês
+       que crescem, a lista agrupada do Painel (slot) e a rosca das categorias.
        As barras e a rosca são HTML/SVG (animam só transform/opacity); a tabela
        com os números continua para leitor de tela. -->
   <section
@@ -20,21 +20,18 @@
       </div>
       <div class="tile">
         <dt class="stat-label">{{ t('dashboard.tileRating') }}</dt>
-        <dd class="stat-value">
-          <template v-if="totals?.averageRating">
-            {{ formatAverage(totals.averageRating) }}
-            <i
-              class="pi pi-star-fill"
-              aria-hidden="true"
-            ></i>
-          </template>
-          <template v-else>–</template>
-        </dd>
+        <dd class="stat-value">{{ totals?.averageRating ? formatAverage(totals.averageRating) : '–' }}</dd>
       </div>
     </dl>
 
     <div class="card">
-      <h3 class="section-title">{{ t('dashboard.readingByMonth', { year }) }}</h3>
+      <div class="card-head">
+        <h3 class="section-title">{{ t('dashboard.monthsCard') }}</h3>
+        <span
+          v-if="readInYear > 0"
+          class="card-note"
+        >{{ t('dashboard.monthAverage', { n: formatAverage(monthAverage) }) }}</span>
+      </div>
       <p
         v-if="readInYear === 0"
         class="no-data"
@@ -58,15 +55,17 @@
             >
               <span class="bar-track">
                 <span class="bar-fill"></span>
-                <span class="bar-value">{{ count || '' }}</span>
+                <span class="bar-value">{{ count }}</span>
               </span>
               <span class="bar-label">{{ monthInitials[index] }}</span>
             </button>
           </li>
         </ol>
-        <slot name="month-table" />
       </template>
     </div>
+
+    <!-- Lista agrupada do Painel (aviso de ISBN, retrospectiva, os números) -->
+    <slot name="after-months" />
 
     <div class="card">
       <h3 class="section-title">{{ t('dashboard.favoriteGenres') }}</h3>
@@ -126,16 +125,6 @@
       </div>
     </div>
 
-    <router-link
-      :to="{ name: 'year', params: { year } }"
-      class="btn btn-primary year-btn"
-    >
-      <i
-        class="pi pi-sparkles"
-        aria-hidden="true"
-      ></i>
-      {{ t('dashboard.myYear') }}
-    </router-link>
   </section>
 </template>
 
@@ -164,6 +153,12 @@ const dateLocale = useDateTag()
 const monthInitials = computed(() =>
   Array.from({ length: 12 }, (_, i) => new Date(2000, i, 1).toLocaleDateString(dateLocale.value, { month: 'narrow' })))
 const maxMonth = computed(() => Math.max(1, ...props.months))
+// Média por mês: no ano atual, só dos meses que já começaram
+const monthAverage = computed(() => {
+  const now = new Date()
+  const months = props.year === now.getFullYear() ? now.getMonth() + 1 : 12
+  return props.readInYear / months
+})
 
 // Rosca: as 4 maiores categorias e o resto em "Outras"
 const DONUT_SLICES = 4
@@ -222,38 +217,48 @@ onBeforeUnmount(() => observer?.disconnect())
 }
 
 .tile {
-  /* Número em cima, rótulo embaixo (igual aos KPIs do desktop); no HTML o
-     <dt> continua antes do <dd> */
+  /* Rótulo de 13 px em cima e o número em serifa 26 embaixo */
   display: flex;
-  flex-direction: column-reverse;
-  justify-content: flex-end;
+  flex-direction: column;
   gap: var(--space-1);
-  padding: var(--space-3);
-  border: 1px solid var(--border-color);
+  min-width: 0;
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
   border-radius: var(--card-radius);
   background: var(--bg-panel);
-  min-width: 0;
+}
+
+.tile dt {
+  font-size: var(--fs-footnote);
 }
 
 .tile dd {
   margin: 0;
+  font-size: 1.625rem;
   white-space: nowrap;
-}
-
-.tile dd .pi {
-  color: var(--rating);
-  font-size: var(--fs-md);
 }
 
 .card {
   padding: var(--card-pad);
-  border: 1px solid var(--border-color);
   border-radius: var(--card-radius);
   background: var(--bg-panel);
 }
 
+.card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
 .card h3 {
-  margin: 0 0 var(--space-3);
+  margin: 0;
+}
+
+.card-note {
+  color: var(--text-secondary);
+  font-size: var(--fs-subhead);
+  white-space: nowrap;
 }
 
 .no-data {
@@ -266,8 +271,8 @@ onBeforeUnmount(() => observer?.disconnect())
 .bars {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 4px;
-  height: 148px;
+  gap: 6px;
+  height: 168px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -297,8 +302,7 @@ onBeforeUnmount(() => observer?.disconnect())
   bottom: calc(var(--h) * 100% + 2px);
   transform: translateX(-50%);
   font-size: var(--fs-2xs);
-  font-weight: 600;
-  color: var(--text-primary);
+  color: var(--text-secondary);
   opacity: 0;
   transition: opacity var(--dur-medium) var(--ease-standard);
   transition-delay: calc(var(--dur-long) + var(--i) * var(--stagger));
@@ -308,15 +312,16 @@ onBeforeUnmount(() => observer?.disconnect())
   position: relative;
   flex: 1;
   width: 100%;
-  max-width: 18px;
   margin-top: var(--space-4);
+  /* Linha de base sob as barras */
+  border-bottom: 1px solid var(--separator);
 }
 
 .bar-fill {
   position: absolute;
   inset: 0;
-  border-radius: 4px 4px 2px 2px;
-  background: var(--main-color);
+  border-radius: 3px 3px 0 0;
+  background: var(--main-solid);
   transform-origin: bottom;
   transform: scaleY(0);
   transition: transform var(--dur-long) var(--ease-spring);
@@ -325,8 +330,7 @@ onBeforeUnmount(() => observer?.disconnect())
 
 .bar-label {
   margin-top: var(--space-1);
-  font-size: var(--fs-2xs);
-  text-transform: uppercase;
+  font-size: var(--fs-footnote);
 }
 
 .in-view .bar-fill {
@@ -427,12 +431,6 @@ button.legend-item {
 .legend-pct {
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
-}
-
-.year-btn {
-  justify-content: center;
-  min-height: 48px;
-  text-decoration: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

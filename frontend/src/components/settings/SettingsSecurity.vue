@@ -7,6 +7,7 @@
       :label="t('settings.password.title')"
       :help="t('settings.password.desc')"
       icon="pi pi-lock"
+      tone="gray"
       interactive
       class="row-password"
       @click="sheetOpen = true"

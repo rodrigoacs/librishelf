@@ -5,8 +5,27 @@
        todas as larguras. -->
   <header
     class="page-header"
-    :class="{ compact, divider }"
+    :class="{ compact, divider, large }"
   >
+    <!-- Celular (título grande): linha de cima com o voltar em vidro e os
+         botões do slot bar à direita -->
+    <div
+      v-if="back || $slots.bar"
+      class="page-header-top"
+    >
+      <GlassButton
+        v-if="back"
+        :to="back"
+        icon="pi pi-chevron-left"
+        :aria-label="backLabel"
+      />
+      <div
+        v-if="$slots.bar"
+        class="page-header-bar"
+      >
+        <slot name="bar"></slot>
+      </div>
+    </div>
     <div class="page-header-main">
       <slot name="lead"></slot>
       <div class="page-header-text">
@@ -47,6 +66,8 @@
 </template>
 
 <script setup>
+import GlassButton from './GlassButton.vue'
+
 /**
  * Uso:
  *   <PageHeader :title="t('lists.title')" :subtitle="t('lists.subtitle')" divider>
@@ -56,7 +77,12 @@
  * acima do título, no lugar dos links soltos de cada tela).
  * Slots: kicker (acima do título), lead (à esquerda, ex.: avatar), title,
  * after-title (na linha do título, ex.: contagem), subtitle, default (abaixo
- * do subtítulo) e actions (à direita; abaixo do texto no celular).
+ * do subtítulo), actions (à direita) e bar (só no celular: botões na linha
+ * do voltar, como "Nova lista"; no largo a tela põe o equivalente em actions).
+ *
+ * Celular dentro do app (html.has-tab-bar): vira o título grande do iOS
+ * (LargeTitleHeader do redesign HIG): sem faixa, título em serifa 34/41,
+ * ações na altura do título e voltar como GlassButton numa linha acima.
  */
 defineProps({
   title: { type: String, default: '' },
@@ -66,8 +92,10 @@ defineProps({
   subtitle: { type: String, default: '' },
   // Linha embaixo do cabeçalho, separando do conteúdo
   divider: { type: Boolean, default: false },
-  // Só a linha do título, sem margem (cabeçalho da Biblioteca)
-  compact: { type: Boolean, default: false }
+  // Só a linha do título, sem margem (cabeçalho da Biblioteca no largo)
+  compact: { type: Boolean, default: false },
+  // Título grande no celular também fora de .page (Biblioteca)
+  large: { type: Boolean, default: false }
 })
 </script>
 
@@ -201,5 +229,68 @@ defineProps({
 
 .page > .page-header .page-header-subtitle {
   font-size: var(--fs-sm);
+}
+
+.page-header-top {
+  display: none;
+}
+
+/* Título grande (celular com a barra de abas). A linha das ações tem 44 px
+   e o título 41 px de entrelinha: as duas ficam centradas na mesma altura. */
+html.has-tab-bar :is(.page > .page-header, .page-header.large) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3) var(--space-3);
+  margin: 0 0 var(--space-5);
+  padding: calc(var(--safe-top, 0px) + var(--space-6)) 0 0;
+  background: none;
+  border: none;
+}
+
+/* Fora de .page (Biblioteca) quem usa cuida do espaço até o conteúdo */
+html.has-tab-bar .page-header.large {
+  margin-bottom: 0;
+}
+
+html.has-tab-bar :is(.page > .page-header, .page-header.large) .page-header-main {
+  flex: 1 1 0;
+}
+
+html.has-tab-bar :is(.page > .page-header, .page-header.large) .page-header-title {
+  font-size: var(--fs-large-title);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+html.has-tab-bar :is(.page > .page-header, .page-header.large) .page-header-subtitle,
+html.has-tab-bar :is(.page > .page-header, .page-header.large) .page-header-text > p {
+  font-size: var(--fs-subhead);
+  line-height: 1.35;
+}
+
+html.has-tab-bar :is(.page > .page-header, .page-header.large) .page-header-actions {
+  flex-wrap: nowrap;
+  min-height: 44px;
+  margin-top: calc((1.2 * var(--fs-large-title) - 44px) / 2);
+}
+
+/* Linha de cima: voltar à esquerda e o slot bar à direita; o link de texto
+   do voltar some */
+html.has-tab-bar :is(.page > .page-header, .page-header.large) .page-header-back {
+  display: none;
+}
+
+html.has-tab-bar :is(.page > .page-header, .page-header.large) .page-header-top {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.page-header-bar {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
 }
 </style>

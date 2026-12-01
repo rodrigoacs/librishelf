@@ -30,7 +30,7 @@ defineProps({
 }
 
 .brand-libri {
-  font-family: var(--font-family);
+  font-family: var(--font-inter);
   font-weight: 800;
   letter-spacing: -0.02em;
   color: var(--main-color);

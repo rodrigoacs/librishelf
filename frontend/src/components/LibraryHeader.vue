@@ -1,6 +1,76 @@
 <template>
-  <div class="library-header-wrapper">
-    <div class="top-bar">
+  <div
+    class="library-header-wrapper"
+    :class="{ 'is-phone': phone }"
+  >
+    <!-- Celular (redesign HIG): título grande com ⋯, busca em cápsula,
+         atalhos das subtelas e o cabeçalho da grade com "Recentes ⌄" -->
+    <template v-if="phone">
+      <PageHeader
+        large
+        :title="t('menu.library')"
+      >
+        <template #actions>
+          <GlassButton
+            icon="pi pi-ellipsis-h"
+            :aria-label="t('library.moreActions')"
+            aria-haspopup="menu"
+            aria-controls="library-more-menu"
+            @click="moreMenu?.toggle($event)"
+          />
+        </template>
+      </PageHeader>
+      <PopupMenu
+        id="library-more-menu"
+        ref="moreMenu"
+        :items="moreItems"
+      />
+
+      <SearchField
+        id="library-search"
+        ref="searchInput"
+        class="phone-search"
+        :model-value="searchText"
+        :label="t('library.search_label')"
+        :placeholder="longPlaceholderFits ? t('library.search_ph') : t('library.search_ph_short')"
+        @update:model-value="onSearch"
+      />
+
+      <LibraryShortcuts
+        :lists="counts.lists"
+        :authors="authorsList.length || null"
+        :publishers="publishersList.length || null"
+        :tags="tagsList.length || null"
+        :loans="counts.loans"
+      />
+
+      <div class="grid-head">
+        <h2
+          v-if="booksQuantity !== undefined"
+          class="section-title grid-count"
+          aria-live="polite"
+        >{{ countLabelLong }}</h2>
+        <MenuButton
+          menu-id="library-sort-menu"
+          :label="t(`library.sortShort.${filters.sortField}`)"
+          :aria-label="t('library.sortMenu', { current: currentSortLabel })"
+          :items="sortMenuItems"
+        />
+      </div>
+
+      <LibraryActiveFilters
+        v-if="hasActiveFilters"
+        :filters="filters"
+        :other-chips="otherChips"
+        @remove="removeFromList"
+        @reset="emit('reset')"
+      />
+    </template>
+
+    <div
+      v-else
+      class="top-bar"
+    >
 
       <div class="header-title">
         <PageHeader
@@ -87,19 +157,6 @@
       </div>
     </div>
 
-    <LibraryFilterChips
-      v-if="phone"
-      :filters="filters"
-      :active="hasActiveFilters"
-      :other-chips="otherChips"
-      :authors="authorsList"
-      :publishers="publishersList"
-      :tags="tagsList"
-      @filter-change="forward"
-      @remove="removeFromList"
-      @reset="emit('reset')"
-    />
-
     <LibraryActiveFilters
       v-if="hasActiveFilters && !phone"
       :filters="filters"
@@ -136,7 +193,10 @@ import AppButton from './ui/AppButton.vue'
 import AppSelect from './ui/AppSelect.vue'
 import AddBookDialog from './AddBookDialog.vue'
 import LibraryViewToggle from './library/LibraryViewToggle.vue'
-import LibraryFilterChips from './library/LibraryFilterChips.vue'
+import LibraryShortcuts from './library/LibraryShortcuts.vue'
+import GlassButton from './ui/GlassButton.vue'
+import MenuButton from './ui/MenuButton.vue'
+import PopupMenu from './ui/PopupMenu.vue'
 import LibraryActiveFilters from './library/LibraryActiveFilters.vue'
 import LibraryFiltersDrawer from './library/LibraryFiltersDrawer.vue'
 import { useIsPhone } from '../composables/useIsPhone.js'
@@ -164,7 +224,40 @@ const emit = defineEmits(['filter-change', 'reset', 'book-created', 'view-change
 const visibleFilters = ref(false)
 const addBookDialogVisible = ref(false)
 const phone = useIsPhone()
-const { sortOptions, readStateLabel, readPeriodLabel } = useLibraryFilterOptions()
+const { sortOptions, readStateOptions, readStateLabel, readPeriodLabel } = useLibraryFilterOptions()
+const moreMenu = ref(null)
+
+// ⋯ do celular: o que no largo fica em botões ao lado da busca
+const moreItems = computed(() => [
+  { label: t('batch.selectMode'), icon: 'pi pi-check-square', command: () => emit('toggle-select') },
+  { separator: true },
+  { heading: t('library.view_label') },
+  { label: t('library.view_grid'), icon: 'pi pi-th-large', checked: props.view === 'grid', command: () => emit('view-change', 'grid') },
+  { label: t('library.view_list'), icon: 'pi pi-list', checked: props.view === 'list', command: () => emit('view-change', 'list') }
+])
+
+// "Recentes ⌄": ordenar e o estado de leitura juntos; o resto na gaveta
+const sortMenuItems = computed(() => [
+  { heading: t('library.sort_by') },
+  ...sortOptions.value.map(option => ({ label: option.label, checked: props.filters.sortField === option.value, command: () => emitFilter('sortField', option.value) })),
+  { separator: true },
+  { heading: t('library.read_status') },
+  ...readStateOptions.value.map(option => ({ label: option.label, checked: props.filters.readState === option.value, command: () => emitFilter('readState', option.value) })),
+  { separator: true },
+  { label: t('library.moreFilters'), icon: 'pi pi-sliders-h', command: () => { visibleFilters.value = true } }
+])
+
+// Contagens dos atalhos que não vêm com os filtros (celular)
+const counts = ref({ lists: null, loans: null })
+async function loadCounts() {
+  try {
+    const [lists, summary] = await Promise.all([api.getLists(), api.getCollectionSummary()])
+    counts.value = { lists: lists.lists?.length ?? null, loans: summary.openLoans ?? null }
+  } catch {
+    // sem contagem: os atalhos aparecem só com o nome
+  }
+}
+watch(phone, value => { if (value) loadCounts() }, { immediate: true })
 
 const currentSortLabel = computed(() => sortOptions.value.find(option => option.value === props.filters.sortField)?.label ?? '')
 
@@ -279,7 +372,7 @@ function onBookCreated() {
 
 onMounted(loadOptions)
 
-// Lupa da barra do topo (celular): foco na busca, com o teclado aberto
+// Aba Biblioteca tocada de novo no topo (celular): foco na busca, com o teclado aberto
 function focusSearchIfRequested() {
   if (takeLibrarySearchRequest()) nextTick(() => searchInput.value?.focus())
 }
@@ -513,6 +606,31 @@ defineExpose({ reloadOptions: loadOptions, openAddBook: () => { addBookDialogVis
 
 /* Celular: "Adicionar livro" vira o botão flutuante (Library.vue); título
    e selo tingido na mesma linha; filtros em chips abaixo da busca */
+/* Celular: sem faixa; título grande, busca, atalhos e o cabeçalho da grade
+   empilhados no fundo agrupado */
+.library-header-wrapper.is-phone {
+  gap: var(--space-3);
+  padding: 0 var(--page-pad-x) var(--space-2);
+  border-bottom: none;
+  background: none;
+}
+
+.is-phone > .page-header {
+  margin-bottom: 0;
+}
+
+.grid-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.grid-count {
+  margin: 0;
+}
+
 @media (max-width: 639.98px) {
   .add-btn {
     display: none;

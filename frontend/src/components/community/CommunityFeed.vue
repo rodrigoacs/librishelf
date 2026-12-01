@@ -61,7 +61,7 @@
       class="feed-day"
       :aria-label="dayLabel(day.date, { t, locale })"
     >
-      <h2 class="day-title">{{ dayLabel(day.date, { t, locale }) }}</h2>
+      <h2 class="section-title day-title">{{ dayLabel(day.date, { t, locale }) }}</h2>
       <ul class="feed-list">
         <li
           v-for="item in day.items"
@@ -183,12 +183,7 @@ defineExpose({ load, isEmpty })
 }
 
 .day-title {
-  margin: 0 0 var(--space-1);
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  color: var(--text-muted);
+  margin: 0 0 var(--space-3);
 }
 
 .feed-item {
@@ -228,8 +223,8 @@ defineExpose({ load, isEmpty })
 
   .feed-item,
   .feed-item:last-child {
-    padding: var(--space-3) var(--space-4);
-    border: 1px solid var(--border-color);
+    padding: var(--space-4);
+    border: none;
     border-radius: var(--card-radius);
     background: var(--bg-panel);
   }

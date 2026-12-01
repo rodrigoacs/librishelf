@@ -45,19 +45,34 @@
     </div>
   </template>
 
-  <!-- Lista pública: capas em fila, numeradas se for ranking -->
+  <!-- Lista pública: quem criou e quando em cima, o nome da lista em serifa
+       e as capas em fila (numeradas se for ranking) -->
   <template v-else-if="item.type === 'list'">
     <div class="feed-body">
+      <div class="feed-head">
+        <ReaderAvatar
+          :username="item.username"
+          :avatar="item.avatarVersion"
+          size="feed"
+        />
+        <div class="feed-head-text">
+          <p class="feed-text">
+            <ReaderName
+              :username="item.username"
+              :is-public="item.isPublic"
+            />
+            {{ ' ' + t('communityView.event_list') }}
+          </p>
+          <p class="feed-meta">{{ [ago, t('communityView.list_books', { n: book.list.count }, book.list.count)].filter(Boolean).join(' · ') }}</p>
+        </div>
+      </div>
       <p class="list-title">
         <router-link
           v-if="item.isPublic"
           :to="{ name: 'public-list', params: { username: item.username, id: book.list.id } }"
-          class="book-link"
+          class="list-link"
         >{{ book.title }}</router-link>
         <strong v-else>{{ book.title }}</strong>
-      </p>
-      <p class="feed-meta">
-        {{ t('communityView.list_by', { name: `@${item.username}`, n: book.list.count }, book.list.count) }}
       </p>
       <ol
         class="list-covers"
@@ -82,11 +97,6 @@
         </li>
       </ol>
     </div>
-    <ReaderAvatar
-      :username="item.username"
-      :avatar="item.avatarVersion"
-      class="list-avatar"
-    />
   </template>
 
   <!-- Leu ou adicionou: um livro ou vários juntos -->
@@ -173,6 +183,7 @@ import StarRating from '../StarRating.vue'
 import ReaderName from '../ReaderName.vue'
 import ReaderAvatar from '../ReaderAvatar.vue'
 import BookCover from '../BookCover.vue'
+import { timeAgo } from '../../utils/relativeTime.js'
 
 const props = defineProps({
   item: { type: Object, required: true },
@@ -182,12 +193,14 @@ const props = defineProps({
 
 const emit = defineEmits(['reveal'])
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const MANY_SHOWN = 3
 const COVERS_SHOWN = 3
 
 const book = computed(() => props.item.books[0])
+// "há 2 horas" (cartão de lista)
+const ago = computed(() => (props.item.at ? timeAgo(props.item.at, { locale: locale.value }) : ''))
 const spoilerHidden = computed(() => {
   const review = book.value.review
   return Boolean(review?.hasSpoiler) && !props.shownSpoilers.has(review.id)
@@ -245,6 +258,51 @@ function manySeparator(index) {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1);
+}
+
+/* Cartão de lista: avatar de 32 px, "@usuario criou uma lista" e "há 2
+   horas · 5 livros" em cima; o nome da lista em serifa 19 */
+.feed-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.feed-head-text {
+  min-width: 0;
+}
+
+.feed-head .feed-meta {
+  margin: 0;
+  font-size: var(--fs-footnote);
+}
+
+.list-title {
+  margin: var(--space-3) 0 0;
+  font-family: var(--font-display);
+  font-size: 1.1875rem;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.list-link {
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.list-link:hover {
+  color: var(--main-color);
+  text-decoration: underline;
+}
+
+.list-covers {
+  display: flex;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 8px 8px 0 0;
+  list-style: none;
+  overflow: hidden;
 }
 
 .feed-rating {
@@ -334,25 +392,8 @@ function manySeparator(index) {
     color: var(--warning);
   }
 
-  .list-title {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: var(--fs-lg);
-    font-weight: 700;
-    overflow-wrap: anywhere;
-  }
-
-  .list-title .book-link {
-    font-weight: inherit;
-  }
-
   .list-covers {
-    display: flex;
-    gap: var(--space-2);
-    margin: var(--space-2) 0 0;
-    padding: 8px 8px 0 0;
-    list-style: none;
-    overflow: hidden;
+    gap: var(--space-3);
   }
 
   .list-covers li {
@@ -360,8 +401,9 @@ function manySeparator(index) {
     flex: 0 0 auto;
   }
 
+  /* Capas de 52 × 78 */
   .list-covers .feed-cover {
-    width: 44px;
+    width: 52px;
   }
 
   .rank {
@@ -383,10 +425,6 @@ function manySeparator(index) {
 
   .list-covers li:first-child .rank {
     right: -4px;
-  }
-
-  .list-avatar {
-    flex-shrink: 0;
   }
 }
 </style>

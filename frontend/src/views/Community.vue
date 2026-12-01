@@ -3,9 +3,22 @@
     <PullRefresh :state="pull" />
     <PageHeader
       :title="t('communityView.title')"
-      :subtitle="t('communityView.subtitle')"
+      :subtitle="phone ? '' : t('communityView.subtitle')"
       divider
-    />
+    >
+      <!-- Celular: "Encontrar leitores" sai das abas e abre por aqui -->
+      <template
+        v-if="phone"
+        #actions
+      >
+        <GlassButton
+          icon="pi pi-user-plus"
+          :aria-label="t('home.findReaders')"
+          aria-haspopup="dialog"
+          @click="discoverOpen = true"
+        />
+      </template>
+    </PageHeader>
     <div class="community-content">
 
       <div
@@ -31,6 +44,7 @@
       <AppTabs
         v-model="activeTab"
         :tabs="tabs"
+        :segmented="phone"
         :label="t('communityView.title')"
       />
 
@@ -77,6 +91,7 @@
       </section>
 
       <section
+        v-if="!phone"
         v-show="activeTab === 'discover'"
         id="panel-discover"
         role="tabpanel"
@@ -120,9 +135,9 @@
 
       <section
         v-show="activeTab === 'followers'"
-        id="panel-followers"
         role="tabpanel"
         aria-labelledby="tab-followers"
+        id="panel-followers"
         class="panel"
       >
         <PeopleList
@@ -143,11 +158,22 @@
         </PeopleList>
       </section>
     </div>
+
+    <AppDialog
+      v-if="phone"
+      v-model:visible="discoverOpen"
+      :header="t('home.findReaders')"
+    >
+      <CommunityDiscover
+        :active="discoverOpen"
+        @followed="loadConnections"
+      />
+    </AppDialog>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '../services/toast.js'
@@ -160,6 +186,9 @@ import PageHeader from '../components/ui/PageHeader.vue'
 import PullRefresh from '../components/ui/PullRefresh.vue'
 import AppTabs from '../components/ui/AppTabs.vue'
 import AppButton from '../components/ui/AppButton.vue'
+import AppDialog from '../components/ui/AppDialog.vue'
+import GlassButton from '../components/ui/GlassButton.vue'
+import { useIsPhone } from '../composables/useIsPhone.js'
 import CommunityFeed from '../components/community/CommunityFeed.vue'
 import CommunityDiscover from '../components/community/CommunityDiscover.vue'
 import PeopleList from '../components/community/PeopleList.vue'
@@ -178,13 +207,32 @@ const connectionsLoaded = ref(false)
 const connectionsError = ref(false)
 const busy = ref('')
 
-const tabs = computed(() => [
-  { key: 'feed', label: t('communityView.tab_feed') },
-  { key: 'discover', label: t('discover.tab') },
-  { key: 'requests', label: t('communityView.tab_requests'), count: connections.value.requests.length },
-  { key: 'following', label: t('communityView.tab_following'), count: connections.value.following.length },
-  { key: 'followers', label: t('communityView.tab_followers'), count: connections.value.followers.length }
-])
+const phone = useIsPhone()
+const discoverOpen = ref(false)
+const tabs = computed(() => phone.value
+  // Celular: Feed · Seguindo · Seguidores · Pedidos (n); Encontrar abre
+  // pelo botão do topo
+  ? [
+      { key: 'feed', label: t('communityView.tab_feed') },
+      { key: 'following', label: t('communityView.tab_following') },
+      { key: 'followers', label: t('communityView.tab_followers') },
+      { key: 'requests', label: t('communityView.tab_requests'), count: connections.value.requests.length }
+    ]
+  : [
+      { key: 'feed', label: t('communityView.tab_feed') },
+      { key: 'discover', label: t('discover.tab') },
+      { key: 'requests', label: t('communityView.tab_requests'), count: connections.value.requests.length },
+      { key: 'following', label: t('communityView.tab_following'), count: connections.value.following.length },
+      { key: 'followers', label: t('communityView.tab_followers'), count: connections.value.followers.length }
+    ])
+
+// Celular: ?tab=discover abre a folha de Encontrar
+watch(phone, value => {
+  if (value && activeTab.value === 'discover') {
+    activeTab.value = 'feed'
+    discoverOpen.value = true
+  }
+}, { immediate: true })
 
 // As três abas de conexões carregam juntas (uma chamada só)
 const connectionsState = computed(() => ({

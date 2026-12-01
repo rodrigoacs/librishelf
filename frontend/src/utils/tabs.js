@@ -1,20 +1,22 @@
 /**
- * Barra de abas do celular: Início, Biblioteca, [Adicionar], Comunidade, Menu.
- * Telas sem aba própria (Listas, Autores, Conta...) acendem "Menu", que é onde
- * elas moram.
+ * Barra de abas do celular (redesign HIG): Início, Biblioteca, Comunidade e
+ * Painel. Cada aba acende também nas subtelas dela: Listas, Autores,
+ * Editoras, Categorias e Empréstimos moram na Biblioteca (/books/*); a
+ * Retrospectiva e a Conta abrem a partir do Início.
  */
 export const TAB_ROUTES = {
-  home: 'home',
-  library: 'library',
-  community: 'community'
+  home: ['home', 'year', 'settings'],
+  library: ['library', 'lists', 'list', 'authors', 'publishers', 'tags', 'loans'],
+  community: ['community'],
+  dashboard: ['dashboard']
 }
 
-/** Aba acesa para a rota atual (nome da rota do vue-router). */
+/** Aba acesa para a rota atual (nome da rota do vue-router); null = nenhuma. */
 export function activeTab(routeName) {
-  for (const [tab, name] of Object.entries(TAB_ROUTES)) {
-    if (routeName === name) return tab
+  for (const [tab, names] of Object.entries(TAB_ROUTES)) {
+    if (names.includes(routeName)) return tab
   }
-  return 'menu'
+  return null
 }
 
 const NO_KEYBOARD = new Set(['checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'color', 'file', 'image', 'hidden'])

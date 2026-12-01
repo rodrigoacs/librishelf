@@ -1,5 +1,6 @@
 <template>
-  <!-- Perfil: foto (tocar troca), nome, e-mail e o atalho da biblioteca pública -->
+  <!-- Cartão do perfil: foto de 60 px (tocar troca), nome, "e-mail ·
+       confirmado" e, com a biblioteca pública, o cartão abre o perfil -->
   <section
     class="profile-card"
     aria-labelledby="settings-profile-name"
@@ -14,44 +15,40 @@
       <ReaderAvatar
         :username="user?.name || '?'"
         :avatar="avatar"
-        size="xl"
+        size="card"
+        solid
       />
-      <span
-        class="photo-badge"
-        aria-hidden="true"
-      ><i class="pi pi-camera"></i></span>
     </button>
-    <div class="profile-text">
-      <h2 id="settings-profile-name">{{ user?.name }}</h2>
-      <VanguardaBadge
-        v-if="user?.badges?.includes('vanguarda')"
-        class="profile-badge"
-      />
+    <component
+      :is="user?.isPublic ? RouterLink : 'div'"
+      :to="user?.isPublic ? { name: 'public-library', params: { username: user?.name } } : undefined"
+      class="profile-text"
+      :class="{ 'is-link': user?.isPublic }"
+    >
+      <span class="profile-name-row">
+        <h2 id="settings-profile-name">{{ user?.name }}</h2>
+        <VanguardaBadge
+          v-if="user?.badges?.includes('vanguarda')"
+          class="profile-badge"
+        />
+      </span>
       <p class="profile-email">
         <span class="email-text">{{ user?.email }}</span>
         <span
-          class="email-badge"
+          class="email-status"
           :class="emailVerified ? 'ok' : 'pending'"
-        >
-          <i
-            :class="emailVerified ? 'pi pi-check-circle' : 'pi pi-clock'"
-            aria-hidden="true"
-          ></i>
-          {{ emailVerified ? t('settings.profile.verified') : t('settings.account.notVerified') }}
-        </span>
+        >{{ ' · ' + (emailVerified ? t('settings.profile.verified') : t('settings.account.notVerified')) }}</span>
       </p>
-      <router-link
+      <span
         v-if="user?.isPublic"
-        :to="{ name: 'public-library', params: { username: user?.name } }"
-        class="profile-link"
-      >
-        {{ t('settings.profile.seeLibrary') }}
-        <i
-          class="pi pi-angle-right"
-          aria-hidden="true"
-        ></i>
-      </router-link>
-    </div>
+        class="sr-only"
+      >{{ t('settings.profile.seeLibrary') }}</span>
+      <i
+        v-if="user?.isPublic"
+        class="pi pi-chevron-right profile-chevron"
+        aria-hidden="true"
+      ></i>
+    </component>
   </section>
 
   <p
@@ -71,8 +68,9 @@
   >
     <SettingsRow
       :label="t('avatar.title')"
-      :value="photoStatus"
-      icon="pi pi-image"
+      :value="user?.avatarVersion ? photoStatus : t('avatar.noneShort')"
+      icon="pi pi-camera"
+      tone="indigo"
       interactive
       class="row-photo"
       @click="photoSheetOpen = true"
@@ -81,6 +79,7 @@
       :label="t('settings.account.username')"
       :value="user?.name || ''"
       icon="pi pi-at"
+      tone="blue"
       interactive
       class="row-username"
       @click="openAccountDialog('username')"
@@ -89,6 +88,7 @@
       :label="t('settings.account.email')"
       :value="user?.email || ''"
       icon="pi pi-envelope"
+      tone="green"
       interactive
       class="row-email"
       @click="openAccountDialog('email')"
@@ -230,6 +230,7 @@
 </template>
 
 <script setup>
+import { RouterLink } from 'vue-router'
 import { ref, reactive, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import SettingsGroup from './SettingsGroup.vue'
@@ -399,14 +400,12 @@ async function saveAccount() {
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  padding: var(--card-pad);
-  border: 1px solid var(--border-color);
+  padding: var(--space-4);
   border-radius: var(--card-radius);
   background: var(--bg-panel);
 }
 
 .profile-photo {
-  position: relative;
   flex-shrink: 0;
   padding: 0;
   border: none;
@@ -415,88 +414,64 @@ async function saveAccount() {
   cursor: pointer;
 }
 
-.profile-photo:focus-visible {
+.profile-photo:focus-visible,
+.profile-text.is-link:focus-visible {
   outline: var(--focus-ring);
   outline-offset: var(--focus-offset);
 }
 
-.photo-badge {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--main-solid);
-  color: var(--on-main);
-  box-shadow: 0 0 0 3px var(--bg-panel);
-  font-size: var(--fs-sm);
-}
-
 .profile-text {
+  position: relative;
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 2px;
   min-width: 0;
+  color: inherit;
+  text-decoration: none;
 }
 
-.profile-text h2 {
+.profile-text.is-link {
+  padding-right: var(--space-6);
+  border-radius: var(--radius-md);
+}
+
+.profile-name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.profile-name-row h2 {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--fs-xl);
+  font-size: 1.25rem;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .profile-email {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-2);
   margin: 0;
   color: var(--text-secondary);
-  font-size: var(--fs-sm);
+  font-size: var(--fs-subhead);
+  line-height: 1.35;
 }
 
 .email-text {
   overflow-wrap: anywhere;
 }
 
-.email-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: 0.05rem var(--space-2);
-  border-radius: var(--radius-pill);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-}
-
-.email-badge.ok {
-  background: rgba(var(--green-rgb), 0.12);
-  color: var(--success);
-}
-
-.email-badge.pending {
-  background: rgba(var(--yellow-rgb), 0.16);
+.email-status.pending {
   color: var(--warning);
 }
 
-.profile-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.2rem;
-  min-height: 32px;
-  width: fit-content;
-  color: var(--main-color);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.profile-link:hover {
-  text-decoration: underline;
+.profile-chevron {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-footnote);
+  transform: translateY(-50%);
 }
 
 .verify-note {

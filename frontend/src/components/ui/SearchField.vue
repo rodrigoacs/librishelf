@@ -113,7 +113,7 @@ defineExpose({ input, focus: () => input.value?.focus() })
   padding: 0 2.5rem;
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
-  background-color: var(--bg-input);
+  background-color: var(--fill-control);
   color: var(--text-primary);
   font-family: inherit;
   font-size: var(--fs-md);

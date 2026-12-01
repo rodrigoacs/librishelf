@@ -1,17 +1,7 @@
 <template>
   <!-- Editar e o menu "⋯" (Listas, Excluir) -->
-  <div
-    class="book-actions"
-    :class="{ 'page-actions': phone }"
-  >
+  <div class="book-actions">
     <AppButton
-      v-if="phone"
-      :label="t('bookDialog.editShort')"
-      class="btn-secondary btn-sm action-edit"
-      @click="emit('edit')"
-    />
-    <AppButton
-      v-else
       v-tooltip.top="t('bookDialog.editShortcut')"
       :label="t('bookDialog.editShort')"
       icon="pi pi-pencil"
@@ -37,13 +27,10 @@ import AppButton from '../ui/AppButton.vue'
 import IconButton from '../form/IconButton.vue'
 
 /**
- * Ações do livro aberto. No computador ficam numa linha acima do título, ao
- * lado do X; no celular, na barra do topo (phone), sem ícone no Editar.
+ * Ações do livro aberto no tablet e no computador: numa linha acima do
+ * título, ao lado do X (no celular ficam na BookPageBar).
  * `more` leva o evento do clique para o pai abrir o menu #book-more-menu.
  */
-defineProps({
-  phone: { type: Boolean, default: false }
-})
 const emit = defineEmits(['edit', 'more'])
 
 const { t } = useI18n()
@@ -73,19 +60,6 @@ const { t } = useI18n()
   .book-actions {
     margin-top: 0;
     padding-right: 0;
-  }
-}
-
-@media (max-width: 639.98px) {
-  .page-actions {
-    order: 0;
-    width: auto;
-    margin: 0;
-    padding: 0;
-  }
-
-  .page-actions .action-edit.btn {
-    border-radius: var(--radius-pill);
   }
 }
 </style>

@@ -1,10 +1,7 @@
 {
   "home": {
-    "morning": "Bom dia, {name}",
-    "afternoon": "Boa tarde, {name}",
-    "evening": "Boa noite, {name}",
-    "totalBooks": "{n} livro na estante | {n} livros na estante",
-    "readThisYear": "nenhum lido este ano | {n} lido este ano | {n} lidos este ano",
+    "totalBooks": "{n} livro | {n} livros",
+    "readThisYear": "nenhum lido em {year} | {n} lido em {year} | {n} lidos em {year}",
     "addBook": "Adicionar livro",
     "pendingRequests": "{n} pessoa quer seguir você | {n} pessoas querem seguir você",
     "recentlyAdded": "Adicionados recentemente",
@@ -18,25 +15,27 @@
     "tipRead": "Marque os livros que já leu e dê uma nota de 1 a 5 estrelas.",
     "tipShare": "Em Conta, torne a biblioteca pública para compartilhar o link e encontrar outros leitores.",
     "readingNow": "Lendo agora",
-    "seeReading": "Ver todos",
-    "readOfGoal": "{n} de {goal} da meta do ano",
+    "readOfGoal": "{n} de {goal} da meta",
     "recommended": "Recomendados para você",
     "findReaders": "Encontrar leitores",
     "recSimilar": "{n} leitor parecido com você tem | {n} leitores parecidos com você têm",
     "recPopular": "Na estante de {n} leitor | Na estante de {n} leitores",
     "recAdded": "Na sua lista",
     "recAddedToast": "\"{title}\" entrou em Quero ler.",
-    "goalDone": "{n} lidos este ano · meta de {goal} cumprida",
+    "goalDone": "meta de {goal} cumprida",
     "openBook": "Abrir \"{title}\"",
     "finished": "Terminei",
     "finishedToast": "\"{title}\" foi para Lidos.",
     "inviteTitle": "O que você está lendo?",
     "inviteText": "Marque um livro como Lendo e ele aparece aqui, com a data em que você começou.",
     "inviteWant": "Escolher na minha lista Quero ler",
-    "yearInBooks": "Seu ano em livros {year}: veja a retrospectiva | Seu ano em livros {year}: 1 livro até agora. Veja a retrospectiva | Seu ano em livros {year}: {n} livros até agora. Veja a retrospectiva",
     "loadError": "Seus livros continuam salvos. Verifique sua conexão e tente de novo.",
     "loadErrorTitle": "Não foi possível carregar sua estante",
-    "resumeOnboarding": "Continuar os primeiros passos"
+    "resumeOnboarding": "Continuar os primeiros passos",
+    "requestsRow": "Pedidos para seguir você",
+    "yearRow": "Seu ano em livros",
+    "yearValue": "{n} em {year}",
+    "readingSwipe": "{n} livros · deslize para ver o próximo"
   },
   "menu": {
     "home": "Início",
@@ -60,9 +59,6 @@
     "admin": "Administração",
     "adminRole": "Administração",
     "logoutPending": "Você saiu neste aparelho. Sem conexão, a sessão continua aberta no servidor: ela será encerrada assim que o app voltar a ter internet.",
-    "search": "Buscar livros",
-    "appearance": "Aparência",
-    "menuTab": "Menu",
     "tabsLabel": "Navegação principal",
     "loans": "Empréstimos"
   },
@@ -150,7 +146,7 @@
     "pages": "Páginas"
   },
   "library": {
-    "search_ph": "Pesquisar por título, autor ou ISBN...",
+    "search_ph": "Título, autor, editora ou ISBN",
     "search_ph_short": "Buscar livros",
     "filters_adv": "Filtros avançados",
     "filtering_by": "Filtrando por:",
@@ -218,7 +214,20 @@
     "dimCount": "{dim}: {n} escolhido | {dim}: {n} escolhidos",
     "pickerSearch": "Buscar em {name}",
     "pickerEmpty": "Nada encontrado",
-    "countBooks": "{n} livro | {n} livros"
+    "countBooks": "{n} livro | {n} livros",
+    "shortcuts": "Seções da biblioteca",
+    "moreActions": "Mais ações da biblioteca",
+    "sortMenu": "Ordenar e filtrar: {current}",
+    "moreFilters": "Mais filtros",
+    "sortShort": {
+      "recent": "Recentes",
+      "title": "Título",
+      "authors": "Autor",
+      "readDate": "Leitura",
+      "pubDate": "Publicação",
+      "rating": "Nota",
+      "series": "Série"
+    }
   },
   "bookDialog": {
     "bookCover": "Capa do livro",
@@ -247,7 +256,10 @@
     "moreActions": "Mais ações do livro",
     "titleFull": "Ver título completo",
     "titleLess": "Mostrar menos",
-    "pagesShort": "{n} pág. | {n} págs."
+    "pagesShort": "{n} pág. | {n} págs.",
+    "backTo": "Voltar para {name}",
+    "details": "Detalhes",
+    "publishedLabel": "Publicação"
   },
   "authors": {
     "title": "Autores",
@@ -314,7 +326,11 @@
     "tilePages": "Páginas",
     "tileRating": "Nota média",
     "myYear": "Meu ano em livros",
-    "otherTags": "Outras"
+    "otherTags": "Outras",
+    "monthsCard": "Leituras por mês",
+    "monthAverage": "média de {n}",
+    "invalidIsbnRow": "{n} livro com ISBN inválido não aparece na comunidade | {n} livros com ISBN inválido não aparecem na comunidade",
+    "fix": "Corrigir"
   },
   "login": {
     "header": "Sua biblioteca pessoal, em todo lugar.",
@@ -380,7 +396,12 @@
       "orange": "laranja",
       "yellow": "amarelo"
     },
-    "accentGroup": "Cor de destaque"
+    "accentGroup": "Cor de destaque",
+    "title": "Tema",
+    "auto": "Automático",
+    "light": "Claro",
+    "dark": "Escuro",
+    "autoHelp": "Automático segue o tema claro ou escuro do aparelho."
   },
   "language": {
     "switchTo": "Mudar idioma para {lang}"
@@ -491,7 +512,8 @@
     "groups": {
       "profile": "Perfil",
       "privacy": "Privacidade",
-      "security": "Segurança"
+      "security": "Segurança",
+      "appearance": "Aparência"
     },
     "blockedCount": "{n} leitor | {n} leitores",
     "blockedNone": "Ninguém",
@@ -850,7 +872,9 @@
     "none": "Sem nota",
     "set": "Dar {n} de 5 estrelas",
     "clear": "Tirar a nota",
-    "yours": "Sua nota"
+    "yours": "Sua nota",
+    "outOf": "{n} de 5",
+    "tapAgain": "Toque de novo na mesma estrela para tirar a nota."
   },
   "isbn": {
     "search": "Buscar",
@@ -916,7 +940,9 @@
       "over": "A página atual passa do total ({total}).",
       "percent": "Informe uma porcentagem de 0 a 100.",
       "save": "Não foi possível salvar o progresso."
-    }
+    },
+    "row": "Progresso",
+    "pagesValue": "{page} de {total} págs."
   },
   "history": {
     "panelTitle": "Suas leituras",
@@ -951,7 +977,8 @@
     },
     "clearTitle": "Excluir o histórico de leituras?",
     "clearMessage": "Este livro tem {n} leituras registradas. Mudar o status exclui todas elas.",
-    "clearConfirm": "Excluir e mudar"
+    "clearConfirm": "Excluir e mudar",
+    "startReread": "Começar releitura"
   },
   "unsubscribe": {
     "loading": "Descadastrando…",
@@ -1036,7 +1063,8 @@
     "and_more": "e mais {n}",
     "feed_empty_title": "Nada por aqui ainda",
     "event_review": "resenhou",
-    "list_by": "Lista de {name} · {n} livro | Lista de {name} · {n} livros"
+    "event_list": "criou uma lista",
+    "list_books": "{n} livro | {n} livros"
   },
   "forgot": {
     "title": "Esqueci minha senha",
@@ -1084,7 +1112,8 @@
     "none": "Na estante",
     "clear": "Tirar status",
     "readingSince": "Lendo desde {date}",
-    "wantCaption": "Na sua lista de próximas leituras"
+    "wantCaption": "Na sua lista de próximas leituras",
+    "menuLabel": "Status de leitura: {status}"
   },
   "goal": {
     "title": "Meta de {year}",
@@ -2311,7 +2340,8 @@
       "impersonation": "Se passando por outra pessoa",
       "spam": "Spam ou propaganda",
       "other": "Outro motivo"
-    }
+    },
+    "noneShort": "Sem foto"
   },
   "plan": {
     "title": "Planos",

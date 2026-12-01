@@ -10,6 +10,7 @@
       :label="t('profilePage.bio')"
       :value="bioValue"
       icon="pi pi-align-left"
+      tone="gray"
       interactive
       @click="openBio"
     />
@@ -17,6 +18,7 @@
       :label="t('profilePage.favorites')"
       :value="t('profilePage.favoritesValue', { n: favorites.length, max: MAX_FAVORITES })"
       icon="pi pi-star"
+      tone="yellow"
       interactive
       @click="openFavorites"
     />

@@ -8,19 +8,50 @@
       class="sr-only"
     >{{ t('history.panelTitle') }}</h3>
 
-    <!-- Celular: cartão da leitura (progresso + "Marcar como lido") no lugar
-         da barra e do "Ler de novo"; a nota vem logo depois (slot) -->
+    <!-- Celular: a nota (slot) e uma lista agrupada com Progresso (abre o
+         editor ali mesmo), Histórico de leituras e "Começar releitura" -->
     <template v-if="phoneLayout">
-      <ReadingCard
+      <slot name="rating"></slot>
+      <GroupedList>
+        <GroupedRow
+          v-if="status === 'reading' || status === 'read'"
+          :label="t('progress.row')"
+          :value="progressValue"
+          :interactive="status === 'reading'"
+          no-chevron
+          @click="progressRef?.startEditing()"
+        />
+        <GroupedRow
+          :label="t('history.title')"
+          :value="totalCount ? String(totalCount) : ''"
+          :trail-icon="historyOpen ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
+          interactive
+          :aria-expanded="historyOpen ? 'true' : 'false'"
+          aria-controls="reading-history"
+          @click="toggleHistory"
+        />
+        <GroupedRow
+          v-if="status === 'read'"
+          :label="t('history.startReread')"
+          action
+          :loading="busy === 'again'"
+          :disabled="busy === 'again'"
+          @click="readAgain"
+        />
+      </GroupedList>
+      <ReadingProgress
+        v-if="status === 'reading'"
+        v-show="progressRef?.editing"
+        ref="progressRef"
+        class="phone-progress"
         :book-id="bookId"
-        :book="book"
-        :saving="statusSaving"
-        :again-busy="busy === 'again'"
-        @change-status="option => emit('change-status', option)"
-        @progress-saved="onProgressSaved"
-        @read-again="readAgain"
+        :title="book.title"
+        :page-count="book.page_count ?? null"
+        :current-page="book.current_page ?? null"
+        :progress-percent="book.progress_percent ?? null"
+        :own-button="false"
+        @saved="onProgressSaved"
       />
-      <slot name="after-card"></slot>
     </template>
 
     <ReadingProgress
@@ -51,7 +82,9 @@
     </div>
 
     <details
+      id="reading-history"
       class="history"
+      :class="{ 'phone-history': phoneLayout }"
       :open="historyOpen"
       @toggle="onToggle"
     >
@@ -174,7 +207,8 @@ import AppButton from '../ui/AppButton.vue'
 import IconButton from '../form/IconButton.vue'
 import StarRating from '../StarRating.vue'
 import ReadingProgress from './ReadingProgress.vue'
-import ReadingCard from './ReadingCard.vue'
+import GroupedList from '../ui/GroupedList.vue'
+import GroupedRow from '../ui/GroupedRow.vue'
 import ReadingEditor from './ReadingEditor.vue'
 import api from '../../services/api.js'
 import { useToast } from '../../services/toast.js'
@@ -191,11 +225,10 @@ import { statusOf } from '../../utils/readingStatus.js'
 const props = defineProps({
   bookId: { type: Number, required: true },
   book: { type: Object, required: true },
-  // Celular: cartão da leitura (ReadingCard) com "Marcar como lido"
-  phoneLayout: { type: Boolean, default: false },
-  statusSaving: { type: Boolean, default: false }
+  // Celular: lista agrupada (Progresso, Histórico, Começar releitura)
+  phoneLayout: { type: Boolean, default: false }
 })
-const emit = defineEmits(['changed', 'change-status'])
+const emit = defineEmits(['changed'])
 const { t, locale } = useI18n()
 const toast = useToast()
 const confirm = useConfirm()
@@ -225,6 +258,22 @@ async function load() {
   } finally {
     loadingList.value = false
   }
+}
+
+// Celular: progresso como valor da linha ("191 de 246 págs." ou "78%")
+const progressRef = ref(null)
+const progressValue = computed(() => {
+  const total = props.book.page_count
+  if (status.value === 'read') return total ? t('progress.pagesValue', { page: total, total }) : '100%'
+  if (props.book.current_page != null && total) return t('progress.pagesValue', { page: props.book.current_page, total })
+  if (props.book.progress_percent != null) return `${props.book.progress_percent}%`
+  return t('progress.none')
+})
+
+// A linha do histórico abre e fecha o <details> (o summary some no celular)
+function toggleHistory() {
+  historyOpen.value = !historyOpen.value
+  if (historyOpen.value && !loaded.value) load()
 }
 
 function onToggle(event) {
@@ -467,6 +516,20 @@ async function remove(item) {
 
 .history[open] .chevron {
   transform: rotate(180deg);
+}
+
+.phone-history summary {
+  display: none;
+}
+
+.phone-history:not([open]) {
+  display: none;
+}
+
+.phone-progress {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-group);
+  background: var(--bg-panel);
 }
 
 .history-body {

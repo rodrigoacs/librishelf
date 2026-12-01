@@ -1,8 +1,8 @@
 import { ref } from 'vue'
 
 /**
- * Lupa da barra do topo (celular): vai para a Biblioteca e põe o foco na
- * busca. O pedido fica guardado até a Biblioteca montar e consumir.
+ * Pedido de foco na busca da Biblioteca (celular: tocar na aba Biblioteca já
+ * aberta e no topo). O pedido fica guardado até a Biblioteca montar e consumir.
  */
 export const librarySearchRequest = ref(0)
 

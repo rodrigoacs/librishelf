@@ -65,6 +65,20 @@
         />
 
         <div class="details-section">
+          <!-- Celular: faixa da capa atrás do topo (foto desfocada ou a cor
+               da capa desenhada); rola junto com o conteúdo -->
+          <div
+            v-if="phone"
+            class="phone-band"
+            :style="coverMissing ? { '--cover-color': colorFor(book.title || book.authors) } : undefined"
+            aria-hidden="true"
+          >
+            <img
+              v-if="!coverMissing"
+              :src="displayCoverUrl"
+              alt=""
+            />
+          </div>
           <BookView
             :book="book"
             :is-read-only="isReadOnly"
@@ -85,6 +99,27 @@
                 @edit="editMode"
                 @more="event => moreMenu.toggle(event)"
               />
+            </template>
+            <!-- Celular: nota e leitura logo depois do cabeçalho, antes dos
+                 detalhes (ISBN) -->
+            <template
+              v-if="ownerReady && phone"
+              #after-header
+            >
+              <ReadingPanel
+                :book-id="bookId"
+                :book="book"
+                phone-layout
+                @changed="onReadingChanged"
+              >
+                <template #rating>
+                  <BookRateBlock
+                    :rating="book.rating"
+                    :saving="ratingSaving"
+                    @rate="quickRate"
+                  />
+                </template>
+              </ReadingPanel>
             </template>
             <template #cover>
               <span
@@ -108,22 +143,12 @@
           </BookView>
 
           <ReadingPanel
-            v-if="ownerReady"
+            v-if="ownerReady && !phone"
             :book-id="bookId"
             :book="book"
             :phone-layout="phone"
-            :status-saving="readSaving"
             @changed="onReadingChanged"
-            @change-status="changeStatus"
           >
-            <!-- Celular: a nota vem logo depois do cartão da leitura -->
-            <template #after-card>
-              <BookRateBlock
-                :rating="book.rating"
-                :saving="ratingSaving"
-                @rate="quickRate"
-              />
-            </template>
           </ReadingPanel>
 
           <ReviewEditor
@@ -171,6 +196,7 @@ import { useConfirm, confirmDiscard } from '../services/confirm.js'
 import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
 import api from '../services/api.js'
 import { coverUrl, coverFallbackExhausted } from '../utils/covers.js'
+import { colorFor } from '../utils/tagColors.js'
 import GeneratedCover from './GeneratedCover.vue'
 import BookActions from './book/BookActions.vue'
 import BookCoverPanel from './book/BookCoverPanel.vue'
@@ -526,8 +552,33 @@ onBeforeUnmount(() => {
    viaja do card, data-shared-cover) e o resto rola embaixo. */
 @media (max-width: 639.98px) {
   .dialog-shell {
+    position: relative;
     height: 100dvh;
     max-height: 100dvh;
+  }
+
+  .details-section > :not(.phone-band) {
+    position: relative;
+  }
+
+  .phone-band {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    height: calc(var(--safe-top, 0px) + 19rem);
+    overflow: hidden;
+    /* Como a capa desenhada (GeneratedCover): a cor escurecida, bem diluída */
+    background: color-mix(in srgb, color-mix(in srgb, var(--cover-color, var(--bg-hover)) 55%, #000) 20%, var(--bg-app));
+  }
+
+  .phone-band img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.45;
+    filter: blur(32px) saturate(1.4);
+    transform: scale(1.2);
   }
 
   .dialog-body {
@@ -535,8 +586,13 @@ onBeforeUnmount(() => {
     min-height: 0;
   }
 
+  /* Começa abaixo dos botões de vidro da BookPageBar (flutuantes), no
+     fundo agrupado */
   .details-section {
-    padding: var(--space-2) var(--space-4) calc(var(--space-7) + var(--safe-bottom, 0px));
+    position: relative;
+    background-color: var(--bg-app);
+    /* Embaixo, o espaço da barra de abas, que fica por cima do livro */
+    padding: calc(var(--safe-top, 0px) + var(--space-2) + 44px + var(--space-5)) var(--space-4) calc(var(--space-7) + var(--tab-bar-height, var(--safe-bottom, 0px)));
     gap: var(--space-5);
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -545,7 +601,7 @@ onBeforeUnmount(() => {
   .mini-cover {
     display: block;
     flex: none;
-    width: 104px;
+    width: 112px;
     aspect-ratio: 2 / 3;
     border-radius: var(--radius-sm);
     overflow: hidden;

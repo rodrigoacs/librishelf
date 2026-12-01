@@ -1,7 +1,7 @@
 <template>
   <span
     class="reader-avatar"
-    :class="[`size-${size}`, { 'has-photo': showPhoto }]"
+    :class="[`size-${size}`, { 'has-photo': showPhoto, solid }]"
     aria-hidden="true"
   >
     <picture
@@ -44,13 +44,16 @@ const props = defineProps({
   // Ícone pequeno no canto (ex.: 'pi pi-check' para "terminou de ler").
   badge: { type: String, default: '' },
   // avatarVersion do payload (null/undefined = sem foto visível)
-  avatar: { type: Number, default: null }
+  avatar: { type: Number, default: null },
+  // Fundo cheio na cor de destaque e inicial branca (o próprio avatar no
+  // topo do Início e no cartão da Conta)
+  solid: { type: Boolean, default: false }
 })
 
 const failed = ref(false)
 watch(() => [props.username, props.avatar], () => { failed.value = false })
 const showPhoto = computed(() => Number.isFinite(props.avatar) && !failed.value)
-const photoSize = computed(() => (props.size === 'lg' || props.size === 'xl' ? 'lg' : 'sm'))
+const photoSize = computed(() => (['lg', 'xl', 'card'].includes(props.size) ? 'lg' : 'sm'))
 
 const initial = computed(() => props.username.replace(/^[^\p{L}\p{N}]+/u, '').charAt(0).toUpperCase() || '?')
 </script>
@@ -64,9 +67,16 @@ const initial = computed(() => props.username.replace(/^[^\p{L}\p{N}]+/u, '').ch
   justify-content: center;
   border-radius: 50%;
   font-weight: 700;
-  color: var(--reader-color);
-  background: color-mix(in srgb, var(--reader-color) 16%, var(--bg-panel));
-  border: 1px solid color-mix(in srgb, var(--reader-color) 40%, transparent);
+  --avatar-color: var(--reader-color, var(--main-color));
+  color: color-mix(in srgb, var(--avatar-color) var(--tint-text), var(--text-primary));
+  background: color-mix(in srgb, var(--avatar-color) 16%, var(--bg-panel));
+  border: 1px solid color-mix(in srgb, var(--avatar-color) 40%, transparent);
+}
+
+.reader-avatar.solid {
+  background: var(--main-solid);
+  color: var(--on-main);
+  border: none;
 }
 
 /* Foto: preenche o círculo; a borda colorida continua (fica fina por cima) */
@@ -101,10 +111,30 @@ const initial = computed(() => props.username.replace(/^[^\p{L}\p{N}]+/u, '').ch
   font-size: var(--fs-xs);
 }
 
+.size-feed {
+  width: 2rem;
+  height: 2rem;
+  font-size: var(--fs-sm);
+}
+
 .size-md {
   width: 2.25rem;
   height: 2.25rem;
   font-size: var(--fs-md);
+}
+
+.size-bar {
+  width: 2.75rem;
+  height: 2.75rem;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+}
+
+.size-card {
+  width: 3.75rem;
+  height: 3.75rem;
+  font-size: var(--fs-2xl);
+  font-weight: 600;
 }
 
 .size-lg {

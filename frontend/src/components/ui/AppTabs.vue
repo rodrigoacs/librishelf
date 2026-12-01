@@ -1,11 +1,12 @@
 <template>
   <div
     class="tabs-wrap"
-    :class="{ 'fade-start': edges.moreStart.value, 'fade-end': edges.moreEnd.value }"
+    :class="{ 'fade-start': edges.moreStart.value, 'fade-end': edges.moreEnd.value, segmented }"
   >
     <div
       ref="tabsEl"
       class="app-tabs"
+      :class="{ 'segmented-control': segmented }"
       role="tablist"
       :aria-label="label"
     >
@@ -33,7 +34,7 @@
         <span
           v-if="tab.count"
           class="app-tab-count"
-        >{{ tab.count }}</span>
+        >{{ segmented ? `(${tab.count})` : tab.count }}</span>
       </button>
     </div>
   </div>
@@ -42,6 +43,8 @@
 <script setup>
 // Abas de página (.app-tabs). Sem espaço, rolam com a ativa no meio. Painéis:
 // id `${idPrefix}panel-${key}`; margem por --tabs-margin num ancestral.
+// `segmented`: controle segmentado (HIG), trilho em cápsula com a aba ativa
+// em branco; mesmas teclas e papéis (tablist). Para 2 a 4 abas curtas.
 import { ref, watch, nextTick, onMounted } from 'vue'
 import { useScrollEdges } from '../../composables/useScrollEdges.js'
 import { scrollBehavior } from '../../utils/motion.js'
@@ -51,7 +54,8 @@ const props = defineProps({
   // [{ key, label, count?, icon? }] (icon: classe do PrimeIcons)
   tabs: { type: Array, required: true },
   label: { type: String, required: true },
-  idPrefix: { type: String, default: '' }
+  idPrefix: { type: String, default: '' },
+  segmented: { type: Boolean, default: false }
 })
 
 const emit = defineEmits(['update:modelValue'])
@@ -123,6 +127,77 @@ onMounted(() => nextTick(() => {
 .tabs-wrap.fade-start::before,
 .tabs-wrap.fade-end::after {
   opacity: 1;
+}
+
+/* Controle segmentado: trilho de 36 px (44 no toque) no cinza de controle,
+   segmentos do mesmo tamanho, o ativo em branco com sombra */
+.segmented-control {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 0;
+  padding: 2px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--fill-control);
+  overflow: visible;
+}
+
+.segmented-control .app-tab {
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: none;
+  border-radius: var(--radius-pill);
+  color: var(--text-primary);
+  font-size: var(--fs-subhead);
+  transition: background-color var(--dur-short) var(--ease-standard);
+}
+
+.segmented-control .app-tab {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Quatro segmentos ou mais (Comunidade no celular): texto menor e menos
+   respiro para caber a 360 px */
+.segmented-control:has(> :nth-child(4)) .app-tab {
+  padding-inline: var(--space-1);
+  font-size: var(--fs-sm);
+}
+
+.segmented-control .app-tab.active {
+  background: var(--bg-panel);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 1px 1px rgba(0, 0, 0, 0.04);
+  font-weight: 600;
+}
+
+:global([data-theme="dark"]) .segmented-control .app-tab.active {
+  background: #636366;
+}
+
+.segmented-control .app-tab:focus-visible {
+  outline-offset: -3px;
+}
+
+.segmented-control .app-tab-count {
+  background: none;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+}
+
+.segmented::before,
+.segmented::after {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .segmented-control .app-tab {
+    min-height: 40px;
+  }
 }
 
 @media (max-width: 639.98px) {
