@@ -74,13 +74,13 @@ function onSaved(result) {
 </script>
 
 <style>
-/* Diálogos de livro (Novo livro e o livro aberto): mais altos que o padrão */
-.book-form-dialog .app-dialog-panel {
+/* Diálogos de livro (Adicionar livro e o livro aberto): mais altos que o padrão */
+.book-form-dialog > .app-dialog-panel {
   max-height: min(92vh, 860px);
 }
 
 @media (max-width: 1023.98px) {
-  .book-form-dialog .app-dialog-panel {
+  .book-form-dialog > .app-dialog-panel {
     max-height: calc(100dvh - 2rem);
   }
 }

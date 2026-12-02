@@ -394,19 +394,19 @@ html.dialog-open {
   overflow: hidden;
 }
 
-.app-dialog.size-sm .app-dialog-panel {
+.app-dialog.size-sm > .app-dialog-panel {
   width: 420px;
 }
 
-.app-dialog.size-md .app-dialog-panel {
+.app-dialog.size-md > .app-dialog-panel {
   width: 560px;
 }
 
-.app-dialog.size-lg .app-dialog-panel {
+.app-dialog.size-lg > .app-dialog-panel {
   width: 900px;
 }
 
-.app-dialog.size-xl .app-dialog-panel {
+.app-dialog.size-xl > .app-dialog-panel {
   width: 960px;
 }
 
@@ -464,7 +464,7 @@ html.dialog-open {
   max-width: 100vw;
 }
 
-.app-dialog.is-drawer .app-dialog-panel {
+.app-dialog.is-drawer > .app-dialog-panel {
   width: 420px;
   height: 100%;
   max-height: 100dvh;
@@ -483,7 +483,7 @@ html.dialog-open {
 }
 
 @media (max-width: 1023.98px) {
-  .app-dialog.is-drawer .app-dialog-panel {
+  .app-dialog.is-drawer > .app-dialog-panel {
     width: 90vw;
   }
 }
@@ -528,7 +528,7 @@ html.dialog-open {
   max-height: calc(100dvh - var(--safe-top, 0px) - var(--space-4));
 }
 
-.app-dialog.is-sheet .app-dialog-panel {
+.app-dialog.is-sheet > .app-dialog-panel {
   width: 100%;
   max-height: inherit;
   border-width: 1px 0 0;
@@ -544,7 +544,7 @@ html.dialog-open {
 }
 
 .app-dialog.is-sheet .app-dialog-content,
-.app-dialog.is-page .app-dialog-panel {
+.app-dialog.is-page > .app-dialog-panel {
   overscroll-behavior: contain;
 }
 
@@ -557,7 +557,7 @@ html.dialog-open {
   animation: none;
 }
 
-.app-dialog.is-sheet[open] .app-dialog-panel {
+.app-dialog.is-sheet[open] > .app-dialog-panel {
   animation: app-sheet-in var(--dur-spring) var(--ease-spring);
 }
 
@@ -573,7 +573,7 @@ html.dialog-open {
   max-height: 100dvh;
 }
 
-.app-dialog.is-page .app-dialog-panel {
+.app-dialog.is-page > .app-dialog-panel {
   width: 100%;
   height: 100%;
   max-height: 100dvh;
@@ -611,7 +611,7 @@ html[data-nav] .app-dialog.is-page[open] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .app-dialog.is-sheet[open] .app-dialog-panel,
+  .app-dialog.is-sheet[open] > .app-dialog-panel,
   .app-dialog.is-page[open] {
     animation: none;
   }

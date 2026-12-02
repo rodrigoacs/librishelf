@@ -105,7 +105,6 @@
     "markedUnread": "“{title}” desmarcado como lido"
   },
   "bookForm": {
-    "newTitle": "Novo livro",
     "editTitle": "Editar livro",
     "newSubtitle": "Busque pelo ISBN, pela câmera ou pelo título, ou preencha à mão.",
     "isbn": "ISBN",
@@ -193,7 +192,6 @@
     "view_list": "Lista",
     "row_rating": "Nota {n} de 5",
     "read_month_chip": "Lidos em {period}",
-    "sort_short": "Ordenar:",
     "count_of": "{shown} de {total}",
     "col": {
       "title": "Título",
@@ -204,16 +202,6 @@
       "asc": "ordem crescente",
       "desc": "ordem decrescente"
     },
-    "quickFilters": "Filtros rápidos",
-    "dim": {
-      "author": "Autor",
-      "publisher": "Editora",
-      "tag": "Categoria"
-    },
-    "chipChange": "{dim}: {name} (trocar)",
-    "dimCount": "{dim}: {n} escolhido | {dim}: {n} escolhidos",
-    "pickerSearch": "Buscar em {name}",
-    "pickerEmpty": "Nada encontrado",
     "countBooks": "{n} livro | {n} livros",
     "shortcuts": "Seções da biblioteca",
     "moreActions": "Mais ações da biblioteca",
@@ -233,7 +221,6 @@
     "bookCover": "Capa do livro",
     "noTitle": "Sem título",
     "unknownAuthor": "Autor desconhecido",
-    "tags": "Categorias",
     "loading": "Carregando detalhes do livro...",
     "confirmSave": "Tem certeza de que deseja salvar as alterações neste livro?",
     "confirm": "Confirmar",
@@ -249,7 +236,6 @@
     "dialog_label": "Detalhes do livro",
     "isbnInvalid": "Este ISBN parece incorreto (dígito verificador não confere). Corrija para o livro aparecer na comunidade.",
     "readOn": "Lido em {date}",
-    "publishedOn": "Publicado em {date}",
     "editShort": "Editar",
     "deleteShort": "Excluir",
     "editShortcut": "Editar (atalho: E)",
@@ -303,14 +289,12 @@
     "noAuthorsData": "Nenhum autor ainda. Adicione livros para ver quem você mais lê.",
     "loadError": "Não foi possível carregar as estatísticas.",
     "noYearData": "Nenhuma leitura registrada ainda",
-    "invalidIsbn": "{n} livro com ISBN inválido. Corrija para ele aparecer na comunidade. | {n} livros com ISBN inválido. Corrija para eles aparecerem na comunidade.",
     "yearLabel": "Ano do painel",
     "readingNow": "Lendo agora",
     "wantToRead": "Quero ler",
     "ofShelf": "{n}% da estante",
     "readingByMonth": "Leituras mês a mês em {year}",
     "noMonthData": "Nenhuma leitura registrada em {year}",
-    "clickHint": "Releituras contam de novo. Clique numa barra para ver os livros.",
     "topPublishers": "Editoras mais presentes",
     "noPublishersData": "Nenhuma editora ainda. Preencha a editora dos seus livros para ver este gráfico.",
     "booksCount": "{n} livro | {n} livros",
@@ -318,9 +302,7 @@
     "showData": "Ver os números",
     "month": "Mês",
     "year": "Ano",
-    "monthSummary": "Nenhuma leitura em {year} | {n} leitura em {year}; mais em {month}: {top} | {n} leituras em {year}; mais em {month}: {top}",
     "yearSummary": "Leituras por ano: {list}",
-    "tagsSummary": "Categorias com mais livros: {list}",
     "overviewLabel": "Resumo de {year}",
     "tileRead": "Livros lidos",
     "tilePages": "Páginas",
@@ -562,7 +544,6 @@
     }
   },
   "discover": {
-    "tab": "Encontrar",
     "search_label": "Buscar leitores",
     "search_ph": "Buscar leitores pelo nome...",
     "suggest_hint": "Sugestões: leitores com mais livros em comum com você.",
@@ -874,7 +855,7 @@
     "clear": "Tirar a nota",
     "yours": "Sua nota",
     "outOf": "{n} de 5",
-    "tapAgain": "Toque de novo na mesma estrela para tirar a nota."
+    "tapAgain": "Escolha de novo a mesma estrela para tirar a nota."
   },
   "isbn": {
     "search": "Buscar",
@@ -946,7 +927,6 @@
   },
   "history": {
     "panelTitle": "Suas leituras",
-    "readAgain": "Ler de novo",
     "readAgainToast": "Releitura começada. A leitura anterior continua no histórico.",
     "readTimes": "Lido uma vez | Lido {n} vezes",
     "title": "Histórico de leituras",
@@ -2292,9 +2272,7 @@
     }
   },
   "readCard": {
-    "title": "Progresso da leitura",
-    "markRead": "Marcar como lido",
-    "readOn": "Lido em {date}"
+    "title": "Progresso da leitura"
   },
   "pullRefresh": {
     "refreshing": "Atualizando…",

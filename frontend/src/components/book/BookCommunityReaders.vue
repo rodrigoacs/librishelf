@@ -1,14 +1,10 @@
 <template>
-  <ul
-    class="reader-list"
-    :class="{ rows }"
-  >
+  <ul class="reader-list">
     <li
       v-for="reader in community.readers"
       :key="reader.username"
     >
       <ReaderAvatar
-        v-if="rows"
         :username="reader.username"
         :avatar="reader.avatarVersion ?? null"
         size="sm"
@@ -70,9 +66,7 @@ import ReaderAvatar from '../ReaderAvatar.vue'
 
 /** Quem mais tem o livro (com nota e se leu) e "quem tem também tem". */
 defineProps({
-  community: { type: Object, required: true },
-  // Celular (folha): uma pessoa por linha, com avatar, em vez de pílulas
-  rows: { type: Boolean, default: false }
+  community: { type: Object, required: true }
 })
 
 const { t } = useI18n()
@@ -87,20 +81,31 @@ const ALSO_HAVE_SHOWN = 3
   padding: 0;
 }
 
+/* Uma pessoa por linha, com avatar; o @nome em texto forte (o azul sobre
+   o fundo do campo ficava abaixo de 4,5:1) */
 .reader-list {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+  flex-direction: column;
 }
 
 .reader-list li {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: var(--space-2);
-  background: var(--bg-input);
-  border-radius: var(--radius-pill);
-  padding: var(--space-1) var(--space-3);
-  font-size: var(--fs-sm);
+  min-height: 48px;
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--border-color);
+  font-size: var(--fs-md);
+}
+
+.reader-list .reader-link {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .reader-link,
@@ -152,34 +157,6 @@ const ALSO_HAVE_SHOWN = 3
 
 .also-count {
   flex-shrink: 0;
-}
-
-/* Folha do celular: linhas com avatar; o @nome em texto forte (o azul sobre
-   o fundo do campo ficava abaixo de 4,5:1) */
-.reader-list.rows {
-  flex-direction: column;
-  flex-wrap: nowrap;
-  gap: 0;
-}
-
-.reader-list.rows li {
-  gap: var(--space-2);
-  min-height: 48px;
-  padding: var(--space-1) 0;
-  border-bottom: 1px solid var(--border-color);
-  border-radius: 0;
-  background: none;
-  font-size: var(--fs-md);
-}
-
-.reader-list.rows .reader-link {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--text-primary);
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .text-theme {

@@ -46,20 +46,12 @@ const { t } = useI18n()
   justify-content: flex-end;
   align-items: center;
   gap: var(--space-1);
-  /* Na altura do X (top 1rem) e sem encostar nele (44 px + folga) */
+  /* Na altura do X e sem encostar nele (44 px + folga), também no tablet */
   margin-top: -1.5rem;
-  padding-right: var(--space-6);
+  padding-right: calc(var(--space-7) + var(--space-2));
 }
 
 .action-edit.btn {
   border-radius: var(--radius-md);
-}
-
-@media (max-width: 1023.98px) {
-  /* O X está sobre a faixa da capa: a linha das ações não precisa desviar */
-  .book-actions {
-    margin-top: 0;
-    padding-right: 0;
-  }
 }
 </style>

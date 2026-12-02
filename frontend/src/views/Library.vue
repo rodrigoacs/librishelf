@@ -1,25 +1,21 @@
 <template>
   <div class="library-container">
 
-    <div
-      class="header-section"
-      :class="{ collapsed: headerCollapsed }"
-      @focusin="headerCollapsed = false"
-    >
-      <LibraryHeader
-        ref="header"
-        :books-quantity="totalRecords"
-        :library-total="libraryTotal"
-        :filters="filters"
-        :view="viewMode"
-        :selecting="selecting"
-        @toggle-select="toggleSelecting"
-        @filter-change="handleFilterChange"
-        @view-change="setViewMode"
-        @reset="clearFilters"
-        @book-created="refreshData"
-      />
-    </div>
+    <LibraryHeader
+      ref="header"
+      :books-quantity="totalRecords"
+      :library-total="libraryTotal"
+      :filters="filters"
+      :view="viewMode"
+      :selecting="selecting"
+      :collapsed="headerCollapsed"
+      @expand="headerCollapsed = false"
+      @toggle-select="toggleSelecting"
+      @filter-change="handleFilterChange"
+      @view-change="setViewMode"
+      @reset="clearFilters"
+      @book-created="refreshData"
+    />
 
     <div
       class="content-section"
@@ -240,7 +236,7 @@ function onWindowScroll() {
     scrollFrame = 0
     const y = window.scrollY
     const canCollapse = window.matchMedia?.(COLLAPSE_QUERY).matches && !selecting.value &&
-      !document.querySelector('.header-section')?.contains(document.activeElement)
+      !document.querySelector('.library-top')?.contains(document.activeElement)
     if (!canCollapse || y < 160) headerCollapsed.value = false
     else if (y > lastScrollY + 6) headerCollapsed.value = true
     else if (y < lastScrollY - 6) headerCollapsed.value = false
@@ -451,25 +447,6 @@ onUnmounted(() => {
   position: relative;
 }
 
-/* Preso abaixo da barra do app no celular (--app-bar-height, main.css) */
-.header-section {
-  position: sticky;
-  top: var(--app-bar-height, 0px);
-  z-index: 100;
-  transition: transform 0.2s ease;
-}
-
-/* Recolhido: sobe para trás da barra do app (z-index 200) */
-.header-section.collapsed {
-  transform: translateY(calc(-100% - var(--app-bar-height, 0px)));
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .header-section {
-    transition: none;
-  }
-}
-
 .content-section {
   /* Mesmo recuo da faixa (--page-pad-x): grade alinhada ao título */
   padding: var(--space-6) var(--page-pad-x) 4rem;
@@ -571,13 +548,6 @@ onUnmounted(() => {
 }
 
 @media (max-width: 639.98px) {
-  /* Título grande: o cabeçalho rola com a página (sem ficar preso) */
-  .header-section,
-  .header-section.collapsed {
-    position: static;
-    transform: none;
-  }
-
   .content-section {
     padding: var(--space-2) var(--page-pad-x) var(--space-6);
   }

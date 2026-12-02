@@ -48,6 +48,21 @@ const meta = (property, content) => `<meta property="${property}" content="${esc
 const metaName = (name, content) => `<meta name="${name}" content="${escapeAttr(content)}">`
 
 /**
+ * Imagem do site (frontend/public/og-image.png, gerada por e2e/brand/render.mjs):
+ * a prévia padrão e a de biblioteca ou lista sem capas.
+ */
+function siteImageTags(site) {
+  return [
+    meta('og:image', `${site}/og-image.png`),
+    meta('og:image:type', 'image/png'),
+    meta('og:image:width', '1200'),
+    meta('og:image:height', '630'),
+    meta('og:image:alt', 'Librishelf: sua biblioteca pessoal, em todo lugar.'),
+    metaName('twitter:card', 'summary_large_image')
+  ]
+}
+
+/**
  * Tags genéricas do site — as mesmas do index.html (mantenha os dois iguais).
  * Vão para /u/<nome> de biblioteca privada ou inexistente.
  */
@@ -59,11 +74,9 @@ export function defaultTags() {
     meta('og:title', 'Librishelf'),
     meta('og:description', 'Sua biblioteca pessoal, em todo lugar.'),
     meta('og:url', `${site}/`),
-    meta('og:image', `${site}/bookshelf.png`),
-    meta('og:image:alt', 'Ícone de estante de livros do Librishelf'),
     meta('og:locale', 'pt_BR'),
     meta('og:locale:alternate', 'en_US'),
-    metaName('twitter:card', 'summary')
+    ...siteImageTags(site)
   ].join('')
 }
 
@@ -147,11 +160,7 @@ export async function libraryHead(username) {
       metaName('twitter:card', 'summary_large_image')
     )
   } else {
-    tags.push(
-      meta('og:image', `${site}/bookshelf.png`),
-      meta('og:image:alt', 'Ícone de estante de livros do Librishelf'),
-      metaName('twitter:card', 'summary')
-    )
+    tags.push(...siteImageTags(site))
   }
 
   return tags.join('')
@@ -206,11 +215,7 @@ export async function listHead(username, listId) {
       metaName('twitter:card', 'summary_large_image')
     )
   } else {
-    tags.push(
-      meta('og:image', `${site}/bookshelf.png`),
-      meta('og:image:alt', 'Ícone de estante de livros do Librishelf'),
-      metaName('twitter:card', 'summary')
-    )
+    tags.push(...siteImageTags(site))
   }
   return tags.join('')
 }

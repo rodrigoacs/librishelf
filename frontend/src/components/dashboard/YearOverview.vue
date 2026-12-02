@@ -1,11 +1,12 @@
 <template>
-  <!-- Painel no celular (abaixo de 640 px): números do ano, barras do mês
-       que crescem, a lista agrupada do Painel (slot) e a rosca das categorias.
-       As barras e a rosca são HTML/SVG (animam só transform/opacity); a tabela
-       com os números continua para leitor de tela. -->
+  <!-- Resumo do ano no Painel, igual em toda largura: números do ano, barras
+       do mês que crescem, a lista agrupada do Painel (slot) e a rosca das
+       categorias. As barras e a rosca são HTML/SVG (animam só
+       transform/opacity); a tabela com os números continua para leitor de
+       tela. A partir de 1024 px, meses e categorias lado a lado. -->
   <section
     ref="root"
-    class="phone-overview"
+    class="year-overview"
     :class="{ 'in-view': inView }"
     :aria-label="t('dashboard.overviewLabel', { year })"
   >
@@ -24,7 +25,7 @@
       </div>
     </dl>
 
-    <div class="card">
+    <div class="card months">
       <div class="card-head">
         <h3 class="section-title">{{ t('dashboard.monthsCard') }}</h3>
         <span
@@ -65,9 +66,11 @@
     </div>
 
     <!-- Lista agrupada do Painel (aviso de ISBN, retrospectiva, os números) -->
-    <slot name="after-months" />
+    <div class="after-months">
+      <slot name="after-months" />
+    </div>
 
-    <div class="card">
+    <div class="card genres">
       <h3 class="section-title">{{ t('dashboard.favoriteGenres') }}</h3>
       <p
         v-if="slices.length === 0"
@@ -203,10 +206,70 @@ onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <style scoped>
-.phone-overview {
+.year-overview {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+}
+
+.after-months {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* Fora do celular, o mesmo espaço dos outros cartões do Painel até a meta */
+@media (min-width: 640px) {
+  .year-overview {
+    margin-bottom: var(--space-6);
+  }
+}
+
+/* Largo: meses e categorias lado a lado, a lista agrupada embaixo */
+@media (min-width: 1024px) {
+  .year-overview {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    grid-template-areas:
+      "tiles tiles"
+      "months genres"
+      "after after";
+    gap: var(--space-4);
+  }
+
+  .tiles {
+    grid-area: tiles;
+  }
+
+  .months {
+    grid-area: months;
+  }
+
+  .genres {
+    grid-area: genres;
+  }
+
+  .after-months {
+    grid-area: after;
+  }
+
+  /* As barras enchem o cartão (a altura vem da rosca ao lado) */
+  .months {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .bars {
+    flex: 1;
+    height: auto;
+    min-height: 168px;
+  }
+
+  .donut {
+    flex-basis: 140px;
+    width: 140px;
+    height: 140px;
+  }
 }
 
 .tiles {

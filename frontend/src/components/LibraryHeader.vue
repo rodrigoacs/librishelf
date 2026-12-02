@@ -1,187 +1,137 @@
 <template>
+  <!-- Faixa de cima (título, busca e ações; presa no topo a partir de
+       640 px) e, embaixo, o mesmo bloco em toda largura: atalhos das
+       subtelas, "N livros · Recentes ⌄" e os filtros ativos. No celular a
+       faixa vira o título grande com ⋯ e rola com a página. -->
   <div
-    class="library-header-wrapper"
-    :class="{ 'is-phone': phone }"
+    class="library-top"
+    :class="{ collapsed }"
+    @focusin="emit('expand')"
   >
-    <!-- Celular (redesign HIG): título grande com ⋯, busca em cápsula,
-         atalhos das subtelas e o cabeçalho da grade com "Recentes ⌄" -->
-    <template v-if="phone">
-      <PageHeader
-        large
-        :title="t('menu.library')"
-      >
-        <template #actions>
-          <GlassButton
-            icon="pi pi-ellipsis-h"
-            :aria-label="t('library.moreActions')"
-            aria-haspopup="menu"
-            aria-controls="library-more-menu"
-            @click="moreMenu?.toggle($event)"
-          />
-        </template>
-      </PageHeader>
+    <PageHeader
+      large
+      compact
+      class="header-title"
+      :title="t('menu.library')"
+    />
+
+    <SearchField
+      id="library-search"
+      ref="searchInput"
+      class="search-area"
+      :model-value="searchText"
+      :label="t('library.search_label')"
+      :placeholder="longPlaceholderFits ? t('library.search_ph') : t('library.search_ph_short')"
+      @update:model-value="onSearch"
+    />
+
+    <!-- Celular: ⋯ com seleção e grade/lista (adicionar fica no "+" da
+         barra de abas e os filtros no "Recentes ⌄") -->
+    <div
+      v-if="phone"
+      class="actions"
+    >
+      <GlassButton
+        icon="pi pi-ellipsis-h"
+        :aria-label="t('library.moreActions')"
+        aria-haspopup="menu"
+        aria-controls="library-more-menu"
+        @click="moreMenu?.toggle($event)"
+      />
       <PopupMenu
         id="library-more-menu"
         ref="moreMenu"
         :items="moreItems"
       />
-
-      <SearchField
-        id="library-search"
-        ref="searchInput"
-        class="phone-search"
-        :model-value="searchText"
-        :label="t('library.search_label')"
-        :placeholder="longPlaceholderFits ? t('library.search_ph') : t('library.search_ph_short')"
-        @update:model-value="onSearch"
-      />
-
-      <LibraryShortcuts
-        :lists="counts.lists"
-        :authors="authorsList.length || null"
-        :publishers="publishersList.length || null"
-        :tags="tagsList.length || null"
-        :loans="counts.loans"
-      />
-
-      <div class="grid-head">
-        <h2
-          v-if="booksQuantity !== undefined"
-          class="section-title grid-count"
-          aria-live="polite"
-        >{{ countLabelLong }}</h2>
-        <MenuButton
-          menu-id="library-sort-menu"
-          :label="t(`library.sortShort.${filters.sortField}`)"
-          :aria-label="t('library.sortMenu', { current: currentSortLabel })"
-          :items="sortMenuItems"
-        />
-      </div>
-
-      <LibraryActiveFilters
-        v-if="hasActiveFilters"
-        :filters="filters"
-        :other-chips="otherChips"
-        @remove="removeFromList"
-        @reset="emit('reset')"
-      />
-    </template>
-
+    </div>
     <div
       v-else
-      class="top-bar"
+      class="actions"
     >
+      <LibraryViewToggle
+        :model-value="view"
+        :aria-label="t('library.view_label')"
+        @update:model-value="value => emit('view-change', value)"
+      />
 
-      <div class="header-title">
-        <PageHeader
-          compact
-          :title="t('menu.library')"
-        />
-        <span
-          v-if="booksQuantity !== undefined"
-          class="count-badge"
-          aria-live="polite"
-        >{{ countLabelLong }}</span>
-      </div>
+      <AppButton
+        v-tooltip.bottom="t('batch.selectMode')"
+        icon="pi pi-check-square"
+        class="btn-rounded btn-text action-btn"
+        :class="{ 'active-filter': selecting }"
+        :aria-pressed="selecting"
+        :aria-label="t('batch.selectMode')"
+        @click="emit('toggle-select')"
+      />
 
-      <div class="search-area">
-        <SearchField
-          id="library-search"
-          ref="searchInput"
-          class="search-input-wrapper"
-          :model-value="searchText"
-          :label="t('library.search_label')"
-          :placeholder="longPlaceholderFits ? t('library.search_ph') : t('library.search_ph_short')"
-          @update:model-value="onSearch"
-        />
+      <AppButton
+        v-tooltip.bottom="t('library.filters_adv')"
+        icon="pi pi-filter"
+        class="btn-rounded btn-text action-btn"
+        :class="{ 'active-filter': hasActiveFilters }"
+        :aria-label="t('library.filters_adv')"
+        :aria-expanded="visibleFilters"
+        @click="visibleFilters = true"
+      />
 
-        <!-- Ordenar à mão, ao lado da busca (antes só dentro da gaveta de filtros).
-             AppSelect, e não <select>: a lista nativa não segue o tema. -->
-        <AppSelect
-          :model-value="filters.sortField"
-          :options="sortOptions"
-          option-label="label"
-          option-value="value"
-          :aria-label="t('library.sort_by')"
-          class="sort-quick"
-          panel-class="sort-quick-panel"
-          @update:model-value="value => emitFilter('sortField', value)"
-        >
-          <template #value>
-            <span class="sort-quick-content">
-              <i
-                class="pi pi-sort-alt sort-quick-icon"
-                aria-hidden="true"
-              ></i>
-              <span class="sort-quick-prefix">{{ t('library.sort_short') }}</span>
-              <span class="sort-quick-value">{{ currentSortLabel }}</span>
-            </span>
-          </template>
-        </AppSelect>
-      </div>
+      <AppButton
+        :label="t('home.addBook')"
+        :aria-label="t('home.addBook')"
+        icon="pi pi-plus"
+        class="btn-rounded btn-primary add-btn"
+        @click="addBookDialogVisible = true"
+      />
+    </div>
+  </div>
 
-      <div class="actions">
-        <LibraryViewToggle
-          :model-value="view"
-          :aria-label="t('library.view_label')"
-          @update:model-value="value => emit('view-change', value)"
-        />
+  <div class="library-subhead">
+    <LibraryShortcuts
+      :lists="counts.lists"
+      :authors="authorsList.length || null"
+      :publishers="publishersList.length || null"
+      :tags="tagsList.length || null"
+      :loans="counts.loans"
+    />
 
-        <AppButton
-          v-tooltip.bottom="t('batch.selectMode')"
-          icon="pi pi-check-square"
-          class="btn-rounded btn-text action-btn"
-          :class="{ 'active-filter': selecting }"
-          :aria-pressed="selecting"
-          :aria-label="t('batch.selectMode')"
-          @click="emit('toggle-select')"
-        />
-
-        <AppButton
-          v-tooltip.bottom="t('library.filters_adv')"
-          icon="pi pi-filter"
-          class="btn-rounded btn-text action-btn"
-          :class="{ 'active-filter': hasActiveFilters }"
-          :aria-label="t('library.filters_adv')"
-          :aria-expanded="visibleFilters"
-          @click="visibleFilters = true"
-        />
-
-        <AppButton
-          :label="t('home.addBook')"
-          :aria-label="t('home.addBook')"
-          icon="pi pi-plus"
-          class="btn-rounded btn-primary add-btn"
-          @click="addBookDialogVisible = true"
-        />
-      </div>
+    <div class="grid-head">
+      <h2
+        v-if="booksQuantity !== undefined"
+        class="section-title grid-count"
+        aria-live="polite"
+      >{{ countLabelLong }}</h2>
+      <MenuButton
+        menu-id="library-sort-menu"
+        :label="t(`library.sortShort.${filters.sortField}`)"
+        :aria-label="t('library.sortMenu', { current: currentSortLabel })"
+        :items="sortMenuItems"
+      />
     </div>
 
     <LibraryActiveFilters
-      v-if="hasActiveFilters && !phone"
+      v-if="hasActiveFilters"
       :filters="filters"
       :other-chips="otherChips"
       @remove="removeFromList"
       @reset="emit('reset')"
     />
-
-    <LibraryFiltersDrawer
-      v-model:visible="visibleFilters"
-      :filters="filters"
-      :view="view"
-      :authors="authorsList"
-      :publishers="publishersList"
-      :tags="tagsList"
-      @filter-change="forward"
-      @view-change="value => emit('view-change', value)"
-      @reset="emit('reset')"
-    />
-
-    <AddBookDialog
-      v-model:visible="addBookDialogVisible"
-      @save="onBookCreated"
-    />
   </div>
+
+  <LibraryFiltersDrawer
+    v-model:visible="visibleFilters"
+    :filters="filters"
+    :view="view"
+    :authors="authorsList"
+    :publishers="publishersList"
+    :tags="tagsList"
+    @filter-change="forward"
+    @view-change="value => emit('view-change', value)"
+    @reset="emit('reset')"
+  />
+
+  <AddBookDialog
+    v-model:visible="addBookDialogVisible"
+    @save="onBookCreated"
+  />
 </template>
 
 <script setup>
@@ -190,7 +140,6 @@ import { useI18n } from 'vue-i18n'
 import PageHeader from './ui/PageHeader.vue'
 import SearchField from './ui/SearchField.vue'
 import AppButton from './ui/AppButton.vue'
-import AppSelect from './ui/AppSelect.vue'
 import AddBookDialog from './AddBookDialog.vue'
 import LibraryViewToggle from './library/LibraryViewToggle.vue'
 import LibraryShortcuts from './library/LibraryShortcuts.vue'
@@ -216,10 +165,12 @@ const props = defineProps({
   libraryTotal: { type: Number, default: null },
   filters: { type: Object, required: true },
   view: { type: String, default: 'grid' },
-  selecting: { type: Boolean, default: false }
+  selecting: { type: Boolean, default: false },
+  // Tablet: a faixa sobe ao rolar para baixo (Library.vue decide)
+  collapsed: { type: Boolean, default: false }
 })
 
-const emit = defineEmits(['filter-change', 'reset', 'book-created', 'view-change', 'toggle-select'])
+const emit = defineEmits(['filter-change', 'reset', 'book-created', 'view-change', 'toggle-select', 'expand'])
 
 const visibleFilters = ref(false)
 const addBookDialogVisible = ref(false)
@@ -247,7 +198,7 @@ const sortMenuItems = computed(() => [
   { label: t('library.moreFilters'), icon: 'pi pi-sliders-h', command: () => { visibleFilters.value = true } }
 ])
 
-// Contagens dos atalhos que não vêm com os filtros (celular)
+// Contagens dos atalhos que não vêm com os filtros
 const counts = ref({ lists: null, loans: null })
 async function loadCounts() {
   try {
@@ -257,7 +208,7 @@ async function loadCounts() {
     // sem contagem: os atalhos aparecem só com o nome
   }
 }
-watch(phone, value => { if (value) loadCounts() }, { immediate: true })
+onMounted(loadCounts)
 
 const currentSortLabel = computed(() => sortOptions.value.find(option => option.value === props.filters.sortField)?.label ?? '')
 
@@ -308,7 +259,7 @@ watch(() => props.filters.search, (value) => {
   if (value !== searchText.value) searchText.value = value || ''
 })
 
-// Celular: selo tingido com a palavra ("152 livros", "12 de 150")
+// "152 livros"; com filtro ou busca, "12 de 150"
 const countLabelLong = computed(() => {
   const label = countLabel.value
   return label === String(props.booksQuantity) ? t('library.countBooks', { n: props.booksQuantity }, props.booksQuantity) : label
@@ -385,82 +336,45 @@ defineExpose({ reloadOptions: loadOptions, openAddBook: () => { addBookDialogVis
 </script>
 
 <style scoped>
-.library-header-wrapper {
-  container: libheader / inline-size;
+/* Faixa de cima: mesma faixa das outras telas (.page > .page-header), presa
+   abaixo da barra do app */
+.library-top {
+  position: sticky;
+  top: var(--app-bar-height, 0px);
+  z-index: 100;
   display: flex;
-  flex-direction: column;
-  width: 100%;
-  background-color: var(--bg-panel);
-  border-bottom: 1px solid var(--border-color);
-  /* Mesma faixa das outras telas (.page > .page-header): título no recuo da
-     página, alinhado com o conteúdo embaixo */
-  padding: var(--space-4) var(--page-pad-x);
-}
-
-/* Título, busca logo depois (ocupando o espaço livre) e ações no canto */
-.top-bar {
-  display: flex;
-  justify-content: flex-start;
   align-items: center;
   gap: var(--space-6);
+  padding: var(--space-4) var(--page-pad-x);
+  background-color: var(--bg-panel);
+  border-bottom: 1px solid var(--border-color);
+  transition: transform 0.2s ease;
 }
 
-.header-title :deep(.page-header.compact .page-header-title) {
-  font-size: var(--page-title-size);
+/* Recolhida (tablet, rolando para baixo): sobe para trás da barra do app */
+.library-top.collapsed {
+  transform: translateY(calc(-100% - var(--app-bar-height, 0px)));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .library-top {
+    transition: none;
+  }
 }
 
 .header-title {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
+  flex: none;
   white-space: nowrap;
+}
+
+.library-top .header-title :deep(.page-header-title) {
+  font-size: var(--page-title-size);
 }
 
 .search-area {
   flex: 1;
   max-width: 760px;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
   min-width: 0;
-}
-
-.search-area .search-input-wrapper {
-  flex: 1;
-  min-width: 0;
-}
-
-.sort-quick {
-  flex-shrink: 0;
-}
-
-.sort-quick :deep(.app-select-trigger) {
-  min-height: 2.75rem;
-  border-radius: var(--radius-pill);
-  padding: 0 var(--space-3) 0 var(--space-4);
-}
-
-.sort-quick-content {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-width: 0;
-  font-size: var(--fs-sm);
-  color: var(--text-secondary);
-}
-
-.sort-quick-icon {
-  display: none;
-  font-size: var(--fs-sm);
-}
-
-.sort-quick-value {
-  color: var(--text-primary);
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 11rem;
 }
 
 .actions {
@@ -492,13 +406,14 @@ defineExpose({ reloadOptions: loadOptions, openAddBook: () => { addBookDialogVis
   font-size: var(--fs-md);
 }
 
-/* Título, ordenar e ações ocupam uns 900 px; abaixo de 1200 px de cabeçalho
-   (janela até ~1520 com o menu lateral) a busca numa linha só ficava estreita
-   demais (144 px a 1366, "Buscar li"; 0 px a 1024): duas linhas — título e
-   ações em cima, busca e ordenar embaixo. Container query (largura do próprio
-   cabeçalho), porque depende do menu lateral. */
-@container libheader (max-width: 1199.98px) {
-  .top-bar {
+/* Título e ações ocupam uns 700 px; abaixo de 1200 px de cabeçalho a busca
+   numa linha só ficava estreita demais: duas linhas, título e ações em cima,
+   busca embaixo. 1460 = 1200 + o menu lateral de 260 px (a partir de
+   1024 px; abaixo disso não há menu e a janela já é menor). Sem container
+   query: a contenção de layout no .library-container prenderia a BatchBar
+   (position: fixed) dentro dele. */
+@media (max-width: 1459.98px) {
+  .library-top {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
@@ -518,105 +433,16 @@ defineExpose({ reloadOptions: loadOptions, openAddBook: () => { addBookDialogVis
 
   .search-area {
     grid-area: search;
-    min-width: 0;
-    max-width: none;
-  }
-
-  /* Na linha da busca sobra espaço: o valor do ordenar aparece inteiro */
-  .sort-quick-value {
     max-width: none;
   }
 }
 
-/* Uma linha: o ordenar mostra o ícone e o valor inteiro (sem o "Ordenar:",
-   que segue no nome acessível) e a busca fica com o resto */
-@container libheader (min-width: 1200px) {
-  .sort-quick-prefix {
-    display: none;
-  }
-
-  .sort-quick-icon {
-    display: inline;
-  }
-
-  .sort-quick-value {
-    max-width: none;
-  }
-}
-
-@media (max-width: 1023.98px) {
-
-  /* Celular: duas linhas só — título e ações em cima, busca embaixo. O
-     cabeçalho é fixo no topo, então cada pixel aqui é um pixel a menos de estante. */
-  .library-header-wrapper {
-    padding-block: var(--space-3);
-  }
-
-  .top-bar {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      "title actions"
-      "search search";
-    gap: var(--space-2) var(--space-3);
-  }
-
-  /* Contagem embaixo do título: ao lado, as ações a cobriam ("12 de 150"
-     não cabe na coluna do título) */
-  /* Quantidade na linha do título, como no celular */
-  .header-title {
-    grid-area: title;
-    align-items: center;
-    gap: var(--space-2);
-    min-width: 0;
-  }
-
-  .actions {
-    grid-area: actions;
-    gap: var(--space-1);
-  }
-
-  .search-area {
-    grid-area: search;
-    min-width: 0;
-    max-width: none;
-  }
-
-  .sort-quick :deep(.app-select-trigger) {
-    padding-left: var(--space-3);
-  }
-
-  .sort-quick-prefix {
-    display: none;
-  }
-
-  .sort-quick-icon {
-    display: inline;
-  }
-
-  .sort-quick-value {
-    display: none;
-  }
-
-  .add-btn {
-    width: auto;
-    padding: var(--space-2) var(--space-4);
-  }
-}
-
-/* Celular: "Adicionar livro" vira o botão flutuante (Library.vue); título
-   e selo tingido na mesma linha; filtros em chips abaixo da busca */
-/* Celular: sem faixa; título grande, busca, atalhos e o cabeçalho da grade
-   empilhados no fundo agrupado */
-.library-header-wrapper.is-phone {
+/* Embaixo da faixa, igual em toda largura */
+.library-subhead {
+  display: flex;
+  flex-direction: column;
   gap: var(--space-3);
-  padding: 0 var(--page-pad-x) var(--space-2);
-  border-bottom: none;
-  background: none;
-}
-
-.is-phone > .page-header {
-  margin-bottom: 0;
+  padding: var(--space-5) var(--page-pad-x) 0;
 }
 
 .grid-head {
@@ -631,52 +457,51 @@ defineExpose({ reloadOptions: loadOptions, openAddBook: () => { addBookDialogVis
   margin: 0;
 }
 
-@media (max-width: 639.98px) {
+/* Tablet: cada pixel da faixa presa é um pixel a menos de estante */
+@media (max-width: 1023.98px) {
+  .library-top {
+    padding-block: var(--space-3);
+  }
+
+  .actions {
+    gap: var(--space-1);
+  }
+
   .add-btn {
-    display: none;
-  }
-
-  .library-header-wrapper {
-    padding-bottom: var(--space-2);
-  }
-
-  /* A 320 px as quatro ações somavam ~290 px e cobriam o título e o
-     contador. O alternador grade/lista vai para a gaveta de filtros e o título
-     ganha a coluna de volta; se ainda faltar espaço, corta com reticências em
-     vez de passar por baixo das ações. */
-  .top-bar .view-toggle {
-    display: none;
-  }
-
-  .header-title,
-  .header-title h1 {
-    max-width: 100%;
-  }
-
-  .header-title h1 {
-    overflow: hidden;
-    text-overflow: ellipsis;
+    padding: var(--space-2) var(--space-4);
   }
 }
-</style>
 
-<style>
-/* Lista do "Ordenar" ao lado da busca */
-.sort-quick-panel {
-  min-width: 13rem;
-}
-
-/* "Adicionar livro" é mais longo que o antigo "Novo": abaixo de 420 px fica
-   só o ícone (o nome continua no aria-label), para o título caber */
-@media (max-width: 420px) {
-  .add-btn .btn-label {
-    display: none;
+/* Celular: sem faixa; o título grande, com o ⋯ na altura dele, e a busca
+   rolam com a página no fundo agrupado */
+@media (max-width: 639.98px) {
+  .library-top,
+  .library-top.collapsed {
+    position: static;
+    transform: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "title actions"
+      "search search";
+    gap: var(--space-3);
+    padding: 0 var(--page-pad-x);
+    background: none;
+    border-bottom: none;
   }
 
-  .add-btn.btn {
-    width: 2.75rem;
-    padding: 0;
-    justify-content: center;
+  .header-title {
+    white-space: normal;
+  }
+
+  /* Mesma conta do PageHeader (.page-header-actions no título grande) */
+  .actions {
+    align-self: start;
+    margin-top: calc(var(--safe-top, 0px) + var(--space-6) + (1.2 * var(--fs-large-title) - 44px) / 2);
+  }
+
+  .library-subhead {
+    padding: var(--space-3) var(--page-pad-x) var(--space-2);
   }
 }
 </style>

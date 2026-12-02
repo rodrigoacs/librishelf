@@ -155,13 +155,20 @@ onMounted(() => nextTick(() => {
   transition: background-color var(--dur-short) var(--ease-standard);
 }
 
+/* No largo, o controle não estica pela página inteira */
+@media (min-width: 640px) {
+  .segmented-control {
+    max-width: 32rem;
+  }
+}
+
 .segmented-control .app-tab {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* Quatro segmentos ou mais (Comunidade no celular): texto menor e menos
+/* Quatro segmentos ou mais (Comunidade): texto menor e menos
    respiro para caber a 360 px */
 .segmented-control:has(> :nth-child(4)) .app-tab {
   padding-inline: var(--space-1);

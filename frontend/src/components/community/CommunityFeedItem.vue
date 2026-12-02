@@ -18,7 +18,10 @@
           :to="bookLink(book)"
           class="book-link"
         >{{ book.title }}</router-link>
-        <strong v-else>{{ book.title }}</strong>
+        <strong
+          v-else
+          class="book-title"
+        >{{ book.title }}</strong>
       </p>
       <div
         class="feed-review"
@@ -72,7 +75,10 @@
           :to="{ name: 'public-list', params: { username: item.username, id: book.list.id } }"
           class="list-link"
         >{{ book.title }}</router-link>
-        <strong v-else>{{ book.title }}</strong>
+        <strong
+          v-else
+          class="book-title"
+        >{{ book.title }}</strong>
       </p>
       <ol
         class="list-covers"
@@ -119,7 +125,10 @@
             :to="bookLink(book)"
             class="book-link"
           >{{ book.title }}</router-link>
-          <strong v-else>{{ book.title }}</strong>
+          <strong
+          v-else
+          class="book-title"
+        >{{ book.title }}</strong>
         </template>
         <template v-else>
           {{ ' ' + t(item.type === 'read' ? 'communityView.event_read_many' : 'communityView.event_added_many', { n: item.books.length }) }}
@@ -227,7 +236,7 @@ function manySeparator(index) {
 }
 
 .feed-cover {
-  width: 40px;
+  width: 48px;
   box-shadow: var(--shadow-2);
 }
 
@@ -298,7 +307,7 @@ function manySeparator(index) {
 
 .list-covers {
   display: flex;
-  gap: var(--space-2);
+  gap: var(--space-3);
   margin: var(--space-3) 0 0;
   padding: 8px 8px 0 0;
   list-style: none;
@@ -309,9 +318,12 @@ function manySeparator(index) {
   margin-left: var(--space-2);
 }
 
-/* Título do livro em texto forte (o @nome já é o link colorido) */
-.book-link {
+/* Título do livro em serifa forte (o @nome já é o link colorido); sem
+   link (leitor privado), o mesmo texto num <strong> */
+.book-link,
+.book-title {
   color: var(--text-primary);
+  font-family: var(--font-display);
   text-decoration: none;
   font-weight: 600;
 }
@@ -334,97 +346,83 @@ function manySeparator(index) {
   color: var(--text-secondary);
 }
 
-@media (max-width: 639.98px) {
-  .feed-cover {
-    width: 48px;
-  }
+.feed-review {
+  position: relative;
+  margin-top: var(--space-2);
+}
 
-  .book-link {
-    font-family: var(--font-display);
-  }
+.feed-review-text {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  user-select: text;
+}
 
-  .feed-review {
-    position: relative;
-    margin-top: var(--space-2);
-  }
+.feed-review.concealed .feed-review-text {
+  filter: blur(6px);
+  opacity: 0.55;
+  user-select: none;
+}
 
-  .feed-review-text {
-    display: -webkit-box;
-    margin: 0;
-    overflow: hidden;
-    color: var(--text-secondary);
-    font-size: var(--fs-sm);
-    line-height: 1.5;
-    -webkit-line-clamp: 4;
-    -webkit-box-orient: vertical;
-    user-select: text;
-  }
+.spoiler-btn {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: fit-content;
+  height: fit-content;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-pill);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
 
-  .feed-review.concealed .feed-review-text {
-    filter: blur(6px);
-    opacity: 0.55;
-    user-select: none;
-  }
+.spoiler-btn .pi {
+  color: var(--warning);
+}
 
-  .spoiler-btn {
-    position: absolute;
-    inset: 0;
-    margin: auto;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-2);
-    width: fit-content;
-    height: fit-content;
-    min-height: 44px;
-    padding: 0 var(--space-4);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-pill);
-    background: var(--bg-input);
-    color: var(--text-primary);
-    font: inherit;
-    font-size: var(--fs-sm);
-    font-weight: 600;
-    cursor: pointer;
-  }
+.list-covers li {
+  position: relative;
+  flex: 0 0 auto;
+}
 
-  .spoiler-btn .pi {
-    color: var(--warning);
-  }
+/* Capas de 52 × 78 */
+.list-covers .feed-cover {
+  width: 52px;
+}
 
-  .list-covers {
-    gap: var(--space-3);
-  }
+.rank {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: var(--radius-pill);
+  background: var(--main-solid);
+  color: var(--on-main);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  box-shadow: 0 0 0 2px var(--bg-panel);
+}
 
-  .list-covers li {
-    position: relative;
-    flex: 0 0 auto;
-  }
-
-  /* Capas de 52 × 78 */
-  .list-covers .feed-cover {
-    width: 52px;
-  }
-
-  .rank {
-    position: absolute;
-    top: -6px;
-    right: -6px;
-    display: grid;
-    place-items: center;
-    min-width: 20px;
-    height: 20px;
-    padding: 0 4px;
-    border-radius: var(--radius-pill);
-    background: var(--main-solid);
-    color: var(--on-main);
-    font-size: var(--fs-2xs);
-    font-weight: 700;
-    box-shadow: 0 0 0 2px var(--bg-panel);
-  }
-
-  .list-covers li:first-child .rank {
-    right: -4px;
-  }
+.list-covers li:first-child .rank {
+  right: -4px;
 }
 </style>

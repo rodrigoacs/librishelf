@@ -70,8 +70,9 @@ describe('Prévia das bibliotecas públicas (Open Graph)', () => {
     await addBook('lu', 'Dois')
     html = await head('lu')
     expect(tag(html, 'og:description')).toBe('2 livros na estante · 1 lido. Veja a biblioteca de lu no Librishelf.')
-    expect(tag(html, 'og:image')).toMatch(/\/bookshelf\.png$/)
-    expect(tag(html, 'twitter:card')).toBe('summary')
+    expect(tag(html, 'og:image')).toMatch(/\/og-image\.png$/)
+    expect(tag(html, 'og:image:width')).toBe('1200')
+    expect(tag(html, 'twitter:card')).toBe('summary_large_image')
     expect((await request(app).get('/meta/u/lu/image.jpg')).statusCode).toBe(404)
   })
 

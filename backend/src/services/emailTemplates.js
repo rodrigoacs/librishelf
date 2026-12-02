@@ -5,9 +5,11 @@
  * - layout em <table> e estilos inline (Gmail e Outlook ignoram boa parte do <style>);
  * - botão "à prova de bala" (célula de tabela com bgcolor), que aparece mesmo
  *   com imagens bloqueadas;
- * - o logo vem por URL pública (MAIL_LOGO_URL, padrão https://librishelf.com/bookshelf.png),
- *   com largura e altura fixas: se o leitor bloquear imagens, o layout não pula
- *   e a marca (LIBRI sem serifa + SHELF serifado, como no app) logo abaixo continua identificando o e-mail.
+ * - o logo (selo + LIBRISHELF nas fontes do app, frontend/public/email-logo.png,
+ *   gerado por e2e/brand/render.mjs em 2x) vem por URL pública (MAIL_LOGO_URL,
+ *   padrão https://librishelf.com/email-logo.png), com largura e altura fixas:
+ *   se o leitor bloquear imagens, o layout não pula e o alt "Librishelf", em
+ *   branco sobre o topo escuro, continua identificando o e-mail.
  *
  * Para criar um e-mail novo: acrescente os textos em TEXTS (pt e en) e
  * exporte uma função que chama build('chave', params).
@@ -452,7 +454,7 @@ function siteUrl() {
 
 /** Endereço público do logo. Precisa ser https e acessível de fora: o Gmail baixa a imagem pelos servidores dele. */
 function logoUrl() {
-  return process.env.MAIL_LOGO_URL?.trim() || 'https://librishelf.com/bookshelf.png'
+  return process.env.MAIL_LOGO_URL?.trim() || 'https://librishelf.com/email-logo.png'
 }
 
 function layout({ locale, lang, t, name, link, items = [], unsubscribe = null }) {
@@ -483,13 +485,11 @@ function layout({ locale, lang, t, name, link, items = [], unsubscribe = null })
       <td align="center" style="padding:32px 12px">
         <table role="presentation" class="container" width="560" cellpadding="0" cellspacing="0" border="0" style="width:560px;max-width:560px">
 
-          <!-- Topo: logo + nome. SHELF em 25px: a maiúscula da Georgia (0,69 em)
-               é mais baixa que a das sem serifa da lista (~0,71), e o e-mail não
-               tem font-size-adjust; assim as duas partes ficam da mesma altura. -->
+          <!-- Topo: selo e marca numa imagem só (as fontes do app não chegam ao
+               leitor de e-mail); 160 × 118, desenhada em 2x -->
           <tr>
             <td align="center" bgcolor="${BRAND.shelf}" style="background:${BRAND.shelf};border-radius:16px 16px 0 0;padding:28px 24px 26px">
-              <img src="${escapeHtml(logoUrl())}" width="72" height="72" alt="" style="display:block;margin:0 auto;width:72px;height:72px;border:0;outline:none;text-decoration:none">
-              <p style="margin:14px 0 0;font-size:24px;line-height:1;color:#ffffff;letter-spacing:0.5px"><span style="font-family:${SANS};font-weight:800">LIBRI</span><span style="font-family:${SERIF};font-weight:bold;font-size:25px">SHELF</span></p>
+              <img src="${escapeHtml(logoUrl())}" width="160" height="118" alt="Librishelf" style="display:block;margin:0 auto;width:160px;height:118px;border:0;outline:none;text-decoration:none;font-family:${SANS};font-size:24px;font-weight:bold;line-height:118px;color:#ffffff;text-align:center">
               <p style="margin:8px 0 0;font-family:${SANS};font-size:13px;color:#a1a1aa">${escapeHtml(lang.tagline)}</p>
             </td>
           </tr>

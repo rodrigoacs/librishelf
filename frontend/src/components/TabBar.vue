@@ -17,7 +17,7 @@
         v-for="tab in tabs"
         :key="tab.id"
         v-slot="{ href, navigate }"
-        :to="tab.to"
+        :to="tab.path"
         custom
       >
         <a
@@ -79,6 +79,7 @@ import { requestLibrarySearch } from '../services/librarySearch.js'
 import { pendingRequests } from '../services/social.js'
 import { activeTab, opensKeyboard } from '../utils/tabs.js'
 import { scrollBehavior } from '../utils/motion.js'
+import { TABS, destinations } from '../utils/navigation.js'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -86,12 +87,7 @@ const addOpen = ref(false)
 
 const current = computed(() => activeTab(route.name))
 
-const tabs = computed(() => [
-  { id: 'home', to: '/', label: t('menu.home') },
-  { id: 'library', to: '/books', label: t('menu.library') },
-  { id: 'community', to: '/community', label: t('menu.community'), badge: pendingRequests.value },
-  { id: 'dashboard', to: '/dashboard', label: t('menu.dashboard') }
-])
+const tabs = computed(() => destinations(TABS, t, { community: { badge: pendingRequests.value } }))
 
 // Tocar de novo na aba aberta: com um livro aberto por cima, fecha o livro;
 // numa subtela volta para a raiz da aba; na raiz sobe até o topo (como no
@@ -101,7 +97,7 @@ function onTab(event, tab, navigate) {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
   event.preventDefault()
   if (current.value === tab.id && closeFloating()) return
-  const atRoot = route.path === tab.to
+  const atRoot = route.path === tab.path
   if (current.value === tab.id && atRoot) {
     if (tab.id === 'library' && window.scrollY < 4) requestLibrarySearch()
     else window.scrollTo({ top: 0, behavior: scrollBehavior() })

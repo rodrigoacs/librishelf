@@ -8,8 +8,8 @@
   >
     <router-link
       v-for="item in items"
-      :key="item.name"
-      :to="{ name: item.name }"
+      :key="item.id"
+      :to="{ name: item.id }"
       class="shortcut"
       data-press
     >
@@ -29,6 +29,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { LIBRARY_PAGES, destinations } from '../../utils/navigation.js'
 
 /** Contagens: null ainda não chegou (o número não aparece). */
 const props = defineProps({
@@ -41,14 +42,11 @@ const props = defineProps({
 
 const { t } = useI18n()
 
-// Mesmos ícones do menu lateral (NavLinks)
-const items = computed(() => [
-  { name: 'lists', icon: 'pi pi-list', label: t('menu.lists'), count: props.lists },
-  { name: 'authors', icon: 'pi pi-users', label: t('menu.authors'), count: props.authors },
-  { name: 'publishers', icon: 'pi pi-building', label: t('menu.publishers'), count: props.publishers },
-  { name: 'tags', icon: 'pi pi-tags', label: t('menu.categories'), count: props.tags },
-  { name: 'loans', icon: 'pi pi-arrow-up-right', label: t('menu.loans'), count: props.loans }
-])
+const items = computed(() => destinations(
+  LIBRARY_PAGES,
+  t,
+  Object.fromEntries(LIBRARY_PAGES.map(id => [id, { count: props[id] }]))
+))
 </script>
 
 <style scoped>

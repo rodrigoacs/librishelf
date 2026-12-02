@@ -1,0 +1,60 @@
+<!doctype html>
+<!-- Topo dos e-mails (email-logo.png, 2x, fundo transparente sobre o
+     #18181b do e-mail). Modelo lido por e2e/brand/render.mjs. -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<style>
+{{FONTS}}
+html, body {
+  margin: 0;
+  background: transparent;
+}
+
+.logo {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2px 4px;
+  color: #ffffff;
+}
+
+.icon {
+  width: 72px;
+  height: 72px;
+}
+
+.wordmark {
+  margin-top: 14px;
+  font-size: 26px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.libri,
+.shelf {
+  font-size-adjust: cap-height 0.727;
+}
+
+.libri {
+  font-family: Inter, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: rgb(58, 134, 255);
+}
+
+.shelf {
+  margin-left: 0.04em;
+  font-family: 'Source Serif 4', serif;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+</style>
+</head>
+<body>
+  <div class="logo" data-shot>
+    <div class="icon">{{ICON}}</div>
+    <div class="wordmark"><span class="libri">LIBRI</span><span class="shelf">SHELF</span></div>
+  </div>
+</body>
+</html>

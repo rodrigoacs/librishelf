@@ -14,23 +14,12 @@
         <span class="count-badge">{{ t('lists.total', { n: lists.length }, lists.length) }}</span>
       </template>
       <template
-        v-if="lists.length && phone"
-        #bar
-      >
-        <GlassButton
-          :label="t('lists.new')"
-          :disabled="isOffline"
-          @click="formOpen = true"
-        />
-      </template>
-      <template
-        v-else-if="lists.length"
+        v-if="lists.length"
         #actions
       >
-        <AppButton
+        <PageAction
           :label="t('lists.new')"
           icon="pi pi-plus"
-          class="btn-primary"
           :disabled="isOffline"
           @click="formOpen = true"
         />
@@ -99,9 +88,7 @@ import PageHeader from '../components/ui/PageHeader.vue'
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import AppButton from '../components/ui/AppButton.vue'
-import GlassButton from '../components/ui/GlassButton.vue'
-import { useIsPhone } from '../composables/useIsPhone.js'
+import PageAction from '../components/ui/PageAction.vue'
 import AppSkeleton from '../components/ui/AppSkeleton.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
 import ListCard from '../components/list/ListCard.vue'
@@ -111,7 +98,6 @@ import { isOffline } from '../services/network.js'
 
 /** Minhas listas ("Melhores de 2026", "Para as férias"…). */
 const { t } = useI18n()
-const phone = useIsPhone()
 const router = useRouter()
 
 const lists = ref([])

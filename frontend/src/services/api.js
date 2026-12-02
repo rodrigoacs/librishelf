@@ -391,7 +391,7 @@ export default {
   },
 
   // --- Seguir / feed ---
-  /** kinds = 'all': inclui resenhas e listas públicas (feed do celular). */
+  /** kinds = 'all': inclui resenhas e listas públicas (o feed da Comunidade). */
   getFeed(page = 1, kinds) {
     return client.get(`/social/feed${toQuery({ page, kinds })}`)
   },

@@ -150,6 +150,8 @@ npm test
 
 The backend runs with `NODE_ENV=e2e`: rate limits are off and `MP_API_URL` points Mercado Pago at the fake (it is ignored in every other environment). `npx playwright test --project=pixel` runs one device; without WebKit's system dependencies, `E2E_IPHONE_BROWSER=chromium` emulates the iPhone in Chromium.
 
+The same Playwright also draws the brand images: `npm run brand` (in `e2e/`) renders `e2e/brand/*.html` with the app's fonts and writes `frontend/public/og-image.png` (1200 × 630, the site's link preview) and `frontend/public/email-logo.png` (seal and wordmark at 2x, the top of every email). Run it again whenever `favicon.svg` or the wordmark changes.
+
 ### CI
 
 `.github/workflows/ci.yml` runs on every push and pull request: backend (migrations on a fresh Postgres, unit and integration tests), frontend (lint, Vitest, build and an `nginx -t` check of the production config) and E2E (the Docker stack and Playwright, with traces uploaded when something fails).
@@ -252,7 +254,7 @@ MP_WEBHOOK_SECRET=...                   # Webhooks → secret key; events "Payme
 - **Automatic backups (Pro)** go to `BACKUP_DIR` (default `UPLOAD_DIR/backups`, i.e. the `./uploads` volume); the newest `BACKUP_KEEP` (default 5) per account are kept.
 - **Errors** — 500s from the API, jobs that gave up, failed webhooks, browser errors (`POST /client-errors`, also from the public page) and CSP violations all land in one table (`error_reports`, grouped by signature, no personal data) and in Admin → Errors; `errors.digest` emails new ones to `ADMIN_EMAIL`.
 - **Logs** — `LOG_FORMAT=json` (one line per event; the default in production) or `pretty`; `LOG_LEVEL` is `debug`, `info` (default in production), `warn` or `error`. Logs never contain full emails, tokens, passwords or payment bodies.
-- `APP_VERSION` (e.g. the git commit) shows in Admin → System; `MAIL_LOGO_URL` changes the logo in emails; `APP_TIME_ZONE` (default `America/Sao_Paulo`) sets the day used in emails and daily counts.
+- `APP_VERSION` (e.g. the git commit) shows in Admin → System; `MAIL_LOGO_URL` changes the logo in emails (shown at 160 × 118, so draw it at 320 × 236; default `https://librishelf.com/email-logo.png`); `APP_TIME_ZONE` (default `America/Sao_Paulo`) sets the day used in emails and daily counts.
 
 ### Content-Security-Policy
 

@@ -97,7 +97,7 @@
 <script setup>
 // Aba "Feed" da Comunidade: eventos de quem a pessoa segue, agrupados por dia,
 // com "Carregar mais". Quem decide quando recarregar é a tela (load exposto).
-import { ref, computed, watch } from 'vue'
+import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api from '../../services/api.js'
 import AppButton from '../ui/AppButton.vue'
@@ -105,7 +105,6 @@ import AppSkeleton from '../ui/AppSkeleton.vue'
 import EmptyState from '../ui/EmptyState.vue'
 import CommunityFeedItem from './CommunityFeedItem.vue'
 import { groupFeed, dayLabel } from '../../utils/feedGroups.js'
-import { useIsPhone } from '../../composables/useIsPhone.js'
 
 const { t, locale } = useI18n()
 
@@ -118,9 +117,8 @@ const error = ref(false)
 // Feed agrupado por dia, com eventos repetidos juntos
 const feedDays = computed(() => groupFeed(events.value))
 
-// Celular: o feed traz também resenhas e listas (kinds=all), em cartões
-const phone = useIsPhone()
-const feedKinds = () => (phone.value ? 'all' : undefined)
+// O feed traz também resenhas e listas públicas (kinds=all), em cartões
+const FEED_KINDS = 'all'
 
 // Cascata só para o que acabou de chegar (a página seguinte não refaz a primeira)
 let staggerBase = 0
@@ -140,7 +138,7 @@ async function load({ append = false } = {}) {
   error.value = false
   try {
     const next = append ? page.value + 1 : 1
-    const result = await api.getFeed(next, feedKinds())
+    const result = await api.getFeed(next, FEED_KINDS)
     if (!append) {
       staggerOrder.clear()
       staggerBase = 0
@@ -157,9 +155,6 @@ async function load({ append = false } = {}) {
   }
 }
 
-// Girou/redimensionou passando dos 640 px: o feed muda de formato
-watch(phone, () => load())
-
 const isEmpty = computed(() => events.value.length === 0)
 
 defineExpose({ load, isEmpty })
@@ -170,32 +165,34 @@ defineExpose({ load, isEmpty })
   margin-top: var(--space-2);
 }
 
-.feed-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
+/* Feed em cartões: capa à direita, resenha e lista com cara própria;
+   entram em cascata (só os que acabaram de chegar) */
 .feed-days {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-5);
 }
 
 .day-title {
   margin: 0 0 var(--space-3);
 }
 
+.feed-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
 .feed-item {
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
-  padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.feed-item:last-child {
-  border-bottom: none;
+  padding: var(--space-4);
+  border-radius: var(--card-radius);
+  background: var(--bg-panel);
 }
 
 .feed-item :deep(.feed-body) {
@@ -206,31 +203,5 @@ defineExpose({ load, isEmpty })
 .load-more {
   display: flex;
   justify-content: center;
-}
-
-@media (max-width: 639.98px) {
-  /* Feed em cartões, como no trailer: capa à direita, resenha e lista com
-     cara própria; entram em cascata (só os que acabaram de chegar) */
-  .feed-days {
-    gap: var(--space-5);
-  }
-
-  .feed-list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-  }
-
-  .feed-item,
-  .feed-item:last-child {
-    padding: var(--space-4);
-    border: none;
-    border-radius: var(--card-radius);
-    background: var(--bg-panel);
-  }
-
-  .kind-list {
-    align-items: flex-start;
-  }
 }
 </style>

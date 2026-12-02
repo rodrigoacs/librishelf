@@ -2,7 +2,6 @@ import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api from '../services/api.js'
 import { hasCamera } from '../services/barcode.js'
-import { useIsPhone } from './useIsPhone.js'
 import { fillEmptyFields } from '../utils/bookForm.js'
 
 /**
@@ -19,7 +18,6 @@ import { fillEmptyFields } from '../utils/bookForm.js'
  */
 export function useBookLookup({ form, errors, selectedFile, isbnField, bookSearch, isCreate }) {
   const { t } = useI18n()
-  const phone = useIsPhone()
 
   const lookup = reactive({ active: false, isbn: '', olWorkKey: null, olEditionKey: null, coverId: null })
   const lookingUp = ref(false)
@@ -43,9 +41,9 @@ export function useBookLookup({ form, errors, selectedFile, isbnField, bookSearc
     lookupState.value = 'found'
   }
 
-  // Celular: com o ISBN já encontrado, o campo mostra "✓ Encontrado" e o Buscar
-  // sai (volta assim que o ISBN mudar), deixando o número inteiro à vista
-  const isbnFoundHere = computed(() => phone.value && lookupState.value === 'found' && lookupMatchesForm())
+  // Com o ISBN já encontrado, o campo mostra "✓ Encontrado" e o Buscar sai
+  // (volta assim que o ISBN mudar), deixando o número inteiro à vista
+  const isbnFoundHere = computed(() => lookupState.value === 'found' && lookupMatchesForm())
 
   const lookupMessage = computed(() => {
     if (lookupState.value === 'found') return t('isbn.found')

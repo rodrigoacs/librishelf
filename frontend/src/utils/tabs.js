@@ -1,3 +1,5 @@
+import { LIBRARY_PAGES } from './navigation.js'
+
 /**
  * Barra de abas do celular (redesign HIG): Início, Biblioteca, Comunidade e
  * Painel. Cada aba acende também nas subtelas dela: Listas, Autores,
@@ -6,7 +8,7 @@
  */
 export const TAB_ROUTES = {
   home: ['home', 'year', 'settings'],
-  library: ['library', 'lists', 'list', 'authors', 'publishers', 'tags', 'loans'],
+  library: ['library', ...LIBRARY_PAGES, 'list'],
   community: ['community'],
   dashboard: ['dashboard']
 }
@@ -17,6 +19,17 @@ export function activeTab(routeName) {
     if (names.includes(routeName)) return tab
   }
   return null
+}
+
+/**
+ * Destino aceso entre `ids` para a rota atual: o próprio, se estiver na
+ * lista (a Conta no menu lateral); senão a aba dona da rota (subtelas da
+ * Biblioteca acendem a Biblioteca). null = nenhum.
+ */
+export function activeDestination(ids, routeName) {
+  if (ids.includes(routeName)) return routeName
+  const tab = activeTab(routeName)
+  return ids.includes(tab) ? tab : null
 }
 
 const NO_KEYBOARD = new Set(['checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'color', 'file', 'image', 'hidden'])

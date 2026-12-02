@@ -16,7 +16,7 @@
       ref="sheetEl"
       class="page settings-container"
       :class="{ dragging }"
-      @pointerdown="phone && drag.onPointerDown($event)"
+      @pointerdown="phone && $event.pointerType === 'mouse' && drag.onPointerDown($event)"
     >
       <header
         v-if="phone"
@@ -79,7 +79,7 @@
 </template>
 
 <script setup>
-import { ref, watch, onBeforeUnmount } from 'vue'
+import { ref, watch, onBeforeUnmount, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '../components/ui/PageHeader.vue'
@@ -129,11 +129,14 @@ function setOffset(px) {
   if (sheetEl.value) sheetEl.value.style.transform = px > 0 ? `translate3d(0, ${px}px, 0)` : ''
 }
 
+// O toque vai por Touch Events (useDrag.bindTouch): a folha também rola
+// (pan-y), e por Pointer Events o navegador cancelaria o arrasto
 const drag = useDrag({
   axis: 'y',
+  forwardOnly: true,
   // Só com a página no topo, fora de campos e controles próprios e fora das
   // folhas abertas por cima (o toque nelas sobe até aqui)
-  canStart: event => window.scrollY <= 0 && !event.target.closest?.('input, textarea, select, [role="slider"], dialog'),
+  canStart: event => phone.value && window.scrollY <= 0 && !event.target.closest?.('input, textarea, select, [role="slider"], dialog'),
   onStart: () => { dragging.value = true },
   onMove: distance => setOffset(Math.max(0, distance)),
   onEnd: ({ distance, velocity, cancelled }) => {
@@ -143,6 +146,10 @@ const drag = useDrag({
     else setOffset(0)
   }
 })
+
+let unbindTouch = null
+onMounted(() => { unbindTouch = drag.bindTouch(sheetEl.value) })
+onBeforeUnmount(() => unbindTouch?.())
 </script>
 
 <style scoped>

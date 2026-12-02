@@ -10,7 +10,8 @@
     "report": "playwright show-report",
     "stack:up": "docker compose up -d --build --wait",
     "stack:down": "docker compose down -v",
-    "test:stack": "cross-env E2E_BASE_URL=http://localhost:8090 E2E_FAKES_URL=http://localhost:4010 playwright test"
+    "test:stack": "cross-env E2E_BASE_URL=http://localhost:8090 E2E_FAKES_URL=http://localhost:4010 playwright test",
+    "brand": "node brand/render.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",

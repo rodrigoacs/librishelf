@@ -65,11 +65,10 @@
         />
 
         <div class="details-section">
-          <!-- Celular: faixa da capa atrás do topo (foto desfocada ou a cor
-               da capa desenhada); rola junto com o conteúdo -->
+          <!-- Abaixo de 1024 px: faixa da capa atrás do topo (foto desfocada
+               ou a cor da capa desenhada); rola junto com o conteúdo -->
           <div
-            v-if="phone"
-            class="phone-band"
+            class="cover-band"
             :style="coverMissing ? { '--cover-color': colorFor(book.title || book.authors) } : undefined"
             aria-hidden="true"
           >
@@ -86,7 +85,6 @@
             :load-failed="loadFailed"
             :read-saving="readSaving"
             :rating-saving="ratingSaving"
-            :phone-layout="phone"
             @change-status="changeStatus"
             @rate="quickRate"
             @navigate="visible = false"
@@ -100,16 +98,14 @@
                 @more="event => moreMenu.toggle(event)"
               />
             </template>
-            <!-- Celular: nota e leitura logo depois do cabeçalho, antes dos
-                 detalhes (ISBN) -->
+            <!-- Nota e leitura logo depois do cabeçalho, antes dos detalhes (ISBN) -->
             <template
-              v-if="ownerReady && phone"
+              v-if="ownerReady"
               #after-header
             >
               <ReadingPanel
                 :book-id="bookId"
                 :book="book"
-                phone-layout
                 @changed="onReadingChanged"
               >
                 <template #rating>
@@ -141,15 +137,6 @@
               </span>
             </template>
           </BookView>
-
-          <ReadingPanel
-            v-if="ownerReady && !phone"
-            :book-id="bookId"
-            :book="book"
-            :phone-layout="phone"
-            @changed="onReadingChanged"
-          >
-          </ReadingPanel>
 
           <ReviewEditor
             v-if="ownerReady"
@@ -233,8 +220,8 @@ const props = defineProps({
   coverVersion: { type: [Number, null], default: undefined },
   // Aberto pela URL (?book=): o voltar do navegador já fecha pelo router
   inUrl: { type: Boolean, default: false },
-  // Celular: título e autores do card que abriu, mostrados enquanto o livro
-  // carrega (a capa que viaja chega na capa certa, não numa genérica)
+  // Título e autores do card que abriu, mostrados enquanto o livro carrega
+  // (no celular a capa que viaja chega na capa certa, não numa genérica)
   preview: { type: Object, default: null }
 })
 
@@ -270,14 +257,14 @@ const book = ref(emptyBook())
 
 // Status, painel de leituras e nota (sem o modo de edição)
 const { readSaving, ratingSaving, changeStatus, quickRate, onReadingChanged, refreshReadingFields } =
-  useBookReading({ book, bookId: () => props.bookId, phone, applyResponse, emit })
+  useBookReading({ book, bookId: () => props.bookId, applyResponse, emit })
 
 // Livro do dono carregado: Editar, ⋯ e os painéis de leitura, resenha e coleção
 const ownerReady = computed(() => !props.isReadOnly && !loading.value && !loadFailed.value)
 
 function previewBook() {
   const base = emptyBook()
-  if (!phone.value || !props.preview) return base
+  if (!props.preview) return base
   return { ...base, title: props.preview.title || '', authors: props.preview.authors || '' }
 }
 
@@ -496,28 +483,32 @@ onBeforeUnmount(() => {
   max-height: inherit;
   position: relative;
   width: 100%;
-  background-color: var(--bg-panel);
+  background-color: var(--bg-app);
 }
 
+/* O mesmo conteúdo do celular: fundo agrupado e os grupos em cards */
 .details-section {
+  position: relative;
   flex: 1.5;
   padding: 2.5rem;
-  background-color: var(--bg-panel);
+  background-color: var(--bg-app);
   color: var(--text-primary);
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-5);
   overflow-y: auto;
+  overscroll-behavior: contain;
   max-height: inherit;
 }
 
-.mini-cover {
+/* Capa grande à esquerda (BookCoverPanel) a partir de 1024 px; abaixo, a
+   capa pequena ao lado do título e a faixa desfocada atrás do topo */
+.mini-cover,
+.cover-band {
   display: none;
 }
 
 @media (max-width: 1023.98px) {
-  /* Celular/tablet em pé: capa compacta em cima e só os detalhes rolam,
-     para o botão de fechar e o título ficarem sempre à vista. */
   .dialog-shell {
     max-height: calc(100dvh - 2rem);
   }
@@ -525,12 +516,6 @@ onBeforeUnmount(() => {
   .close-btn {
     top: 0.75rem;
     right: 0.75rem;
-  }
-
-  /* Por cima da capa */
-  .viewing .close-btn {
-    background: rgba(0, 0, 0, 0.4);
-    color: #ffffff;
   }
 
   .dialog-body {
@@ -542,60 +527,32 @@ onBeforeUnmount(() => {
     flex: 1;
     min-height: 0;
     max-height: none;
-    padding: var(--space-5);
-    gap: var(--space-5);
-  }
-}
-
-/* Celular: o livro abre em tela cheia (AppDialog page), com "‹ Biblioteca"
-   e Editar/⋯ numa barra no topo; capa pequena ao lado do título (é ela que
-   viaja do card, data-shared-cover) e o resto rola embaixo. */
-@media (max-width: 639.98px) {
-  .dialog-shell {
-    position: relative;
-    height: 100dvh;
-    max-height: 100dvh;
+    padding: var(--space-7) var(--space-5) var(--space-5);
   }
 
-  .details-section > :not(.phone-band) {
+  .details-section > :not(.cover-band) {
     position: relative;
   }
 
-  .phone-band {
+  .cover-band {
+    display: block;
     position: absolute;
     top: 0;
     right: 0;
     left: 0;
-    height: calc(var(--safe-top, 0px) + 19rem);
+    height: 19rem;
     overflow: hidden;
     /* Como a capa desenhada (GeneratedCover): a cor escurecida, bem diluída */
     background: color-mix(in srgb, color-mix(in srgb, var(--cover-color, var(--bg-hover)) 55%, #000) 20%, var(--bg-app));
   }
 
-  .phone-band img {
+  .cover-band img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     opacity: 0.45;
     filter: blur(32px) saturate(1.4);
     transform: scale(1.2);
-  }
-
-  .dialog-body {
-    flex: 1;
-    min-height: 0;
-  }
-
-  /* Começa abaixo dos botões de vidro da BookPageBar (flutuantes), no
-     fundo agrupado */
-  .details-section {
-    position: relative;
-    background-color: var(--bg-app);
-    /* Embaixo, o espaço da barra de abas, que fica por cima do livro */
-    padding: calc(var(--safe-top, 0px) + var(--space-2) + 44px + var(--space-5)) var(--space-4) calc(var(--space-7) + var(--tab-bar-height, var(--safe-bottom, 0px)));
-    gap: var(--space-5);
-    overflow-y: auto;
-    overscroll-behavior: contain;
   }
 
   .mini-cover {
@@ -614,6 +571,31 @@ onBeforeUnmount(() => {
     width: 100%;
     height: 100%;
     object-fit: cover;
+  }
+}
+
+/* Celular: o livro abre em tela cheia (AppDialog page), com "‹ Biblioteca"
+   e Editar/⋯ numa barra no topo; a capa pequena é a que viaja do card
+   (data-shared-cover) e o resto rola embaixo. */
+@media (max-width: 639.98px) {
+  .dialog-shell {
+    height: 100dvh;
+    max-height: 100dvh;
+  }
+
+  .cover-band {
+    height: calc(var(--safe-top, 0px) + 19rem);
+  }
+
+  .dialog-body {
+    flex: 1;
+    min-height: 0;
+  }
+
+  /* Começa abaixo dos botões de vidro da BookPageBar (flutuantes); embaixo,
+     o espaço da barra de abas, que fica por cima do livro */
+  .details-section {
+    padding: calc(var(--safe-top, 0px) + var(--space-2) + 44px + var(--space-5)) var(--space-4) calc(var(--space-7) + var(--tab-bar-height, var(--safe-bottom, 0px)));
   }
 }
 </style>

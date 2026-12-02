@@ -23,9 +23,8 @@
       </p>
 
       <template v-else>
-        <!-- Celular: cartão com a pilha de avatares que abre uma folha -->
+        <!-- Cartão com a pilha de avatares que abre a folha (diálogo no largo) -->
         <button
-          v-if="phone"
           type="button"
           class="community-summary"
           aria-haspopup="dialog"
@@ -57,7 +56,6 @@
           ></i>
         </button>
         <AppDialog
-          v-if="phone"
           v-model:visible="sheetOpen"
           :aria-label="t('community.sheetLabel')"
           dialog-class="community-sheet"
@@ -92,53 +90,9 @@
                 aria-hidden="true"
               ></i>
             </p>
-            <BookCommunityReaders
-              :community="community"
-              rows
-            />
+            <BookCommunityReaders :community="community" />
           </div>
         </AppDialog>
-
-        <button
-          v-if="!phone"
-          type="button"
-          class="community-toggle"
-          :aria-expanded="communityOpen"
-          aria-controls="book-community-panel"
-          @click="communityOpen = !communityOpen"
-        >
-          <i
-            class="pi pi-users"
-            aria-hidden="true"
-          ></i>
-          <span class="toggle-text">
-            {{ t('community.readers_count', { n: community.readerCount }, community.readerCount) }}
-            <span
-              v-if="community.averageRating"
-              class="avg-rating"
-            >
-              <i
-                class="pi pi-star-fill"
-                aria-hidden="true"
-              ></i>
-              {{ formatAverage(community.averageRating) }}
-            </span>
-          </span>
-          <i
-            class="pi pi-chevron-down chevron"
-            :class="{ open: communityOpen }"
-            aria-hidden="true"
-          ></i>
-        </button>
-
-        <div
-          v-if="!phone"
-          v-show="communityOpen"
-          id="book-community-panel"
-          class="community-panel"
-        >
-          <BookCommunityReaders :community="community" />
-        </div>
       </template>
 
       <div
@@ -188,16 +142,14 @@ import IconButton from '../form/IconButton.vue'
 import AvatarStack from '../ui/AvatarStack.vue'
 import BookCommunityReaders from './BookCommunityReaders.vue'
 import { currentUser } from '../../services/session.js'
-import { useIsPhone } from '../../composables/useIsPhone.js'
 
 /** Comunidade do livro: quem mais tem, média das notas e "quem tem também tem". */
 const props = defineProps({
   bookId: { type: Number, required: true },
-  // Celular: título do livro no topo da folha "outros leitores têm este livro"
+  // Título do livro no topo da folha "outros leitores têm este livro"
   bookTitle: { type: String, default: '' }
 })
 
-const phone = useIsPhone()
 const sheetOpen = ref(false)
 
 const { t } = useI18n()
@@ -210,7 +162,6 @@ const shownReviews = computed(() => {
   return allReviews.value ? list : list.slice(0, REVIEWS_SHOWN)
 })
 
-const communityOpen = ref(false)
 const community = ref(null)
 const communityLoading = ref(false)
 const communityError = ref(false)
@@ -291,72 +242,6 @@ watch(() => props.bookId, loadCommunity, { immediate: true })
   font-size: var(--fs-md);
 }
 
-.community-toggle {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  background: none;
-  border: none;
-  padding: var(--space-1) 0;
-  font: inherit;
-  color: var(--text-primary);
-  cursor: pointer;
-  text-align: left;
-}
-
-.community-toggle>.pi-users {
-  color: var(--text-secondary);
-}
-
-.toggle-text {
-  flex: 1;
-  font-size: var(--fs-md);
-}
-
-.community-toggle:hover .toggle-text {
-  color: var(--main-color);
-}
-
-.community-toggle:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-offset);
-  border-radius: var(--radius-sm);
-}
-
-.avg-rating {
-  margin-left: var(--space-2);
-  color: var(--text-secondary);
-  white-space: nowrap;
-}
-
-.avg-rating .pi {
-  color: var(--rating);
-  font-size: var(--fs-sm);
-}
-
-.chevron {
-  color: var(--text-muted);
-  font-size: var(--fs-sm);
-  transition: transform 0.2s ease;
-}
-
-.chevron.open {
-  transform: rotate(180deg);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .chevron {
-    transition: none;
-  }
-}
-
-.community-panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
 .community-hint a {
   color: var(--main-color);
   text-decoration: none;
@@ -374,7 +259,7 @@ watch(() => props.bookId, loadCommunity, { immediate: true })
 }
 
 
-/* Celular: cartão que abre a folha */
+/* Cartão que abre a folha */
 .community-summary {
   display: flex;
   align-items: center;
@@ -471,5 +356,16 @@ watch(() => props.bookId, loadCommunity, { immediate: true })
 .sheet-avg {
   margin: 0 0 var(--space-2);
   font-size: var(--fs-md);
+}
+
+/* No largo é um diálogo central, sem a alça da folha em cima */
+@media (min-width: 640px) {
+  .sheet-body {
+    padding-top: var(--space-5);
+  }
+
+  .sheet-close {
+    top: var(--space-2);
+  }
 }
 </style>

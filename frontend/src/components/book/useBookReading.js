@@ -11,11 +11,11 @@ import { readUndoSteps } from '../../utils/readUndo.js'
  * Status de leitura, painel de leituras e nota do livro aberto (BookDialog),
  * sem passar pelo modo de edição.
  *
- * book: ref do livro exibido; bookId: () => id; phone: ref do useIsPhone;
+ * book: ref do livro exibido; bookId: () => id;
  * applyResponse: põe a resposta da API em `book`; emit: o do BookDialog
  * (avisa a lista com 'updated').
  */
-export function useBookReading({ book, bookId, phone, applyResponse, emit }) {
+export function useBookReading({ book, bookId, applyResponse, emit }) {
   const { t } = useI18n()
   const toast = useToast()
   const confirm = useConfirm()
@@ -29,7 +29,7 @@ export function useBookReading({ book, bookId, phone, applyResponse, emit }) {
    * A tela muda na hora (o servidor confirma depois); se der erro, volta como
    * estava e avisa.
    *
-   * Celular: tocar de novo em "✓ Lido em …" logo depois de marcar desfaz
+   * Tocar de novo em "✓ Lido em …" logo depois de marcar desfaz
    * exatamente (utils/readUndo.js, o mesmo "Desfazer" do card) em vez de
    * apagar a leitura. O aviso com "Desfazer" não serve aqui: com o livro aberto
    * (diálogo modal) o resto da página, avisos inclusive, fica inerte.
@@ -63,8 +63,7 @@ export function useBookReading({ book, bookId, phone, applyResponse, emit }) {
 
     readSaving.value = true
     try {
-      const touchesRead = phone.value && next === 'read'
-      const before = touchesRead ? await api.getReadings(bookId()).then(data => data?.readings ?? null).catch(() => null) : null
+      const before = next === 'read' ? await api.getReadings(bookId()).then(data => data?.readings ?? null).catch(() => null) : null
       const result = await api.setReadingStatus(bookId(), next, next === 'read' || next === 'reading' ? today : undefined)
       book.value.read_date = fromApiDate(result.readDate)
       book.value.started_at = fromApiDate(result.startedAt)
@@ -74,7 +73,7 @@ export function useBookReading({ book, bookId, phone, applyResponse, emit }) {
         coverChanged: false
       })
       refreshReadingFields()
-      if (next === 'read' && phone.value) {
+      if (next === 'read') {
         const steps = readUndoSteps(current, before)
         pendingUndo = steps ? { steps } : null
       }

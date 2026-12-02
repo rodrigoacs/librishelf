@@ -8,102 +8,55 @@
       class="sr-only"
     >{{ t('history.panelTitle') }}</h3>
 
-    <!-- Celular: a nota (slot) e uma lista agrupada com Progresso (abre o
-         editor ali mesmo), Histórico de leituras e "Começar releitura" -->
-    <template v-if="phoneLayout">
-      <slot name="rating"></slot>
-      <GroupedList>
-        <GroupedRow
-          v-if="status === 'reading' || status === 'read'"
-          :label="t('progress.row')"
-          :value="progressValue"
-          :interactive="status === 'reading'"
-          no-chevron
-          @click="progressRef?.startEditing()"
-        />
-        <GroupedRow
-          :label="t('history.title')"
-          :value="totalCount ? String(totalCount) : ''"
-          :trail-icon="historyOpen ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
-          interactive
-          :aria-expanded="historyOpen ? 'true' : 'false'"
-          aria-controls="reading-history"
-          @click="toggleHistory"
-        />
-        <GroupedRow
-          v-if="status === 'read'"
-          :label="t('history.startReread')"
-          action
-          :loading="busy === 'again'"
-          :disabled="busy === 'again'"
-          @click="readAgain"
-        />
-      </GroupedList>
-      <ReadingProgress
-        v-if="status === 'reading'"
-        v-show="progressRef?.editing"
-        ref="progressRef"
-        class="phone-progress"
-        :book-id="bookId"
-        :title="book.title"
-        :page-count="book.page_count ?? null"
-        :current-page="book.current_page ?? null"
-        :progress-percent="book.progress_percent ?? null"
-        :own-button="false"
-        @saved="onProgressSaved"
+    <!-- A nota (slot) e uma lista agrupada com Progresso (abre o editor ali
+         mesmo), Histórico de leituras e "Começar releitura" -->
+    <slot name="rating"></slot>
+    <GroupedList>
+      <GroupedRow
+        v-if="status === 'reading' || status === 'read'"
+        :label="t('progress.row')"
+        :value="progressValue"
+        :interactive="status === 'reading'"
+        no-chevron
+        @click="progressRef?.startEditing()"
       />
-    </template>
-
+      <GroupedRow
+        :label="t('history.title')"
+        :value="totalCount ? String(totalCount) : ''"
+        :trail-icon="historyOpen ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
+        interactive
+        :aria-expanded="historyOpen ? 'true' : 'false'"
+        aria-controls="reading-history"
+        @click="toggleHistory"
+      />
+      <GroupedRow
+        v-if="status === 'read'"
+        :label="t('history.startReread')"
+        action
+        :loading="busy === 'again'"
+        :disabled="busy === 'again'"
+        @click="readAgain"
+      />
+    </GroupedList>
     <ReadingProgress
-      v-if="status === 'reading' && !phoneLayout"
+      v-if="status === 'reading'"
+      v-show="progressRef?.editing"
+      ref="progressRef"
+      class="inline-progress"
       :book-id="bookId"
       :title="book.title"
       :page-count="book.page_count ?? null"
       :current-page="book.current_page ?? null"
       :progress-percent="book.progress_percent ?? null"
+      :own-button="false"
       @saved="onProgressSaved"
     />
 
     <div
-      v-if="status === 'read' && !phoneLayout"
-      class="again"
-    >
-      <AppButton
-        :label="t('history.readAgain')"
-        icon="pi pi-replay"
-        class="btn-outlined btn-sm"
-        :loading="busy === 'again'"
-        @click="readAgain"
-      />
-      <span
-        v-if="readCount > 1"
-        class="count-note"
-      >{{ t('history.readTimes', { n: readCount }, readCount) }}</span>
-    </div>
-
-    <details
+      v-show="historyOpen"
       id="reading-history"
       class="history"
-      :class="{ 'phone-history': phoneLayout }"
-      :open="historyOpen"
-      @toggle="onToggle"
     >
-      <summary>
-        <i
-          class="pi pi-history"
-          aria-hidden="true"
-        ></i>
-        {{ t('history.title') }}
-        <span
-          v-if="totalCount"
-          class="badge"
-        >{{ totalCount }}</span>
-        <i
-          class="pi pi-chevron-down chevron"
-          aria-hidden="true"
-        ></i>
-      </summary>
-
       <div class="history-body">
         <p
           v-if="loadingList"
@@ -196,14 +149,13 @@
           {{ t('history.addPast') }}
         </button>
       </div>
-    </details>
+    </div>
   </section>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import AppButton from '../ui/AppButton.vue'
 import IconButton from '../form/IconButton.vue'
 import StarRating from '../StarRating.vue'
 import ReadingProgress from './ReadingProgress.vue'
@@ -224,9 +176,7 @@ import { statusOf } from '../../utils/readingStatus.js'
  */
 const props = defineProps({
   bookId: { type: Number, required: true },
-  book: { type: Object, required: true },
-  // Celular: lista agrupada (Progresso, Histórico, Começar releitura)
-  phoneLayout: { type: Boolean, default: false }
+  book: { type: Object, required: true }
 })
 const emit = defineEmits(['changed'])
 const { t, locale } = useI18n()
@@ -260,7 +210,7 @@ async function load() {
   }
 }
 
-// Celular: progresso como valor da linha ("191 de 246 págs." ou "78%")
+// Progresso como valor da linha ("191 de 246 págs." ou "78%")
 const progressRef = ref(null)
 const progressValue = computed(() => {
   const total = props.book.page_count
@@ -270,18 +220,13 @@ const progressValue = computed(() => {
   return t('progress.none')
 })
 
-// A linha do histórico abre e fecha o <details> (o summary some no celular)
+// A linha do histórico abre e fecha a lista
 function toggleHistory() {
   historyOpen.value = !historyOpen.value
   if (historyOpen.value && !loaded.value) load()
 }
 
-function onToggle(event) {
-  historyOpen.value = event.target.open
-  if (historyOpen.value && !loaded.value) load()
-}
-
-// Status mudou por fora (pílulas, formulário): a lista recarrega na próxima abertura
+// Status mudou por fora (menu de status, formulário): a lista recarrega na próxima abertura
 watch(() => [props.book.read_date, props.book.started_at, props.book.reading_status], () => {
   loaded.value = false
   if (historyOpen.value) load()
@@ -453,80 +398,7 @@ async function remove(item) {
   gap: var(--space-3);
 }
 
-.again {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
-
-.count-note {
-  font-size: var(--fs-sm);
-  color: var(--text-secondary);
-}
-
-.history {
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-}
-
-.history summary {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  cursor: pointer;
-  list-style: none;
-  font-size: var(--fs-sm);
-  font-weight: 700;
-  color: var(--text-primary);
-  border-radius: var(--radius-md);
-}
-
-.history summary::-webkit-details-marker {
-  display: none;
-}
-
-.history summary:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: -2px;
-}
-
-.history summary .pi-history {
-  color: var(--text-secondary);
-}
-
-.badge {
-  min-width: 1.4rem;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-pill);
-  background: var(--bg-input);
-  color: var(--text-secondary);
-  font-size: var(--fs-xs);
-  text-align: center;
-  line-height: 1.4rem;
-}
-
-.chevron {
-  margin-left: auto;
-  font-size: var(--fs-xs);
-  color: var(--text-muted);
-  transition: transform 0.15s ease;
-}
-
-.history[open] .chevron {
-  transform: rotate(180deg);
-}
-
-.phone-history summary {
-  display: none;
-}
-
-.phone-history:not([open]) {
-  display: none;
-}
-
-.phone-progress {
+.inline-progress {
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-group);
   background: var(--bg-panel);
@@ -638,9 +510,4 @@ async function remove(item) {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .chevron {
-    transition: none;
-  }
-}
 </style>

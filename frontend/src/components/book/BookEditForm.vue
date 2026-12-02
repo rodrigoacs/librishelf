@@ -6,7 +6,7 @@
     @submit.prevent="submit"
   >
     <header class="form-header">
-      <h2 :id="`${idPrefix}-heading`">{{ isCreate ? (phone ? t('home.addBook') : t('bookForm.newTitle')) : t('bookForm.editTitle') }}</h2>
+      <h2 :id="`${idPrefix}-heading`">{{ isCreate ? t('home.addBook') : t('bookForm.editTitle') }}</h2>
       <p v-if="isCreate">{{ t('bookForm.newSubtitle') }}</p>
     </header>
 
@@ -72,7 +72,7 @@
               v-if="isCreate && (canScan || isbnFoundHere)"
               #suffix
             >
-              <!-- Celular: "✓ Encontrado" dentro do campo, como no trailer -->
+              <!-- "✓ Encontrado" dentro do campo depois da busca pelo ISBN -->
               <span
                 v-if="isbnFoundHere"
                 class="isbn-found"
@@ -180,7 +180,6 @@ import { scrollBehavior } from '../../utils/motion.js'
 import { computed, nextTick, reactive, ref, watch, onBeforeUnmount, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppButton from '../ui/AppButton.vue'
-import { useIsPhone } from '../../composables/useIsPhone.js'
 import { useBookLookup } from '../../composables/useBookLookup.js'
 import { useToast } from '../../services/toast.js'
 import { useConfirm, confirmDiscard } from '../../services/confirm.js'
@@ -243,7 +242,6 @@ const errors = reactive({})
 const saving = ref(false)
 const isbnField = ref(null)
 const bookSearch = ref(null)
-const phone = useIsPhone()
 
 function load() {
   const source = props.initial || {}
@@ -757,18 +755,19 @@ defineExpose({ focusIsbn: () => isbnField.value?.focus(), isDirty, confirmLeave 
     flex: 1;
     min-height: 48px;
   }
+}
 
-  .isbn-found {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    margin-right: var(--space-1);
-    color: var(--success-strong, var(--success));
-    font-size: var(--fs-sm);
-    font-weight: 600;
-    white-space: nowrap;
-    animation: isbn-found-in var(--dur-spring) var(--ease-spring);
-  }
+/* "✓ Encontrado" dentro do campo do ISBN */
+.isbn-found {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-right: var(--space-1);
+  color: var(--success-strong, var(--success));
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  animation: isbn-found-in var(--dur-spring) var(--ease-spring);
 }
 
 @keyframes isbn-found-in {

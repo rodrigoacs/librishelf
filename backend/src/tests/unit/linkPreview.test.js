@@ -1,4 +1,5 @@
-import { layoutCovers, IMAGE_WIDTH, IMAGE_HEIGHT } from '../../services/metaService.js'
+import { readFileSync } from 'node:fs'
+import { layoutCovers, defaultTags, IMAGE_WIDTH, IMAGE_HEIGHT } from '../../services/metaService.js'
 import { signId, readSignedId } from '../../utils/signedToken.js'
 import { UNSUBSCRIBE_PURPOSE } from '../../services/followEmailService.js'
 
@@ -20,6 +21,25 @@ describe('layoutCovers (mosaico da prévia)', () => {
     const sorted = [...slots].sort((a, b) => a.top - b.top || a.left - b.left)
     for (let i = 1; i < sorted.length; i++) {
       if (sorted[i].top === sorted[i - 1].top) expect(sorted[i].left).toBeGreaterThanOrEqual(sorted[i - 1].left + sorted[i - 1].width)
+    }
+  })
+})
+
+describe('prévia padrão do site', () => {
+  it('as tags do metaService são as mesmas do index.html', () => {
+    const saved = process.env.APP_URL
+    process.env.APP_URL = 'https://librishelf.com'
+    try {
+      const index = readFileSync(new URL('../../../../frontend/index.html', import.meta.url), 'utf8')
+      const tags = [...defaultTags().matchAll(/<meta (property|name)="([^"]+)" content="([^"]*)">/g)]
+      expect(tags.length).toBeGreaterThan(5)
+      const missing = tags
+        .map(([, attr, key, content]) => `<meta ${attr}="${key}" content="${content}" />`)
+        .filter(line => !index.includes(line))
+      expect(missing).toEqual([])
+    } finally {
+      if (saved === undefined) delete process.env.APP_URL
+      else process.env.APP_URL = saved
     }
   })
 })

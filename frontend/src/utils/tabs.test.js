@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activeTab, opensKeyboard } from './tabs.js'
+import { activeDestination, activeTab, opensKeyboard } from './tabs.js'
 
 function input(attrs = {}, tag = 'INPUT') {
   return {
@@ -56,5 +56,25 @@ describe('foco que abre o teclado', () => {
     expect(opensKeyboard(input({ disabled: true }))).toBe(false)
     expect(opensKeyboard(input({}, 'BUTTON'))).toBe(false)
     expect(opensKeyboard(null)).toBe(false)
+  })
+})
+
+describe('destino aceso no menu lateral', () => {
+  const ids = ['home', 'library', 'community', 'dashboard', 'settings']
+
+  it('a rota que está na lista acende ela mesma', () => {
+    expect(activeDestination(ids, 'settings')).toBe('settings')
+    expect(activeDestination(ids, 'dashboard')).toBe('dashboard')
+  })
+
+  it('subtelas acendem a aba dona', () => {
+    expect(activeDestination(ids, 'list')).toBe('library')
+    expect(activeDestination(ids, 'authors')).toBe('library')
+    expect(activeDestination(ids, 'year')).toBe('home')
+  })
+
+  it('rota sem dono não acende nada', () => {
+    expect(activeDestination(ids, 'pricing')).toBe(null)
+    expect(activeDestination(['home'], 'community')).toBe(null)
   })
 })

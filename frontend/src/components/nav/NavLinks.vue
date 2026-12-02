@@ -3,44 +3,49 @@
     class="nav-links"
     :aria-label="t('menu.library')"
   >
-    <router-link
-      v-for="(item, index) in items"
-      :key="item.route"
-      v-slot="{ href, navigate, isActive, isExactActive }"
-      :to="item.route"
-      custom
+    <template
+      v-for="(group, groupIndex) in groups"
+      :key="groupIndex"
     >
-      <a
-        :href="href"
-        class="nav-item"
-        :class="{ active: isActive || (item.route === '/books/lists' && route.name === 'list') }"
-        :aria-current="isExactActive ? 'page' : undefined"
-        :style="{ '--i': index }"
-        @click="event => onItemClick(event, navigate)"
+      <div
+        v-if="groupIndex > 0"
+        class="separator"
+        role="separator"
+        :style="{ '--i': group.start - 1 }"
+      ></div>
+      <router-link
+        v-for="(item, index) in group.items"
+        :key="item.id"
+        v-slot="{ href, navigate }"
+        :to="item.path"
+        custom
       >
-        <i
-          :class="item.icon"
-          aria-hidden="true"
-        ></i>
-        <span>{{ item.label }}</span>
-        <span
-          v-if="item.badge"
-          class="nav-badge"
-          :aria-label="t('menu.pending_requests', { n: item.badge }, item.badge)"
-        >{{ item.badge }}</span>
-      </a>
-    </router-link>
-
-    <div
-      class="separator"
-      role="separator"
-      :style="{ '--i': items.length }"
-    ></div>
+        <a
+          :href="href"
+          class="nav-item"
+          :class="{ active: current === item.id }"
+          :aria-current="route.name === item.id ? 'page' : undefined"
+          :style="{ '--i': group.start + index }"
+          @click="event => onItemClick(event, navigate)"
+        >
+          <i
+            :class="item.icon"
+            aria-hidden="true"
+          ></i>
+          <span>{{ item.label }}</span>
+          <span
+            v-if="item.badge"
+            class="nav-badge"
+            :aria-label="t('menu.pending_requests', { n: item.badge }, item.badge)"
+          >{{ item.badge }}</span>
+        </a>
+      </router-link>
+    </template>
 
     <button
       type="button"
       class="nav-item action-item"
-      :style="{ '--i': items.length + 1 }"
+      :style="{ '--i': total }"
       @click="handleLogout"
     >
       <i
@@ -59,6 +64,8 @@ import { useI18n } from 'vue-i18n'
 import { currentUser } from '../../services/session.js'
 import { pendingRequests } from '../../services/social.js'
 import { useLogout } from '../../composables/useLogout.js'
+import { SIDEBAR, SIDEBAR_ACCOUNT, destinations } from '../../utils/navigation.js'
+import { activeDestination } from '../../utils/tabs.js'
 
 /**
  * Itens do menu lateral (fixo no computador, gaveta no tablet) e o "Sair".
@@ -71,19 +78,26 @@ const route = useRoute()
 const { t } = useI18n()
 const handleLogout = useLogout()
 
-const items = computed(() => [
-  { label: t('menu.home'), icon: 'pi pi-home', route: '/' },
-  { label: t('menu.library'), icon: 'pi pi-book', route: '/books' },
-  { label: t('menu.lists'), icon: 'pi pi-list', route: '/books/lists' },
-  { label: t('menu.authors'), icon: 'pi pi-users', route: '/books/authors' },
-  { label: t('menu.publishers'), icon: 'pi pi-building', route: '/books/publishers' },
-  { label: t('menu.categories'), icon: 'pi pi-tags', route: '/books/tags' },
-  { label: t('menu.loans'), icon: 'pi pi-arrow-up-right', route: '/books/loans' },
-  { label: t('menu.dashboard'), icon: 'pi pi-chart-bar', route: '/dashboard' },
-  { label: t('menu.community'), icon: 'pi pi-globe', route: '/community', badge: pendingRequests.value },
-  { label: t('menu.settings'), icon: 'pi pi-user', route: '/settings' },
-  ...(currentUser.value?.isAdmin ? [{ label: t('menu.admin'), icon: 'pi pi-shield', route: '/admin' }] : [])
-])
+// As abas do celular e, separadas, a Conta e o Admin. Cada item sabe onde
+// começa na cascata de entrada (--i), contando o separador.
+const groups = computed(() => {
+  const main = destinations(SIDEBAR, t, { community: { badge: pendingRequests.value } })
+  const account = destinations(currentUser.value?.isAdmin ? [...SIDEBAR_ACCOUNT, 'admin'] : SIDEBAR_ACCOUNT, t)
+  return [
+    { items: main, start: 0 },
+    { items: account, start: main.length + 1 }
+  ]
+})
+const total = computed(() => {
+  const last = groups.value.at(-1)
+  return last.start + last.items.length
+})
+
+// Aceso: a própria rota ou a aba dona dela (Listas acende a Biblioteca)
+const current = computed(() => activeDestination(
+  groups.value.flatMap(group => group.items.map(item => item.id)),
+  route.name
+))
 
 // Ctrl/⌘/Shift/botão do meio continuam com o comportamento do navegador
 function onItemClick(event, navigate) {

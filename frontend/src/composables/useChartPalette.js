@@ -19,7 +19,7 @@ export function useChartPalette() {
 }
 
 /** onHover do chart.js: mãozinha sobre barras/fatias clicáveis. */
-export function pointerOnHover(event, elements) {
+function pointerOnHover(event, elements) {
   const canvas = event?.native?.target
   if (canvas) canvas.style.cursor = elements.length ? 'pointer' : 'default'
 }

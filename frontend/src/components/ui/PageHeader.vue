@@ -51,6 +51,7 @@
           <p
             v-if="subtitle"
             class="page-header-subtitle"
+            :class="{ 'wide-only': subtitleWide }"
           >{{ subtitle }}</p>
         </slot>
         <slot></slot>
@@ -90,6 +91,8 @@ defineProps({
   back: { type: [String, Object], default: null },
   backLabel: { type: String, default: '' },
   subtitle: { type: String, default: '' },
+  // Subtítulo só a partir de 640 px (no título grande do celular ele sobra)
+  subtitleWide: { type: Boolean, default: false },
   // Linha embaixo do cabeçalho, separando do conteúdo
   divider: { type: Boolean, default: false },
   // Só a linha do título, sem margem (cabeçalho da Biblioteca no largo)
@@ -201,6 +204,10 @@ defineProps({
 @media (max-width: 639.98px) {
   .page-header {
     margin-bottom: var(--space-6);
+  }
+
+  .page-header-subtitle.wide-only {
+    display: none;
   }
 
   .page-header-title {

@@ -105,7 +105,6 @@
     "markedUnread": "“{title}” unmarked as read"
   },
   "bookForm": {
-    "newTitle": "New book",
     "editTitle": "Edit book",
     "newSubtitle": "Search by ISBN, camera or title, or fill it in by hand.",
     "isbn": "ISBN",
@@ -193,7 +192,6 @@
     "view_list": "List",
     "row_rating": "Rated {n} out of 5",
     "read_month_chip": "Read in {period}",
-    "sort_short": "Sort:",
     "count_of": "{shown} of {total}",
     "col": {
       "title": "Title",
@@ -204,16 +202,6 @@
       "asc": "ascending",
       "desc": "descending"
     },
-    "quickFilters": "Quick filters",
-    "dim": {
-      "author": "Author",
-      "publisher": "Publisher",
-      "tag": "Category"
-    },
-    "chipChange": "{dim}: {name} (change)",
-    "dimCount": "{dim}: {n} selected | {dim}: {n} selected",
-    "pickerSearch": "Search {name}",
-    "pickerEmpty": "Nothing found",
     "countBooks": "{n} book | {n} books",
     "shortcuts": "Library sections",
     "moreActions": "More library actions",
@@ -233,7 +221,6 @@
     "bookCover": "Book cover",
     "noTitle": "Untitled",
     "unknownAuthor": "Unknown author",
-    "tags": "Categories",
     "loading": "Loading book details...",
     "confirmSave": "Are you sure you want to save changes to this book?",
     "confirm": "Confirm",
@@ -249,7 +236,6 @@
     "dialog_label": "Book details",
     "isbnInvalid": "This ISBN looks wrong (check digit doesn't match). Fix it so the book shows up in the community.",
     "readOn": "Read on {date}",
-    "publishedOn": "Published on {date}",
     "editShort": "Edit",
     "deleteShort": "Delete",
     "editShortcut": "Edit (shortcut: E)",
@@ -303,14 +289,12 @@
     "noAuthorsData": "No authors yet. Add books to see who you read most.",
     "loadError": "Could not load your statistics.",
     "noYearData": "No reading recorded yet",
-    "invalidIsbn": "{n} book with an invalid ISBN. Fix it so it shows up in the community. | {n} books with an invalid ISBN. Fix them so they show up in the community.",
     "yearLabel": "Dashboard year",
     "readingNow": "Reading now",
     "wantToRead": "Want to read",
     "ofShelf": "{n}% of your shelf",
     "readingByMonth": "Readings per month in {year}",
     "noMonthData": "No books read in {year}",
-    "clickHint": "Rereads count again. Click a bar to see the books.",
     "topPublishers": "Top publishers",
     "noPublishersData": "No publishers yet. Fill in the publisher of your books to see this chart.",
     "booksCount": "{n} book | {n} books",
@@ -318,9 +302,7 @@
     "showData": "Show the numbers",
     "month": "Month",
     "year": "Year",
-    "monthSummary": "No readings in {year} | {n} reading in {year}; most in {month}: {top} | {n} readings in {year}; most in {month}: {top}",
     "yearSummary": "Readings per year: {list}",
-    "tagsSummary": "Categories with the most books: {list}",
     "overviewLabel": "{year} at a glance",
     "tileRead": "Books read",
     "tilePages": "Pages",
@@ -562,7 +544,6 @@
     }
   },
   "discover": {
-    "tab": "Discover",
     "search_label": "Search readers",
     "search_ph": "Search readers by name...",
     "suggest_hint": "Suggestions: readers with the most books in common with you.",
@@ -874,7 +855,7 @@
     "clear": "Remove rating",
     "yours": "Your rating",
     "outOf": "{n} of 5",
-    "tapAgain": "Tap the same star again to remove the rating."
+    "tapAgain": "Choose the same star again to remove the rating."
   },
   "isbn": {
     "search": "Look up",
@@ -946,7 +927,6 @@
   },
   "history": {
     "panelTitle": "Your readings",
-    "readAgain": "Read again",
     "readAgainToast": "Reread started. Your previous reading stays in the history.",
     "readTimes": "Read once | Read {n} times",
     "title": "Reading history",
@@ -2292,9 +2272,7 @@
     }
   },
   "readCard": {
-    "title": "Reading progress",
-    "markRead": "Mark as read",
-    "readOn": "Read on {date}"
+    "title": "Reading progress"
   },
   "pullRefresh": {
     "refreshing": "Refreshing…",

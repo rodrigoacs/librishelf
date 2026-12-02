@@ -49,3 +49,63 @@ describe('arrastar (folha, gaveta)', () => {
     expect(ended).toBeNull()
   })
 })
+
+// Folha que também rola (Conta): o gesto vai por Touch Events
+function touch(type, { y, t, x = 100 }) {
+  const event = new Event(type, { cancelable: true })
+  const point = { identifier: 7, clientX: x, clientY: y }
+  const touches = type === 'touchend' || type === 'touchcancel' ? [] : [point]
+  for (const [key, value] of Object.entries({ touches, changedTouches: [point], timeStamp: t })) {
+    Object.defineProperty(event, key, { value })
+  }
+  return event
+}
+
+describe('arrastar pelo toque (bindTouch)', () => {
+  let ended, el
+  beforeEach(() => {
+    globalThis.window = new EventTarget()
+    el = new EventTarget()
+    ended = null
+  })
+  afterEach(() => { delete globalThis.window })
+
+  const bindForward = () => useDrag({ axis: 'y', forwardOnly: true, onEnd: result => { ended = result } }).bindTouch(el)
+
+  it('puxar para baixo: segue o dedo, cancela a rolagem e avisa ao soltar', () => {
+    bindForward()
+    el.dispatchEvent(touch('touchstart', { y: 100, t: 0 }))
+    const move = touch('touchmove', { y: 300, t: 200 })
+    el.dispatchEvent(move)
+    el.dispatchEvent(touch('touchend', { y: 300, t: 210 }))
+    expect(move.defaultPrevented).toBe(true)
+    expect(ended).toMatchObject({ distance: 192, cancelled: false })
+  })
+
+  it('para baixo dentro da folga já cancela (o elástico do navegador não começa)', () => {
+    bindForward()
+    el.dispatchEvent(touch('touchstart', { y: 100, t: 0 }))
+    const move = touch('touchmove', { y: 103, t: 16 })
+    el.dispatchEvent(move)
+    expect(move.defaultPrevented).toBe(true)
+  })
+
+  it('forwardOnly: para cima desiste e deixa rolar', () => {
+    bindForward()
+    el.dispatchEvent(touch('touchstart', { y: 300, t: 0 }))
+    const up = touch('touchmove', { y: 200, t: 50 })
+    el.dispatchEvent(up)
+    el.dispatchEvent(touch('touchmove', { y: 400, t: 100 }))
+    el.dispatchEvent(touch('touchend', { y: 400, t: 110 }))
+    expect(up.defaultPrevented).toBe(false)
+    expect(ended).toBeNull()
+  })
+
+  it('touchcancel avisa como cancelado', () => {
+    bindForward()
+    el.dispatchEvent(touch('touchstart', { y: 100, t: 0 }))
+    el.dispatchEvent(touch('touchmove', { y: 200, t: 50 }))
+    el.dispatchEvent(touch('touchcancel', { y: 200, t: 60 }))
+    expect(ended).toMatchObject({ cancelled: true })
+  })
+})
