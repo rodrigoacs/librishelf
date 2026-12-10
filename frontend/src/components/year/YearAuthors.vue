@@ -18,7 +18,7 @@
           v-for="tag in tags"
           :key="tag.name"
           class="tag"
-          :style="{ '--tag-color': tagColor(tag.name) }"
+          :style="{ '--tag-color': tagColors.get(tag.name) }"
         >#{{ tag.name }} <small>{{ tag.count }}</small></span>
       </div>
     </template>
@@ -26,17 +26,19 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { tagColor } from '../../utils/tagColors.js'
+import { colorsFor } from '../../utils/tagColors.js'
 import YearPanel from './YearPanel.vue'
 
 /** Autores mais lidos e as categorias do ano ({ name, count }). */
-defineProps({
+const props = defineProps({
   authors: { type: Array, required: true },
   tags: { type: Array, required: true }
 })
 
 const { t } = useI18n()
+const tagColors = computed(() => colorsFor(props.tags.map(tag => tag.name)))
 </script>
 
 <style scoped>

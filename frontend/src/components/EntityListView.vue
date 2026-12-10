@@ -145,7 +145,7 @@
               : { to: { path: '/books', query: { [queryParam]: item.name } } }"
             class="entity-card"
             :class="{ 'is-selected': merging && selected.has(item.name) }"
-            :style="{ '--accent-color': tagColor(item.name) }"
+            :style="{ '--accent-color': colors.get(item.name) }"
             @click="merging && toggleSelected(item.name)"
           >
             <span
@@ -300,7 +300,7 @@
 
 <script setup>
 import PageHeader from './ui/PageHeader.vue'
-import { tagColor } from '../utils/tagColors.js'
+import { colorsFor } from '../utils/tagColors.js'
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { bookCreatedTick } from '../services/appNav.js'
 import { useI18n } from 'vue-i18n'
@@ -350,14 +350,21 @@ const sortOptions = computed(() => [
   { value: 'read', label: t('entities.sortRead') }
 ])
 
-const filteredItems = computed(() => {
+const sortedItems = computed(() => {
   try { localStorage.setItem(SORT_KEY, sortBy.value) } catch { /* modo privado */ }
-  const term = search.value.trim().toLocaleLowerCase()
-  const list = term ? items.value.filter(item => item.name.toLocaleLowerCase().includes(term)) : [...items.value]
+  const list = [...items.value]
   const byName = (a, b) => a.name.localeCompare(b.name)
   if (sortBy.value === 'count') return list.sort((a, b) => (b.count ?? 0) - (a.count ?? 0) || byName(a, b))
   if (sortBy.value === 'read') return list.sort((a, b) => (b.read ?? 0) - (a.read ?? 0) || byName(a, b))
   return list.sort(byName)
+})
+
+// Cores pela lista inteira: a busca não muda a cor de quem continua na tela.
+const colors = computed(() => colorsFor(sortedItems.value.map(item => item.name)))
+
+const filteredItems = computed(() => {
+  const term = search.value.trim().toLocaleLowerCase()
+  return term ? sortedItems.value.filter(item => item.name.toLocaleLowerCase().includes(term)) : sortedItems.value
 })
 
 // Renomear e mesclar

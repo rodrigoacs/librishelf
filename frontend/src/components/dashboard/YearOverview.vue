@@ -135,7 +135,7 @@
 import { useDateTag } from '../../composables/useDateTag.js'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { colorFor } from '../../utils/tagColors.js'
+import { colorsFor } from '../../utils/tagColors.js'
 import { prefersReducedMotion } from '../../utils/motion.js'
 
 const props = defineProps({
@@ -171,7 +171,8 @@ const slices = computed(() => {
   if (!total) return []
   const top = tags.slice(0, DONUT_SLICES)
   const rest = tags.slice(DONUT_SLICES).reduce((sum, tag) => sum + tag.count, 0)
-  const list = top.map(tag => ({ name: tag.name, label: tag.name, count: tag.count, color: colorFor(tag.name) }))
+  const colors = colorsFor(top.map(tag => tag.name))
+  const list = top.map(tag => ({ name: tag.name, label: tag.name, count: tag.count, color: colors.get(tag.name) }))
   if (rest > 0) list.push({ name: '__other', label: t('dashboard.otherTags'), count: rest, color: 'var(--text-muted)', other: true })
   let start = 0
   return list.map(slice => {

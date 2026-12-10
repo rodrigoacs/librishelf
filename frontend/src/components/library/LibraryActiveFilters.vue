@@ -32,7 +32,7 @@
         :label="'#' + name"
         removable
         class="custom-chip tag-chip"
-        :style="{ '--tag-color': tagColor(name) }"
+        :style="{ '--tag-color': tagColors.get(name) }"
         @remove="emit('remove', { key: 'tags', name })"
       />
     </div>
@@ -46,12 +46,13 @@
 
 <script setup>
 // Tablet e computador: "Filtrando por" com um chip por filtro ativo.
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppButton from '../ui/AppButton.vue'
 import AppChip from '../ui/AppChip.vue'
-import { tagColor } from '../../utils/tagColors.js'
+import { colorsFor } from '../../utils/tagColors.js'
 
-defineProps({
+const props = defineProps({
   filters: { type: Object, required: true },
   // Status, período, série, ISBN: [{ key, label, remove }]
   otherChips: { type: Array, required: true }
@@ -60,6 +61,7 @@ defineProps({
 const emit = defineEmits(['remove', 'reset'])
 
 const { t } = useI18n()
+const tagColors = computed(() => colorsFor(props.filters.tags))
 </script>
 
 <style scoped>

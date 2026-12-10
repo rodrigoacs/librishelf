@@ -54,7 +54,7 @@
               aria-hidden="true"
             ><span
                 class="bar-fill"
-                :style="{ width: `${bar.percent}%`, '--bar-color': colorFor(String(bar.year)) }"
+                :style="{ width: `${bar.percent}%`, '--bar-color': yearColors.get(String(bar.year)) }"
               ></span></span>
             <span class="bar-count">{{ bar.count }}</span>
           </li>
@@ -74,7 +74,7 @@
             <span class="ranked-name">
               <span
                 class="dot"
-                :style="{ '--dot-color': colorFor(author.name) }"
+                :style="{ '--dot-color': authorColors.get(author.name) }"
                 aria-hidden="true"
               ></span>
               {{ author.name }}
@@ -89,7 +89,7 @@
               v-for="tag in stats.topTags"
               :key="tag.name"
               class="tag-pill"
-              :style="{ '--tag-color': tagColor(tag.name) }"
+              :style="{ '--tag-color': tagColors.get(tag.name) }"
             >#{{ tag.name }}</span>
           </div>
         </template>
@@ -167,7 +167,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import StarRating from '../StarRating.vue'
-import { tagColor, colorFor } from '../../utils/tagColors.js'
+import { colorsFor } from '../../utils/tagColors.js'
 import { fromApiDate } from '../../utils/dates.js'
 
 const props = defineProps({
@@ -185,6 +185,10 @@ const yearBars = computed(() => {
   const max = Math.max(1, ...years.map(y => y.count))
   return years.map(y => ({ ...y, percent: Math.max(4, Math.round((y.count / max) * 100)) }))
 })
+
+const yearColors = computed(() => colorsFor(yearBars.value.map(bar => bar.year)))
+const authorColors = computed(() => colorsFor((props.stats.topAuthors || []).map(author => author.name)))
+const tagColors = computed(() => colorsFor((props.stats.topTags || []).map(tag => tag.name)))
 
 function formatAverage(value) {
   return Number(value).toLocaleString(locale.value, { minimumFractionDigits: 1, maximumFractionDigits: 1 })

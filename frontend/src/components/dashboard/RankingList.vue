@@ -9,7 +9,7 @@
       :key="item.name"
       :to="{ name: 'library', query: { [filter]: item.name } }"
       class="rank-row"
-      :style="{ '--rank-color': colorFor(item.name) }"
+      :style="{ '--rank-color': colors.get(item.name) }"
     >
       <div class="rank">{{ index + 1 }}</div>
       <div class="name">{{ item.name }}</div>
@@ -19,12 +19,13 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DashboardCard from './DashboardCard.vue'
-import { colorFor } from '../../utils/tagColors.js'
+import { colorsFor } from '../../utils/tagColors.js'
 
 /** Ranking do Painel (autores, editoras): cada linha abre a biblioteca filtrada. */
-defineProps({
+const props = defineProps({
   title: { type: String, required: true },
   empty: { type: String, required: true },
   // [{ name, count }]
@@ -34,6 +35,7 @@ defineProps({
 })
 
 const { t } = useI18n()
+const colors = computed(() => colorsFor(props.items.map(item => item.name)))
 </script>
 
 <style scoped>
