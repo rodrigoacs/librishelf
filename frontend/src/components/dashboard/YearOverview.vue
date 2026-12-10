@@ -219,13 +219,6 @@ onBeforeUnmount(() => observer?.disconnect())
   gap: var(--space-3);
 }
 
-/* Fora do celular, o mesmo espaço dos outros cartões do Painel até a meta */
-@media (min-width: 640px) {
-  .year-overview {
-    margin-bottom: var(--space-6);
-  }
-}
-
 /* Largo: meses e categorias lado a lado, a lista agrupada embaixo */
 @media (min-width: 1024px) {
   .year-overview {

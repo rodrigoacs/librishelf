@@ -64,7 +64,6 @@ const readingRate = computed(() => {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-6);
-  margin-bottom: var(--space-7);
 }
 
 .kpi-card {
@@ -146,7 +145,6 @@ const readingRate = computed(() => {
 @media (max-width: 639.98px) {
   .kpi-grid {
     gap: var(--space-3);
-    margin-bottom: var(--space-5);
   }
 }
 </style>

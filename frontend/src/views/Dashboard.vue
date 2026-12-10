@@ -262,6 +262,14 @@ onMounted(loadStats)
   background: var(--bg-panel);
 }
 
+/* Blocos do Painel: o espaço entre eles vem só daqui, não da margem de cada um */
+.loading-layout,
+.dashboard-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
 /* Grade dos cartões; --chart-height é a altura do gráfico em DashboardCard */
 .charts-grid {
   --chart-height: 280px;
@@ -276,13 +284,11 @@ onMounted(loadStats)
 
 .charts-grid.lower {
   --chart-height: 300px;
-  margin-top: var(--space-6);
 }
 
 .chart-skeleton {
   background-color: var(--bg-panel);
   border-radius: var(--card-radius);
-  margin-bottom: var(--space-6);
 }
 
 /* .charts-grid.lower segue com 300px (seletor mais específico) */
@@ -302,6 +308,8 @@ onMounted(loadStats)
 }
 
 @media (max-width: 639.98px) {
+  .loading-layout,
+  .dashboard-content,
   .charts-grid {
     gap: var(--space-4);
   }

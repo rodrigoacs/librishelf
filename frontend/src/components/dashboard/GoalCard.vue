@@ -177,7 +177,6 @@ function remove() {
   border: 1px solid var(--border-color);
   border-radius: var(--card-radius);
   padding: var(--card-pad);
-  margin-bottom: var(--space-6);
 }
 
 .goal-head {
@@ -275,7 +274,6 @@ function remove() {
 @media (max-width: 639.98px) {
   .goal-card {
     padding: var(--space-4);
-    margin-bottom: var(--space-4);
   }
 }
 </style>

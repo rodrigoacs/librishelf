@@ -442,10 +442,6 @@ onMounted(loadAll)
 </script>
 
 <style scoped>
-.pro-stats {
-  margin-top: var(--space-7);
-}
-
 .pro-stats-heading {
   margin: 0 0 var(--space-4);
 }
