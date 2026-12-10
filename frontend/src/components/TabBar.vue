@@ -201,7 +201,6 @@ onBeforeUnmount(() => {
   color: var(--text-primary);
   text-decoration: none;
   cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
 }
 
 .tab::before {
@@ -289,7 +288,6 @@ onBeforeUnmount(() => {
   box-shadow: 0 6px 20px rgba(var(--main-solid-rgb), 0.35);
   view-transition-name: tab-add;
   cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
 }
 
 .tab-add .pi {

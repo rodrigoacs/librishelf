@@ -72,7 +72,6 @@ const menu = ref(null)
   font-size: var(--fs-subhead);
   font-weight: 500;
   cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
 }
 
 .menu-button-label {

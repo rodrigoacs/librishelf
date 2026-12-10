@@ -126,7 +126,7 @@ function onItemClick(event, navigate) {
   color: var(--text-secondary);
   text-decoration: none;
   font-weight: 500;
-  transition: all 0.2s;
+  transition: background-color 0.2s, color 0.2s, transform var(--dur-short);
   font-size: var(--fs-md);
 }
 

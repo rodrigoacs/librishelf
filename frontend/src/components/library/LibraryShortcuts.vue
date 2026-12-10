@@ -3,7 +3,7 @@
        para o lado. Cápsula branca de 44 px, ícone na cor de destaque e a
        contagem em cinza. -->
   <nav
-    class="library-shortcuts"
+    class="library-shortcuts h-scroll"
     :aria-label="t('library.shortcuts')"
   >
     <router-link
@@ -56,7 +56,6 @@ const items = computed(() => destinations(
   gap: var(--space-2);
   margin: 0 calc(-1 * var(--page-pad-x));
   padding: var(--space-1) var(--page-pad-x);
-  overflow-x: auto;
   scroll-padding-inline: var(--page-pad-x);
 }
 

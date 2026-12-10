@@ -58,7 +58,7 @@ const { currentTheme, accentColor, toggleTheme, setAccent, availableColors } = u
   border-radius: var(--radius-pill);
   width: fit-content;
   max-width: 100%;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 .theme-switcher:hover {

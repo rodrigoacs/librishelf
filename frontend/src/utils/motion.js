@@ -83,6 +83,9 @@ export const GESTURE = {
   edgeWidth: 24,
   // Movimento mínimo antes de decidir se é gesto ou rolagem
   slop: 8,
+  // Espera antes de "afundar" o que foi tocado (services/press.js): dá tempo
+  // de ver se o toque é começo de rolagem
+  pressDelay: 80,
   // Puxar para atualizar: distância (já com resistência) que dispara
   refreshTrigger: 72,
   refreshMax: 120,

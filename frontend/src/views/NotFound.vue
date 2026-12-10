@@ -77,8 +77,6 @@ function search() {
 
 <style scoped>
 .not-found {
-  min-height: 100vh;
-  min-height: 100dvh;
   width: 100%;
   padding: var(--space-7) var(--space-5);
   display: flex;

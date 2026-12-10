@@ -85,7 +85,7 @@ body {
 .app-layout {
   display: flex;
   min-height: 100vh;
-  min-height: 100dvh;
+  min-height: 100svh;
   width: 100%;
   flex-direction: row;
 }
@@ -94,9 +94,17 @@ body {
   flex: 1;
   min-width: 0;
   min-height: 100vh;
-  min-height: 100dvh;
+  min-height: 100svh;
   display: flex;
   flex-direction: column;
+}
+
+/* A tela (raiz do router-view) ocupa o que sobra da altura, já sem o espaço
+   da barra de abas. Com min-height próprio de 100dvh ela somava esse espaço
+   e toda tela curta rolava ~106 px no vazio. svh, não dvh: a altura não muda
+   quando a barra do navegador recolhe no meio da rolagem. */
+.main-content > :last-child {
+  flex: 1 0 auto;
 }
 
 /* Celular: espaço embaixo para a barra de abas (some junto com ela) */

@@ -195,7 +195,7 @@
         </div>
 
         <template v-if="readingBooks.length">
-          <div class="reading-grid">
+          <div class="reading-grid h-scroll-phone">
             <ReadingNowCard
               v-for="(book, index) in readingBooks"
               :key="book.book_id"
@@ -260,7 +260,7 @@
             class="see-all"
           >{{ t('home.seeLibrary') }}</router-link>
         </div>
-        <div class="shelf-row">
+        <div class="shelf-row h-scroll-phone">
           <BookItem
             v-for="book in recentBooks"
             :key="book.book_id"
@@ -283,7 +283,7 @@
             class="see-all"
           >{{ t('home.findReaders') }}</router-link>
         </div>
-        <div class="shelf-row">
+        <div class="shelf-row h-scroll-phone">
           <div
             v-for="rec in recommendations"
             :key="rec.bookId"
@@ -812,7 +812,6 @@ onMounted(async () => {
     gap: var(--space-3);
     margin: 0 calc(-1 * var(--page-pad-x));
     padding: 0 var(--page-pad-x) var(--space-1);
-    overflow-x: auto;
     scroll-padding-inline: var(--page-pad-x);
     scroll-snap-type: x mandatory;
   }
@@ -847,7 +846,6 @@ onMounted(async () => {
   .shelf-row {
     contain: inline-size;
     display: flex;
-    overflow-x: auto;
     scroll-snap-type: x mandatory;
     /* Sem isto o snap encosta o primeiro livro na borda da tela */
     scroll-padding-inline: 1rem;

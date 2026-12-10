@@ -273,10 +273,12 @@ button.book-card {
     box-shadow: var(--shadow-3);
     border-color: var(--border-hover);
   }
-}
 
-.book-card:active {
-  transform: scale(0.98);
+  /* No toque quem afunda é o [data-pressed] (services/press.js), que espera
+     para ver se é rolagem; o :active afundava em todo começo de rolagem */
+  .book-card:active {
+    transform: scale(0.98);
+  }
 }
 
 .cover-wrapper {

@@ -1,7 +1,7 @@
 <template>
   <div class="active-filters-bar">
     <div class="filter-label">{{ t('library.filtering_by') }}</div>
-    <div class="chips-container">
+    <div class="chips-container h-scroll-phone">
       <AppChip
         v-for="chip in otherChips"
         :key="chip.key"
@@ -140,12 +140,6 @@ const { t } = useI18n()
     flex: 1;
     min-width: 0;
     flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .chips-container::-webkit-scrollbar {
-    display: none;
   }
 
   .chips-container .custom-chip {

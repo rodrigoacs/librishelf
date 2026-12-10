@@ -674,7 +674,7 @@ button.entity-card {
   align-items: center;
   gap: var(--space-4);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
   position: relative;
   overflow: hidden;
   text-decoration: none;

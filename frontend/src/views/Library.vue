@@ -502,13 +502,13 @@ onUnmounted(() => {
   color: var(--main-color);
 }
 
-.book-list-enter-active,
-.book-list-leave-active {
-  transition: all 0.4s ease;
+/* Só transform e opacity. Quem sai some na hora: com animação de saída o
+   card continuava ocupando a vaga e a grade pulava no fim (filtro, busca) */
+.book-list-enter-active {
+  transition: opacity 0.4s ease, transform 0.4s ease;
 }
 
-.book-list-enter-from,
-.book-list-leave-to {
+.book-list-enter-from {
   opacity: 0;
   transform: translateY(20px);
 }
@@ -534,8 +534,7 @@ onUnmounted(() => {
     animation-delay: calc(min(var(--i, 0), 10) * var(--stagger));
   }
 
-  .book-list-enter-active,
-  .book-list-leave-active {
+  .book-list-enter-active {
     transition: none;
   }
 }

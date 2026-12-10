@@ -8,7 +8,7 @@
       id="public-favorites-title"
       class="section-title"
     >{{ t('publicPage.favorites') }}</h2>
-    <ol class="favorite-list">
+    <ol class="favorite-list h-scroll-phone">
       <li
         v-for="item in items"
         :key="item.bookId"
@@ -112,13 +112,7 @@ const { t } = useI18n()
     grid-auto-flow: column;
     margin: 0 calc(-1 * var(--page-pad-x));
     padding: 0 var(--page-pad-x);
-    overflow-x: auto;
     scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-  }
-
-  .favorite-list::-webkit-scrollbar {
-    display: none;
   }
 
   .favorite-list li {

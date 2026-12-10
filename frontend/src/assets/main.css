@@ -212,8 +212,7 @@
   --page-max: none;
   width: 100%;
   min-width: 0;
-  min-height: 100vh;
-  min-height: 100dvh;
+  /* Altura: preenche o .main-content (App.vue), sem min-height próprio */
   box-sizing: border-box;
   padding: 0 var(--page-pad-x) var(--space-8);
   background-color: var(--bg-app);
@@ -408,6 +407,7 @@ button.notice:hover {
   gap: var(--space-1);
   border-bottom: 1px solid var(--border-color);
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
 }
 
@@ -747,6 +747,34 @@ body {
   outline-offset: var(--focus-offset);
 }
 
+/* Modo toque (services/inputModality.js): o navegador acende o
+   :focus-visible em foco posto pelo script (menu abrindo, folha fechando e
+   devolvendo o foco) e no celular isso aparecia como borda azul em botão e
+   texto. Tab ou seta num teclado de verdade tira o modo toque. Campos de
+   texto continuam com a borda de foco (é :focus, não :focus-visible). */
+html[data-input="touch"] :focus-visible {
+  outline: none !important;
+}
+
+/* Toque sem o retângulo de destaque do navegador (cinza no iOS, azul no
+   Android) em qualquer largura: o retorno do toque é o "afundar" */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Tela de toque: segurar o dedo num card ou botão não seleciona o título
+   dentro dele (o h3/p de dentro herdava "selecionável" das regras do
+   celular e ganhava a marcação azul de seleção) */
+@media (pointer: coarse) {
+  :is(a[href], button, label, summary, [role="button"], [role="link"], [role="tab"],
+    [role="option"], [role="menuitem"], [role="switch"], [data-press])
+    :not(input, textarea, [contenteditable=""], [contenteditable="true"]) {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+}
+
 /* Botões
  * AppButton (components/ui/AppButton.vue). Sem classe de variante é o botão
  * principal: fundo na cor de destaque e texto branco.
@@ -1047,8 +1075,6 @@ body {
  */
 @media (max-width: 639.98px) {
   html {
-    /* Toque sem o brilho azul de link e sem o menu de "segurar" em imagens */
-    -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
   }
@@ -1132,36 +1158,53 @@ body {
   }
 }
 
-/* Transições de tela (services/viewTransitions.js, só no celular). A barra do
-   app fica parada; o resto desliza no sentido da navegação. */
+/* Transições de tela (services/viewTransitions.js, só no celular). A barra de
+   abas fica parada (tem nome próprio); o resto troca no sentido da navegação.
+
+   Sem "fantasma": a tela nova é opaca e entra POR CIMA da velha, que fica
+   inteira embaixo. Antes as duas esmaeciam ao mesmo tempo (e com o
+   plus-lighter padrão do navegador): no meio da troca o texto de uma
+   aparecia através da outra e o fundo piscava. O fundo do ::view-transition
+   cobre qualquer furo com a cor do app.
+   https://developer.mozilla.org/en-US/docs/Web/CSS/::view-transition-image-pair */
 ::view-transition {
   pointer-events: none;
+  background-color: var(--bg-app);
 }
 
 ::view-transition-group(root) {
   animation-duration: var(--dur-medium);
 }
 
+html[data-nav]::view-transition-old(root),
+html[data-nav]::view-transition-new(root) {
+  mix-blend-mode: normal;
+}
+
+/* Avançar: a nova desliza da direita por cima; a velha recua um pouco */
 html[data-nav="push"]::view-transition-old(root) {
-  animation: var(--dur-medium) var(--ease-exit) both vt-slide-out-left;
+  animation: var(--dur-medium) var(--ease-enter) both vt-recede-left;
 }
 
 html[data-nav="push"]::view-transition-new(root) {
   animation: var(--dur-medium) var(--ease-enter) both vt-slide-in-right;
 }
 
+/* Voltar: a velha (por cima) sai pela direita e revela a de baixo */
 html[data-nav="pop"]::view-transition-old(root) {
-  animation: var(--dur-medium) var(--ease-exit) both vt-slide-out-right;
+  z-index: 1;
+  animation: var(--dur-medium) var(--ease-enter) both vt-slide-out-right;
 }
 
 html[data-nav="pop"]::view-transition-new(root) {
-  animation: var(--dur-medium) var(--ease-enter) both vt-slide-in-left;
+  animation: var(--dur-medium) var(--ease-enter) both vt-return-left;
 }
 
+/* Mesmo nível e livro aberto: a nova aparece por cima da velha parada */
 html[data-nav="fade"]::view-transition-old(root),
 html[data-nav="book-open"]::view-transition-old(root),
 html[data-nav="book-close"]::view-transition-old(root) {
-  animation: var(--dur-short) var(--ease-exit) both vt-fade-out;
+  animation: none;
 }
 
 html[data-nav="fade"]::view-transition-new(root),
@@ -1184,37 +1227,29 @@ html[data-nav="book-close"]::view-transition-new(root) {
   object-fit: cover;
 }
 
-@keyframes vt-slide-out-left {
-  to {
-    opacity: 0;
-    transform: translateX(-24%);
+@keyframes vt-slide-in-right {
+  from {
+    transform: translateX(100%);
   }
 }
 
-@keyframes vt-slide-in-right {
-  from {
-    opacity: 0;
-    transform: translateX(32%);
+@keyframes vt-recede-left {
+  to {
+    opacity: 0.6;
+    transform: translateX(-25%);
   }
 }
 
 @keyframes vt-slide-out-right {
   to {
-    opacity: 0;
-    transform: translateX(32%);
+    transform: translateX(100%);
   }
 }
 
-@keyframes vt-slide-in-left {
+@keyframes vt-return-left {
   from {
-    opacity: 0;
-    transform: translateX(-24%);
-  }
-}
-
-@keyframes vt-fade-out {
-  to {
-    opacity: 0;
+    opacity: 0.6;
+    transform: translateX(-25%);
   }
 }
 
@@ -1254,6 +1289,41 @@ html[data-nav="book-close"]::view-transition-new(root) {
 
   [data-pressed] {
     transform: none !important;
+  }
+}
+
+/* Faixa que rola para o lado (carrossel, atalhos, pílulas): .h-scroll em
+   toda largura, .h-scroll-phone só no celular. Layout (flex, grade, encaixe)
+   fica em cada componente; aqui só o comportamento de rolagem, igual em
+   todas:
+   - overscroll-behavior-x: contain: chegar ao fim e continuar puxando não
+     passa o gesto para a página (nem para o "voltar" de deslizar do
+     navegador);
+   - overflow-y: hidden: o card que afunda ou entra em cascata (translateY)
+     não cria rolagem vertical dentro da faixa, que roubava o arrasto da
+     página;
+   - sem barra de rolagem (o dedo não precisa dela). */
+.h-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.h-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 639.98px) {
+  .h-scroll-phone {
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .h-scroll-phone::-webkit-scrollbar {
+    display: none;
   }
 }
 

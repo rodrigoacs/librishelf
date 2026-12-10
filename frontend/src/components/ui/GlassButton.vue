@@ -73,7 +73,6 @@ defineProps({
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
 }
 
 .glass-button.is-round {

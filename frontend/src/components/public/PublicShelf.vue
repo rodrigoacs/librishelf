@@ -7,7 +7,7 @@
 
   <div class="shelf-toolbar">
     <div
-      class="status-pills"
+      class="status-pills h-scroll-phone"
       role="group"
       :aria-label="t('publicPage.statusLabel')"
     >
@@ -282,12 +282,6 @@ onBeforeUnmount(() => {
     width: calc(100% + 2 * var(--page-pad-x));
     margin: 0 calc(-1 * var(--page-pad-x));
     padding: 0 var(--page-pad-x);
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .status-pills::-webkit-scrollbar {
-    display: none;
   }
 
   .shelf-search {

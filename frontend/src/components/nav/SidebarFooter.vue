@@ -164,7 +164,7 @@ watch(() => route.path, () => { showSettings.value = false })
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color 0.2s, color 0.2s;
 }
 
 .settings-btn:hover,
@@ -234,7 +234,7 @@ watch(() => route.path, () => { showSettings.value = false })
 
 .scale-up-enter-active,
 .scale-up-leave-active {
-  transition: all 0.2s ease-out;
+  transition: opacity 0.2s ease-out, transform 0.2s ease-out;
 }
 
 .scale-up-enter-from,
