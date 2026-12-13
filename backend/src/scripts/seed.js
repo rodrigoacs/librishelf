@@ -36,6 +36,8 @@ import { syncCoverVersions } from '../database/coverSync.js'
 import UPLOAD_DIR from '../config/uploadDir.js'
 import { isbn13CheckDigit, normalizeIsbn13 } from '../utils/isbn.js'
 import logger from '../utils/logger.js'
+import { mulberry32, fillTitle, uniqueTitle } from './seedTitles.js'
+import { coverSvg } from './seedCovers.js'
 
 // Argumentos e travas de segurança
 const args = process.argv.slice(2)
@@ -88,17 +90,6 @@ async function checkSafety() {
 }
 
 // Aleatório reprodutível
-function mulberry32(seed) {
-  let a = seed >>> 0
-  return () => {
-    a = (a + 0x6D2B79F5) >>> 0
-    let t = a
-    t = Math.imul(t ^ (t >>> 15), t | 1)
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
-
 const random = mulberry32(CONFIG.seed)
 const chance = p => random() < p
 const int = (min, max) => min + Math.floor(random() * (max - min + 1))
@@ -135,17 +126,17 @@ const PUBLISHERS = ['Editora Aurora', 'Casa do Vento', 'Livros Farol', 'Ediçõe
   'Selo Coruja', 'Editora Cais', 'Arquipélago Livros', 'Editora Trama', 'Edições Sertão', 'Moinho Editorial']
 
 const GENRES = {
-  'Fantasia': ['O Reino de {place}', 'A Espada de {name}', 'Crônicas de {place}', 'O Dragão {adj}', 'A Coroa {adj}'],
-  'Ficção científica': ['Órbita {adj}', 'Os Últimos de {place}', 'Protocolo {name}', 'A Estação {adj}', 'Sinal de {place}'],
+  'Fantasia': ['O Reino de {place}', 'A Espada de {name}', 'Crônicas de {place}', 'O Dragão {adj}', 'A Coroa {adj:f}'],
+  'Ficção científica': ['Órbita {adj:f}', 'Os Últimos de {place}', 'Protocolo {name}', 'A Estação {adj:f}', 'Sinal de {place}'],
   'Romance': ['Cartas para {name}', 'O Verão em {place}', 'Um Amor {adj}', 'A Casa da Rua {name}', 'Depois de {name}'],
-  'Policial': ['O Caso {adj}', 'Morte em {place}', 'A Testemunha {adj}', 'O Último Álibi', 'Sombras de {place}'],
-  'Terror': ['A Casa {adj}', 'O Poço de {place}', 'Noite em {place}', 'O Que {name} Viu', 'Vozes {adj}'],
+  'Policial': ['O Caso {adj}', 'Morte em {place}', 'A Testemunha {adj:f}', 'O Último Álibi', 'Sombras de {place}'],
+  'Terror': ['A Casa {adj:f}', 'O Poço de {place}', 'Noite em {place}', 'O Que {name} Viu', 'Vozes {adj:fp}'],
   'História': ['{place}: Uma História', 'O Século {adj}', 'Os Arquivos de {place}', 'A Queda de {place}', 'Memórias de {name}'],
-  'Biografia': ['{name}: Uma Vida', 'O Homem de {place}', 'A Mulher {adj}', 'Diário de {name}', 'Retrato de {name}'],
+  'Biografia': ['{name}: Uma Vida', 'O Homem de {place}', 'A Mulher {adj:f}', 'Diário de {name}', 'Retrato de {name}'],
   'Filosofia': ['Ensaio sobre o {noun}', 'O Problema do {noun}', 'Pequeno Tratado do {noun}', 'Sobre o {noun} {adj}'],
   'Poesia': ['Poemas de {place}', 'O {noun} {adj}', 'Cantos de {name}', 'Canções do {noun}'],
-  'Autoajuda': ['O Poder do {noun}', 'Hábitos {adj}s', 'Menos {noun}, Mais Vida', 'A Arte do {noun}'],
-  'Tecnologia': ['Arquitetura {adj}', 'Código {adj}', 'Sistemas Distribuídos na Prática', 'O {noun} dos Dados'],
+  'Autoajuda': ['O Poder do {noun}', 'Hábitos {adj:mp}', 'Menos {noun}, Mais Vida', 'A Arte do {noun}'],
+  'Tecnologia': ['Arquitetura {adj:f}', 'Código {adj}', 'Sistemas Distribuídos na Prática', 'O {noun} dos Dados'],
   'Infantil': ['{name} e o {noun}', 'A Viagem de {name}', 'O Gato {adj}', 'Um Dia em {place}'],
   'Quadrinhos': ['{name} Contra Todos', 'Liga de {place}', 'O Vigia {adj}', 'Heróis de {place}']
 }
@@ -153,12 +144,7 @@ const EXTRA_TAGS = ['Clássico', 'Nacional', 'Traduzido', 'Favoritos', 'Empresta
   'Distopia', 'Jovem adulto', 'Contos', 'Mistério', 'Viagem', 'Guerra', 'Mitologia', 'Humor', 'Drama', 'Ensaios']
 const PLACES = ['Vidro', 'Areia', 'Cinzas', 'Ferro', 'Marfim', 'Neblina', 'Âmbar', 'Prata', 'Pedra Alta', 'Vale Escuro',
   'Lua Nova', 'Rio Fundo', 'Serra Azul', 'Porto Velho', 'Ilha Clara', 'Monte Frio', 'Campo Largo', 'Mar Morto']
-const ADJECTIVES = ['Perdido', 'Silencioso', 'Eterno', 'Invisível', 'Esquecido', 'Partido', 'Selvagem', 'Distante',
-  'Profundo', 'Antigo', 'Secreto', 'Imperfeito', 'Dourado', 'Vermelho', 'Último', 'Inquieto']
 const NOUNS = ['Tempo', 'Silêncio', 'Abismo', 'Destino', 'Esquecimento', 'Labirinto', 'Espelho', 'Vazio', 'Inverno', 'Acaso']
-
-const PALETTE = ['#1e3a5f', '#5b2a86', '#8c1c13', '#1b4332', '#7f5539', '#264653', '#6d2e46', '#3d405b', '#9c6644', '#0b525b',
-  '#4a4e69', '#283618', '#5e548e', '#9d0208', '#14213d', '#3a5a40']
 
 // Catálogo de obras e edições
 function makeAuthorPool(size) {
@@ -172,13 +158,7 @@ function makeAuthorPool(size) {
   return [...names]
 }
 
-function fillTitle(template) {
-  return template
-    .replace('{place}', pick(PLACES))
-    .replace('{name}', pick(PEN_FIRST))
-    .replace('{adj}', pick(ADJECTIVES))
-    .replace('{noun}', pick(NOUNS))
-}
+const TITLE_WORDS = { pick, places: PLACES, names: PEN_FIRST, nouns: NOUNS }
 
 let isbnCounter = 0
 function newIsbn13() {
@@ -203,9 +183,9 @@ function buildCatalog(count) {
 
   for (let i = 0; i < count; i++) {
     const genre = pick(genreNames)
-    let title = fillTitle(pick(GENRES[genre]))
-    if (chance(0.15)) title += `: ${pick(['Livro Um', 'Parte II', 'Volume 3', 'Uma Novela', 'Edição Definitiva'])}`
-    while (titles.has(title)) title = `${title} ${pick(['II', 'III', 'Revisitado', 'e Outras Histórias'])}`
+    let base = fillTitle(pick(GENRES[genre]), TITLE_WORDS)
+    if (chance(0.15)) base += `: ${pick(['Livro Um', 'Parte II', 'Volume 3', 'Uma Novela', 'Edição Definitiva'])}`
+    const title = uniqueTitle(base, titles)
     titles.add(title)
 
     const authorCount = chance(0.85) ? 1 : chance(0.8) ? 2 : 3
@@ -218,7 +198,7 @@ function buildCatalog(count) {
       olWorkKey: chance(0.7) ? `/works/OL${90000000 + i}W` : null,
       editions: [],
       weight: 1 / Math.pow(i + 1, 0.85),
-      color: pick(PALETTE)
+      genre
     }
 
     const editionCount = chance(0.6) ? 1 : chance(0.7) ? 2 : 3
@@ -492,45 +472,7 @@ async function insertFollows(users) {
   return pairs.size
 }
 
-// Capas
-const escapeXml = text => text.replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' }[c]))
-
-function wrap(text, maxChars) {
-  const lines = []
-  let line = ''
-  for (const word of text.split(/\s+/)) {
-    if ((line + ' ' + word).trim().length > maxChars && line) {
-      lines.push(line)
-      line = word
-    } else {
-      line = (line + ' ' + word).trim()
-    }
-  }
-  if (line) lines.push(line)
-  return lines.slice(0, 5)
-}
-
-function coverSvg(title, authors, color) {
-  const titleLines = wrap(title, 14)
-  const startY = 150 - (titleLines.length - 1) * 22
-  const titleText = titleLines
-    .map((line, i) => `<text x="178" y="${startY + i * 46}" font-size="38" font-weight="700" text-anchor="middle" fill="#fff">${escapeXml(line)}</text>`)
-    .join('')
-  const author = escapeXml(authors.join(' & ').slice(0, 40))
-
-  return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="356" height="500" viewBox="0 0 356 500">
-    <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="${color}"/><stop offset="1" stop-color="#000" stop-opacity="0.85"/>
-    </linearGradient></defs>
-    <rect width="356" height="500" fill="${color}"/>
-    <rect width="356" height="500" fill="url(#g)" opacity="0.55"/>
-    <rect x="22" y="22" width="312" height="456" fill="none" stroke="#fff" stroke-opacity="0.35" stroke-width="2"/>
-    <g font-family="DejaVu Serif, Georgia, serif">${titleText}</g>
-    <line x1="128" y1="360" x2="228" y2="360" stroke="#fff" stroke-opacity="0.6" stroke-width="2"/>
-    <text x="178" y="410" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" text-anchor="middle" fill="#fff" fill-opacity="0.9">${author}</text>
-  </svg>`)
-}
-
+// Capas (desenho em seedCovers.js)
 async function generateCovers(catalog) {
   const jobs = catalog.works
     .flatMap(work => work.editions)
@@ -543,7 +485,8 @@ async function generateCovers(catalog) {
       const [first, ...rest] = edition.bookIds
       // Mesmo formato e nomes do upload real ({id}.avif + {id}.jpg), mas com
       // compressão rápida: o esforço padrão do AVIF levaria vários minutos aqui.
-      const image = sharp(coverSvg(edition.title, first.work.authors, first.work.color))
+      const { work } = first
+      const image = sharp(Buffer.from(coverSvg({ title: edition.title, authors: work.authors, genre: work.genre, index: work.index, seed: CONFIG.seed })))
       await Promise.all([
         image.clone().avif({ quality: 60, effort: 0 }).toFile(path.join(UPLOAD_DIR, `${first.bookId}.avif`)),
         image.clone().jpeg({ quality: 80 }).toFile(path.join(UPLOAD_DIR, `${first.bookId}.jpg`))
