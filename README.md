@@ -273,7 +273,7 @@ docker compose run --rm backend npm run db:migrate:docker   # the API refuses to
 docker compose up -d
 ```
 
-Migrations live in `backend/db/migrations` (`001` to `029_onboarding`, each in its own transaction) and the same SQL is appended, idempotent, to `db/schema.sql` for fresh installs. Recent ones: `018`–`019` Pro and checkout, `020` email sends, `021` imports, `022` collector, `023`–`026` personalization, backups, profile cover and public page, `027` error reports, `028` public page counters, `029` first steps (accounts that already existed are marked as done, so only new ones see them).
+Migrations live in `backend/db/migrations` (`001` to `030_signup_utm`, each in its own transaction) and the same SQL is appended, idempotent, to `db/schema.sql` for fresh installs. Recent ones: `018`–`019` Pro and checkout, `020` email sends, `021` imports, `022` collector, `023`–`026` personalization, backups, profile cover and public page, `027` error reports, `028` public page counters, `029` first steps (accounts that already existed are marked as done, so only new ones see them), `030` sign-up source (UTM parameters of the promotion link, first-touch, kept in the browser for 30 days and shown in Admin → Campaigns).
 
 Migrations must run as the role that **owns** the tables (the same `DB_USER` the app uses, if it created them). Back up first: `003_per_user_names_and_community` moves authors, publishers and tags from shared tables to per-user ones (each user gets their own copy; case-only duplicates are merged).
 

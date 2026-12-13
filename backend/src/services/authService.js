@@ -21,6 +21,7 @@ import { isReservedUsername } from '../utils/reservedNames.js'
 import { isValidEmail, normalizeEmail } from '../utils/email.js'
 import { sessionKey } from '../utils/keys.js'
 import { TERMS_VERSION } from '../config/terms.js'
+import { sanitizeUtm } from '../utils/utm.js'
 
 const TOKEN_TTL = '7d'
 const BCRYPT_ROUNDS = 10
@@ -138,7 +139,8 @@ async function getUserProfile(id) {
   return user ? toProfile(user) : null
 }
 
-async function registerUser(username, password, email, locale, acceptTerms) {
+/** utm: o que o navegador guardou do link de divulgação; inválido vira null (utils/utm.js). */
+async function registerUser(username, password, email, locale, acceptTerms, utm) {
   if (!isNonEmptyString(username) || !isNonEmptyString(email)) {
     throw httpError('Informe usuário, senha e e-mail.', STATUS.BAD_REQUEST, 'REGISTER_FIELDS_REQUIRED')
   }
@@ -183,7 +185,7 @@ async function registerUser(username, password, email, locale, acceptTerms) {
 
   let created
   try {
-    created = await authRepository.createUser(cleanUsername, hashedPassword, cleanEmail, TERMS_VERSION)
+    created = await authRepository.createUser(cleanUsername, hashedPassword, cleanEmail, TERMS_VERSION, sanitizeUtm(utm))
   } catch (err) {
     // Duas requisições simultâneas passam pela checagem acima; os índices
     // únicos do banco (lower(name), lower(email)) decidem, e a violação vira

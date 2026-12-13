@@ -256,6 +256,37 @@ export const ADMIN_QUERIES = {
     LEFT JOIN librishelf.books bk ON bk.id = rv.book_id
     ORDER BY a.created_at DESC, a.id DESC
     LIMIT $1 OFFSET $2
+  `,
+
+  // Campanhas (pacote 63): cadastros desde o dia $1 (AAAA-MM-DD no fuso $2),
+  // agrupados pela origem. created_at é timestamp sem fuso gravado pelo now()
+  // no fuso da sessão: lido nele e convertido para o do app. Sem utm_source = "sem campanha" (as três nulas).
+  // Chegou a $3 livros: tem hoje, ou ganhou a Vanguarda (excluir livros depois
+  // não apaga). Pro: um pagamento aprovado e não reembolsado (teste grátis,
+  // Vanguarda e Pro concedido não contam).
+  CAMPAIGNS: `
+    WITH signups AS (
+      SELECT u.signup_utm_source AS source,
+             CASE WHEN u.signup_utm_source IS NOT NULL THEN u.signup_utm_medium END AS medium,
+             CASE WHEN u.signup_utm_source IS NOT NULL THEN u.signup_utm_campaign END AS campaign,
+             u.email_verified_at IS NOT NULL AS verified,
+             (SELECT count(*) FROM librishelf.books b WHERE b.user_id = u.id) >= $3
+               OR EXISTS (SELECT 1 FROM librishelf.entitlements e WHERE e.user_id = u.id AND e.kind = 'vanguarda') AS reached_books,
+             EXISTS (
+               SELECT 1 FROM librishelf.payments p
+               WHERE p.user_id = u.id AND p.status = 'approved' AND p.refunded_at IS NULL
+             ) AS paid
+      FROM librishelf.users u
+      WHERE ((u.created_at AT TIME ZONE current_setting('TimeZone')) AT TIME ZONE $2)::date >= $1::date
+    )
+    SELECT source, medium, campaign,
+           count(*)::int AS signups,
+           count(*) FILTER (WHERE verified)::int AS verified,
+           count(*) FILTER (WHERE reached_books)::int AS reached_books,
+           count(*) FILTER (WHERE paid)::int AS paid
+    FROM signups
+    GROUP BY source, medium, campaign
+    ORDER BY (source IS NULL), signups DESC, source, medium NULLS FIRST, campaign NULLS FIRST
   `
 }
 

@@ -52,8 +52,12 @@ async function markEmailVerified(id) {
 }
 
 /** Cria a conta já com o aceite dos termos na versão `termsVersion`. */
-async function createUser(username, hashedPassword, email, termsVersion) {
-  const result = await db.query(q.CREATE_USER, [username, hashedPassword, email, termsVersion])
+/** utm: { source, medium, campaign, content, term } já validado (utils/utm.js). */
+async function createUser(username, hashedPassword, email, termsVersion, utm = {}) {
+  const result = await db.query(q.CREATE_USER, [
+    username, hashedPassword, email, termsVersion,
+    utm.source ?? null, utm.medium ?? null, utm.campaign ?? null, utm.content ?? null, utm.term ?? null
+  ])
   return result.rows[0]
 }
 

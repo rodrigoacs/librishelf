@@ -106,6 +106,7 @@ import AuthLayout from '../components/AuthLayout.vue'
 import api from '../services/api.js'
 import { USERNAME_PATTERN, EMAIL_PATTERN } from '../utils/accountRules.js'
 import { focusFirstError as focusFirstWith } from '../utils/formState.js'
+import { readUtm, clearUtm } from '../utils/utm.js'
 
 const { t, locale } = useI18n()
 const router = useRouter()
@@ -178,8 +179,11 @@ async function handleRegister() {
       locale: locale.value,
       acceptTerms: acceptTerms.value,
       // Veio de uma página pública (/u/...): conta na conversão dela
-      redirect: typeof route.query.redirect === 'string' ? route.query.redirect : undefined
+      redirect: typeof route.query.redirect === 'string' ? route.query.redirect : undefined,
+      // Campanha do link de divulgação que trouxe a pessoa (utils/utm.js)
+      utm: readUtm() ?? undefined
     })
+    clearUtm()
 
     toast.add({ severity: 'success', detail: t('register.accountCreatedVerify'), life: 7000 })
     router.push({ name: 'login', query: route.query })

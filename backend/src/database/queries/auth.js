@@ -66,11 +66,12 @@ export const AUTH_QUERIES = {
     WHERE id = $1
   `,
   // A conta e o aceite dos termos ($4 = versão) nascem no mesmo comando:
-  // não existe conta sem aceite registrado
+  // não existe conta sem aceite registrado. $5..$9 = origem do cadastro (UTM)
   CREATE_USER: `
     WITH created AS (
-      INSERT INTO librishelf.users (name, password_hash, email)
-      VALUES ($1, $2, $3)
+      INSERT INTO librishelf.users (name, password_hash, email,
+        signup_utm_source, signup_utm_medium, signup_utm_campaign, signup_utm_content, signup_utm_term)
+      VALUES ($1, $2, $3, $5, $6, $7, $8, $9)
       RETURNING id, name, email, is_public, show_in_community, show_activity, allow_indexing, follow_emails, email_verified_at
     ), accepted AS (
       INSERT INTO librishelf.terms_acceptance (user_id, terms_version)

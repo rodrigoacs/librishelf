@@ -714,6 +714,11 @@ export default {
     return client.get(`/admin/public-pages${toQuery({ days })}`)
   },
 
+  /** Cadastros por campanha (utm) nos últimos `days` dias (pacote 63). */
+  adminCampaigns(days = 30) {
+    return client.get(`/admin/campaigns${toQuery({ days })}`)
+  },
+
   adminSystem() {
     return client.get('/admin/system')
   },

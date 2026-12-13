@@ -8,6 +8,7 @@ import { waitForContent, waitForElement } from '../services/scrollRestore.js'
 import { anchorId } from '../utils/anchor.js'
 import { installViewTransitions } from '../services/viewTransitions.js'
 import { needsOnboarding } from '../utils/onboarding.js'
+import { captureUtm } from '../utils/utm.js'
 
 /**
  * meta:
@@ -95,6 +96,12 @@ function safeRedirect(target) {
 }
 
 router.beforeEach(async (to) => {
+  // Link de divulgação (pacote 63): guarda a campanha e limpa a URL antes de
+  // tudo. Senão o guarda de login abaixo levaria os utm_* para dentro do
+  // ?redirect= (o link do anúncio aponta para /, que pede login).
+  const clean = captureUtm(to)
+  if (clean) return clean
+
   if (to.meta.requiresAuth) {
     const user = await loadSession()
     if (!user) {

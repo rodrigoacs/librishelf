@@ -15,6 +15,9 @@ import STATUS from '../utils/statusCodes.js'
 import { httpError } from '../utils/httpError.js'
 import logger from '../utils/logger.js'
 import * as profilePageService from './profilePageService.js'
+import { clampDays, windowStart } from './publicMetricsService.js'
+import { MIN_BOOKS } from './vanguardaService.js'
+import { appTimeZone } from '../utils/appTime.js'
 
 /**
  * Área administrativa: números gerais, fila de denúncias, contas
@@ -82,6 +85,19 @@ const USAGE_EVENTS = ['book.add', 'isbn.typed', 'isbn.scan', 'search.title', 'co
 async function counters(days) {
   const { rows } = await db.query(q.COUNTERS, [days])
   return Object.fromEntries(rows.map(row => [row.event, row.total]))
+}
+
+/**
+ * Campanhas (pacote 63): cadastros dos últimos `days` dias (no fuso do app)
+ * por origem (utm source + medium + campaign), com quantos confirmaram o
+ * e-mail, chegaram aos livros da Vanguarda e pagaram o Pro.
+ */
+export async function campaigns(rawDays) {
+  const days = clampDays(rawDays)
+  const { rows } = await db.query(q.CAMPAIGNS, [windowStart(days), appTimeZone(), MIN_BOOKS])
+  const totals = { signups: 0, verified: 0, reached_books: 0, paid: 0 }
+  for (const row of rows) for (const key of Object.keys(totals)) totals[key] += row[key]
+  return { days, minBooks: MIN_BOOKS, rows, totals }
 }
 
 export async function usage() {

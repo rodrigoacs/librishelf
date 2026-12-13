@@ -93,6 +93,7 @@ router.post('/users/:id/resend-verification', validateNumericId(), handle('Erro 
   req => adminService.resendUserVerification(req.user.id, Number(req.params.id))))
 router.get('/usage', handle('Erro ao carregar uso', () => adminService.usage()))
 router.get('/public-pages', handle('Erro ao carregar as páginas públicas', req => publicMetricsService.adminSummary(req.query.days)))
+router.get('/campaigns', handle('Erro ao carregar as campanhas', req => adminService.campaigns(req.query.days)))
 router.get('/system', handle('Erro ao carregar o sistema', () => adminService.system()))
 router.post('/email/test', mailLimiter, handle('Erro ao enviar e-mail de teste', req => adminService.sendTestEmail(req.user.id)))
 router.get('/moderation/insights', handle('Erro ao carregar sinais de moderação', () => adminService.moderationInsights()))

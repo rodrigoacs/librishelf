@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { firstVisit, visitKey } from './publicVisit.js'
-
-const memory = () => {
-  const data = new Map()
-  return { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) }
-}
+import { memoryStorage as memory } from './memoryStorage.js'
 
 describe('firstVisit', () => {
   it('conta uma vez por página e por dia (nome sem diferença de maiúsculas)', () => {

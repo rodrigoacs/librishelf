@@ -96,13 +96,13 @@ router.get('/me', authenticateToken, async (req, res) => {
 
 router.post('/register', registerLimiter, async (req, res) => {
   try {
-    const { username, password, email, locale, acceptTerms, redirect } = req.body ?? {}
+    const { username, password, email, locale, acceptTerms, redirect, utm } = req.body ?? {}
 
     if (!username || !password || !email) {
       throw httpError('Informe usuário, senha e e-mail.', STATUS.BAD_REQUEST, 'REGISTER_FIELDS_REQUIRED')
     }
 
-    const user = await authService.registerUser(username, password, email, locale, acceptTerms)
+    const user = await authService.registerUser(username, password, email, locale, acceptTerms, utm)
     // Veio de uma página pública (/u/...): conta para a conversão daquela página
     if (redirect) await publicMetricsService.recordSignup(redirect)
 

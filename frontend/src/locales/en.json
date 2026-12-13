@@ -577,7 +577,8 @@
           "Access data: the IP address of your visits is used briefly, only to protect the service from abuse such as repeated login attempts. We also keep the date and time of your last sign-in and last visit, to know how many accounts are in use. When you sign out, we keep an identifier of that session until it expires (at most 7 days), only so it can no longer be used. Server logs do not keep your email address: for emails we send, only the domain (such as gmail.com).",
           "Profile, if you choose to fill it in: photo, a short bio (up to 160 characters), up to 5 favorite books and, with Pro, a background cover (one of your books or an image you upload).",
           "Collection: for loans, the borrower's name, the dates and the due date. With Pro, also the copy's location, the price paid, its value and photos of the copy. For borrowers, a first name or nickname is enough.",
-          "Plan: which plan you have, since when and until when, and the history of your purchases (see Payments)."
+          "Plan: which plan you have, since when and until when, and the history of your purchases (see Payments).",
+          "Sign-up source: if you came through one of our promotion links (such as an ad), we store the name of that campaign in your account. It is only used to know which promotions bring readers. It does not come from any third-party service."
         ]
       },
       {
@@ -663,6 +664,7 @@
           "We only use one essential cookie, which keeps you signed in. It isn't used for tracking or advertising.",
           "Your theme and language preferences are saved only in your browser.",
           "When you open someone's public library, the browser notes that the visit for that day was already counted, so it isn't counted again. The note disappears when you close the tab.",
+          "If you open Librishelf through a promotion link, the browser keeps the campaign name for up to 30 days, to link it to your sign-up if you create an account. It is deleted as soon as the account is created.",
           "So the app can open without internet, your browser keeps the last version of the screens you saw (such as your library and the books you opened), the covers and your username. This stays on this device only, is kept for up to 7 days after the app last reached the server and is deleted when you sign out. If you sign out without internet, the app remembers it and closes the session on the server as soon as the connection is back."
         ]
       },
@@ -1710,6 +1712,7 @@
       "accounts": "Accounts",
       "log": "Log",
       "usage": "Usage",
+      "campaigns": "Campaigns",
       "system": "System",
       "billing": "Pro",
       "queue": "Queue",
@@ -2268,6 +2271,23 @@
         "invite_register": "Invite clicks: create account",
         "invite_login": "Invite clicks: log in",
         "signup": "Sign-ups"
+      }
+    },
+    "campaigns": {
+      "title": "Sign-ups by campaign",
+      "intro": "Where each sign-up came from, by the promotion link (utm_source, utm_medium and utm_campaign). Anyone who arrives without these parameters goes under \"No campaign\". Reached {n} books: has them today or got the Vanguarda. Pro: payment approved and not refunded.",
+      "hint": "Accounts created in the last {n} days.",
+      "periodLabel": "Period",
+      "period": "{n} days",
+      "origin": "Source",
+      "none": "No campaign",
+      "total": "Total",
+      "empty": "No sign-ups in this period.",
+      "columns": {
+        "signups": "Sign-ups",
+        "verified": "Email confirmed",
+        "reached_books": "Reached {n} books",
+        "paid": "Subscribed to Pro"
       }
     }
   },
