@@ -31,8 +31,23 @@ function validateEnv() {
   if (process.env.NODE_ENV === 'production' && !process.env.APP_URL?.trim()) {
     logger.warn('APP_URL não definido: os links dos e-mails vão apontar para http://localhost:5173')
   }
-  if (process.env.NODE_ENV === 'production' && (!process.env.MP_ACCESS_TOKEN?.trim() || !process.env.MP_WEBHOOK_SECRET?.trim())) {
-    logger.warn('MP_ACCESS_TOKEN ou MP_WEBHOOK_SECRET não definido: checkout e webhooks do Mercado Pago ficam desligados')
+  if (process.env.NODE_ENV === 'production') {
+    const hasMpAccessToken = Boolean(process.env.MP_ACCESS_TOKEN?.trim())
+    const hasMpWebhookSecret = Boolean(process.env.MP_WEBHOOK_SECRET?.trim())
+    const useSandboxCheckout = process.env.MP_SANDBOX?.trim().toLowerCase() === 'true'
+
+    // Não aceitar pagamentos reais que o webhook não consiga confirmar.
+    if (hasMpAccessToken !== hasMpWebhookSecret) {
+      logger.error('Configuração incompleta do Mercado Pago: defina MP_ACCESS_TOKEN e MP_WEBHOOK_SECRET juntos, ou deixe ambos vazios')
+      process.exit(1)
+    }
+    if (hasMpAccessToken && useSandboxCheckout) {
+      logger.error('MP_SANDBOX=true em produção: remova essa variável para usar o checkout produtivo')
+      process.exit(1)
+    }
+    if (!hasMpAccessToken) {
+      logger.warn('MP_ACCESS_TOKEN não definido: checkout do Mercado Pago desativado')
+    }
   }
   if (process.env.NODE_ENV === 'e2e') {
     logger.warn(`Ambiente de testes de ponta a ponta: sem limite de requisições e com o Mercado Pago em ${mercadoPagoApiUrl}`)

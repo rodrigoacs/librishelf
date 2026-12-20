@@ -33,6 +33,9 @@ services:
       - ./uploads:/app/uploads
     networks:
       - proxy
+    dns:
+      - 1.1.1.1
+      - 8.8.8.8
 
   # Fila de jobs (expiração do Pro, vagas, e-mails, importação…). Mesma imagem
   # e mesmo .env do backend, outro processo. Sem porta: só fala com o banco.
@@ -61,6 +64,9 @@ services:
         condition: service_healthy
     networks:
       - proxy
+    dns:
+      - 1.1.1.1
+      - 8.8.8.8
 
 networks:
   proxy:
