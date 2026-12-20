@@ -1214,7 +1214,8 @@
     "importSkoob": "Vindo do Skoob",
     "loans": "Empréstimos",
     "terms": "Termos de uso",
-    "onboarding": "Primeiros passos"
+    "onboarding": "Primeiros passos",
+    "landing": "Sua biblioteca pessoal, em todo lugar"
   },
   "password": {
     "show": "Mostrar senha",
@@ -2288,7 +2289,10 @@
         "verified": "E-mail confirmado",
         "reached_books": "Chegaram a {n} livros",
         "paid": "Assinaram o Pro"
-      }
+      },
+      "daily": "Cadastros por dia",
+      "dailyHint": "Por origem, do dia mais recente ao mais antigo.",
+      "day": "Dia"
     }
   },
   "readCard": {
@@ -2978,5 +2982,91 @@
       "slots": "Nenhuma vaga sobrando | Resta 1 vaga | Restam {n} vagas",
       "go": "Ir para o início"
     }
+  },
+  "landing": {
+    "login": "Entrar",
+    "signup": "Criar conta grátis",
+    "signupShort": "Criar conta",
+    "hero": {
+      "title": "Sua biblioteca pessoal, em todo lugar.",
+      "text": "Cadastre seus livros, acompanhe o que está lendo e compartilhe sua estante.",
+      "note": "Grátis, sem cartão.",
+      "points": {
+        "barcode": "Código de barras e ISBN",
+        "goodreads": "Importa do Goodreads",
+        "ads": "Sem anúncios",
+        "languages": "Em português e inglês"
+      }
+    },
+    "problems": {
+      "title": "Para quem tem mais livros do que memória",
+      "duplicate": {
+        "title": "Já está na sua estante",
+        "text": "Vai salvar de novo um livro com o mesmo ISBN? O Librishelf avisa antes de duplicar."
+      },
+      "loan": {
+        "title": "Emprestou para quem mesmo?",
+        "text": "Anote quem pegou, desde quando e até quando. Os emprestados ficam numa lista só, com os atrasados à vista."
+      }
+    },
+    "features": {
+      "title": "O que dá para fazer",
+      "add": {
+        "title": "Adicione pelo código de barras",
+        "text": "Aponte a câmera para o código de barras ou digite o ISBN: título, autores, editora, páginas e capa vêm preenchidos. Sem ISBN, busque pelo título."
+      },
+      "reading": {
+        "title": "Acompanhe a leitura",
+        "text": "Quero ler, Lendo e Lido. Progresso por página ou porcentagem, nota de 1 a 5 e cada releitura guardada."
+      },
+      "public": {
+        "title": "Mostre sua estante",
+        "text": "Uma página pública em librishelf.com/u/seu-nome, com resenhas e listas. Começa desligada e você escolhe se aparece em buscadores."
+      },
+      "stats": {
+        "title": "Painel e retrospectiva",
+        "text": "Livros e páginas mês a mês, meta do ano e a retrospectiva para compartilhar no fim do ano."
+      },
+      "import": {
+        "title": "Traga do Goodreads",
+        "text": "Importe a exportação do Goodreads ou qualquer planilha em CSV. Livros que já estão aqui são pulados."
+      }
+    },
+    "shots": {
+      "home": "Tela de Início no celular: livros em leitura com a página atual e a barra de progresso.",
+      "library": "Biblioteca no celular: busca, atalhos para listas e autores e a grade de capas.",
+      "add": "Janela Adicionar livro com o campo do ISBN e o botão da câmera.",
+      "reading": "Livro aberto com o status, a nota e o progresso da leitura.",
+      "public": "Página pública de uma leitora com a estante, as resenhas e as listas.",
+      "dashboard": "Painel com os livros lidos e um gráfico de leituras por mês.",
+      "year": "Retrospectiva do ano com livros lidos, páginas, nota média e a meta.",
+      "import": "Tela Importar livros com os passos para trazer a estante do Goodreads."
+    },
+    "vanguarda": {
+      "label": "Vanguarda",
+      "title": "Os 100 primeiros leitores a cadastrar 10 livros ganham o Pro vitalício",
+      "steps": {
+        "account": "Crie sua conta grátis.",
+        "email": "Confirme o e-mail pelo link que enviamos.",
+        "books": "Cadastre 10 livros, um a um ou importando."
+      },
+      "slots": "Resta {n} vaga | Restam {n} vagas"
+    },
+    "privacy": {
+      "title": "Seus livros, suas regras",
+      "ads": "Sem anúncios.",
+      "trackers": "Sem rastreadores de terceiros: nenhum script de fora acompanha o que você faz.",
+      "public": "A página pública começa desligada.",
+      "data": "Exporte seus dados ou exclua a conta quando quiser."
+    },
+    "pricing": {
+      "title": "Preço",
+      "free": "Grátis",
+      "freeNote": "Para sempre. O que é grátis hoje continua grátis.",
+      "pro": "Pro",
+      "seePlans": "Ver os planos"
+    },
+    "closing": "Comece pela sua estante",
+    "instagram": "Instagram {handle}"
   }
 }

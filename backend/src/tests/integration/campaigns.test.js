@@ -104,3 +104,27 @@ describe('admin', () => {
     expect((await request(app).get('/admin/campaigns').set({ Authorization: `Bearer ${token}` })).status).toBe(403)
   })
 })
+
+// Atalho ?ref= da landing: vira source + medium; fora da lista, 'outro'
+describe('ref e cadastros por dia', () => {
+  test('ref da lista e ref desconhecido', async () => {
+    expect((await register('iris', { utm: { ref: 'ig-bio' } })).status).toBe(201)
+    expect((await register('juca', { utm: { ref: 'cupom-secreto' } })).status).toBe(201)
+    expect(await utmOf('iris')).toEqual({ ...NO_UTM, source: 'instagram', medium: 'bio' })
+    expect(await utmOf('juca')).toEqual({ ...NO_UTM, source: 'outro' })
+  }, 15_000)
+
+  test('por dia e origem, com confirmados e 10 livros', async () => {
+    await confirmEmail('iris')
+    const res = await request(app).get('/admin/campaigns?days=7').set(admin)
+    const today = res.body.daily[0].day
+    expect(today).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    const ofToday = res.body.daily.filter(row => row.day === today)
+    expect(ofToday).toContainEqual({ day: today, source: 'instagram', medium: 'bio', signups: 1, verified: 1, reached_books: 0 })
+    expect(ofToday).toContainEqual({ day: today, source: 'outro', medium: null, signups: 1, verified: 0, reached_books: 0 })
+    expect(ofToday).toContainEqual({ day: today, source: 'instagram', medium: 'paid', signups: 4, verified: 2, reached_books: 2 })
+    // A conta de 40 dias atrás fica fora da janela de 7
+    expect(res.body.daily.every(row => row.day >= res.body.daily.at(-1).day)).toBe(true)
+    expect(res.body.daily.reduce((sum, row) => sum + row.signups, 0)).toBe(res.body.totals.signups)
+  })
+})

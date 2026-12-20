@@ -1214,7 +1214,8 @@
     "importSkoob": "Coming from Skoob",
     "loans": "Loans",
     "terms": "Terms of use",
-    "onboarding": "First steps"
+    "onboarding": "First steps",
+    "landing": "Your personal library, everywhere"
   },
   "password": {
     "show": "Show password",
@@ -2288,7 +2289,10 @@
         "verified": "Email confirmed",
         "reached_books": "Reached {n} books",
         "paid": "Subscribed to Pro"
-      }
+      },
+      "daily": "Sign-ups by day",
+      "dailyHint": "By source, newest day first.",
+      "day": "Day"
     }
   },
   "readCard": {
@@ -2978,5 +2982,91 @@
       "slots": "No spots left | 1 spot left | {n} spots left",
       "go": "Go to home"
     }
+  },
+  "landing": {
+    "login": "Sign in",
+    "signup": "Create a free account",
+    "signupShort": "Create account",
+    "hero": {
+      "title": "Your personal library, everywhere.",
+      "text": "Catalog your books, track what you are reading and share your shelf.",
+      "note": "Free, no card.",
+      "points": {
+        "barcode": "Barcode and ISBN",
+        "goodreads": "Imports from Goodreads",
+        "ads": "No ads",
+        "languages": "English and Portuguese"
+      }
+    },
+    "problems": {
+      "title": "For people with more books than memory",
+      "duplicate": {
+        "title": "Already on your shelf",
+        "text": "About to save a book with the same ISBN again? Librishelf warns you before it duplicates."
+      },
+      "loan": {
+        "title": "Who did you lend it to?",
+        "text": "Write down who took it, since when and until when. Lent books stay in one list, with late ones in sight."
+      }
+    },
+    "features": {
+      "title": "What you can do",
+      "add": {
+        "title": "Add by barcode",
+        "text": "Point the camera at the barcode or type the ISBN: title, authors, publisher, pages and cover come filled in. No ISBN? Search by title."
+      },
+      "reading": {
+        "title": "Track your reading",
+        "text": "Want to read, Reading and Read. Progress by page or percentage, a 1 to 5 rating and every reread kept."
+      },
+      "public": {
+        "title": "Show your shelf",
+        "text": "A public page at librishelf.com/u/your-name, with reviews and lists. It starts off, and you choose whether search engines see it."
+      },
+      "stats": {
+        "title": "Dashboard and year in review",
+        "text": "Books and pages month by month, a yearly goal and a year in review to share."
+      },
+      "import": {
+        "title": "Bring it from Goodreads",
+        "text": "Import your Goodreads export or any CSV spreadsheet. Books already here are skipped."
+      }
+    },
+    "shots": {
+      "home": "Home screen on a phone: books being read with the current page and a progress bar.",
+      "library": "Library on a phone: search, shortcuts to lists and authors and a grid of covers.",
+      "add": "Add book window with the ISBN field and the camera button.",
+      "reading": "An open book with its status, rating and reading progress.",
+      "public": "A reader's public page with the shelf, reviews and lists.",
+      "dashboard": "Dashboard with books read and a chart of reads per month.",
+      "year": "Year in review with books read, pages, average rating and the goal.",
+      "import": "Import books screen with the steps to bring a Goodreads shelf."
+    },
+    "vanguarda": {
+      "label": "Vanguarda",
+      "title": "The first 100 readers to add 10 books get Pro for life",
+      "steps": {
+        "account": "Create your free account.",
+        "email": "Confirm your email with the link we send.",
+        "books": "Add 10 books, one by one or by importing."
+      },
+      "slots": "{n} spot left | {n} spots left"
+    },
+    "privacy": {
+      "title": "Your books, your rules",
+      "ads": "No ads.",
+      "trackers": "No third-party trackers: no outside script follows what you do.",
+      "public": "Your public page starts off.",
+      "data": "Export your data or delete your account whenever you want."
+    },
+    "pricing": {
+      "title": "Pricing",
+      "free": "Free",
+      "freeNote": "Forever. What is free today stays free.",
+      "pro": "Pro",
+      "seePlans": "See the plans"
+    },
+    "closing": "Start with your shelf",
+    "instagram": "Instagram {handle}"
   }
 }

@@ -64,6 +64,18 @@ export async function checkSafely(userId) {
   }
 }
 
+/** Vagas que sobram numa oferta: null = sem limite. */
+const slotsLeftOf = offer => (offer && offer.slots_total !== null ? Math.max(0, offer.slots_total - offer.slots_used) : null)
+
+/**
+ * Para a landing (público): só as vagas restantes. Oferta fechada (desligada,
+ * fora da janela ou esgotada) = 0; null = aberta e sem limite.
+ */
+export async function publicSlots() {
+  const offer = await repo.offer(OFFER_CODE)
+  return { slotsLeft: isOpen(offer) ? slotsLeftOf(offer) : 0 }
+}
+
 /**
  * Para mostrar o progresso (onboarding): a oferta está aberta, a conta já
  * tem, quantos livros ela tem e quantas vagas sobram (null = sem limite).
@@ -75,6 +87,6 @@ export async function progressOf(userId) {
     has: Boolean(row?.has_vanguarda),
     books: row?.books ?? 0,
     minBooks: MIN_BOOKS,
-    slotsLeft: offer && offer.slots_total !== null ? Math.max(0, offer.slots_total - offer.slots_used) : null
+    slotsLeft: slotsLeftOf(offer)
   }
 }

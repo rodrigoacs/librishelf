@@ -7,7 +7,7 @@ import { installRouteFocus } from '../services/routeFocus.js'
 import { waitForContent, waitForElement } from '../services/scrollRestore.js'
 import { anchorId } from '../utils/anchor.js'
 import { installViewTransitions } from '../services/viewTransitions.js'
-import { needsOnboarding } from '../utils/onboarding.js'
+import { rootRedirect } from '../utils/rootRoute.js'
 import { captureUtm } from '../utils/utm.js'
 
 /**
@@ -18,7 +18,10 @@ import { captureUtm } from '../utils/utm.js'
  *   standalone   — tela cheia, sem o menu lateral
  *   public       — acessível com ou sem sessão: carrega a sessão, se houver (e
  *                  mostra o menu, a não ser que seja standalone)
- *   title        — chave de pageTitle.* para o título da aba (services/pageTitle.js)
+ *   landing      — a rota /: landing sem sessão, Início com ela (utils/rootRoute.js)
+ *   acceptsRef   — lê o ?ref= de divulgação (utils/utm.js); fora delas o ?ref= é de outra coisa
+ *   title        — chave de pageTitle.* para o título da aba (services/pageTitle.js),
+ *                  ou função que devolve a chave
  *   noindex      — fora de buscadores; 'server' = o nginx decide (ver pageTitle.js)
  *   depth        — profundidade para a transição no celular: 1 (padrão) = aba,
  *                  2 = subtela ou detalhe, 3 = detalhe da subtela (mais fundo
@@ -31,7 +34,8 @@ import { captureUtm } from '../utils/utm.js'
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
-    { path: '/', name: 'home', component: () => import('../views/Home.vue'), meta: { requiresAuth: true, title: 'home' } },
+    // Sem sessão: a landing; com sessão: o Início (views/Root.vue, utils/rootRoute.js)
+    { path: '/', name: 'home', component: () => import('../views/Root.vue'), meta: { landing: true, public: true, acceptsRef: true, title: () => (isAuthenticated.value ? 'home' : 'landing') } },
     { path: '/books', name: 'library', component: () => import('../views/Library.vue'), meta: { requiresAuth: true, title: 'library' } },
     // Subtelas da Biblioteca (redesign HIG): a aba Biblioteca fica acesa em
     // /books/*; os endereços antigos (/lists, /authors...) redirecionam
@@ -53,8 +57,8 @@ const router = createRouter({
     { path: '/settings', name: 'settings', component: () => import('../views/Settings.vue'), meta: { requiresAuth: true, title: 'settings' } },
     { path: '/admin', name: 'admin', component: () => import('../views/Admin.vue'), meta: { requiresAuth: true, requiresAdmin: true, title: 'admin', noindex: true } },
 
-    { path: '/login', name: 'login', component: () => import('../views/Login.vue'), meta: { guestOnly: true, standalone: true, title: 'login' } },
-    { path: '/register', name: 'register', component: () => import('../views/Register.vue'), meta: { guestOnly: true, standalone: true, title: 'register' } },
+    { path: '/login', name: 'login', component: () => import('../views/Login.vue'), meta: { guestOnly: true, standalone: true, acceptsRef: true, title: 'login' } },
+    { path: '/register', name: 'register', component: () => import('../views/Register.vue'), meta: { guestOnly: true, standalone: true, acceptsRef: true, title: 'register' } },
 
     { path: '/forgot-password', name: 'forgot-password', component: () => import('../views/ForgotPassword.vue'), meta: { standalone: true, title: 'forgotPassword' } },
     { path: '/reset-password', name: 'reset-password', component: () => import('../views/ResetPassword.vue'), meta: { standalone: true, title: 'resetPassword' } },
@@ -102,6 +106,8 @@ router.beforeEach(async (to) => {
   const clean = captureUtm(to)
   if (clean) return clean
 
+  if (to.meta.landing) return rootRedirect(await loadSession())
+
   if (to.meta.requiresAuth) {
     const user = await loadSession()
     if (!user) {
@@ -111,9 +117,6 @@ router.beforeEach(async (to) => {
     if (to.meta.requiresAdmin && !user.isAdmin) {
       return { name: 'not-found', params: { pathMatch: to.path.slice(1).split('/') }, query: to.query, hash: to.hash }
     }
-    // Conta nova com o e-mail confirmado: o Início leva aos primeiros passos
-    // (pacote 42). Só o Início: links diretos para outras telas continuam valendo.
-    if (to.name === 'home' && needsOnboarding(user)) return { name: 'onboarding' }
     return true
   }
 
@@ -140,8 +143,8 @@ setSessionExpiredHandler(({ silent }) => {
   if (silent) return
 
   const current = router.currentRoute.value
-  if (current.meta.requiresAuth) {
-    router.replace({ name: 'login', query: { redirect: current.fullPath } })
+  if (current.meta.requiresAuth || current.meta.landing) {
+    router.replace({ name: 'login', query: current.fullPath !== '/' ? { redirect: current.fullPath } : {} })
   }
 })
 // PRO_REQUIRED: o plano pode ter mudado; recarrega o /auth/me (services/plan.js)

@@ -6,6 +6,12 @@
  * cadastro manda junto e apaga. Quem valida o formato é a API
  * (backend/src/utils/utm.js); aqui só se guarda e repassa.
  *
+ * Atalho ?ref= (links curtos do Instagram, ex.: ?ref=ig-bio): só nas rotas
+ * com meta.acceptsRef (landing, cadastro, login), porque o retorno do
+ * pagamento usa ?ref= para outra coisa (PlanReturn.vue). Vai guardado junto,
+ * como utm.ref; a API traduz para source + medium pela lista permitida
+ * (backend/src/utils/utm.js → REF_SOURCES).
+ *
  * `storage` pode ser uma função: ler window.localStorage já pode lançar erro
  * (navegador que bloqueia). Erro de armazenamento nunca sobe: sem UTM e pronto.
  */
@@ -14,14 +20,16 @@ export const UTM_STORAGE_KEY = 'librishelf.utm'
 export const UTM_TTL_MS = 30 * 24 * 60 * 60 * 1000
 const MAX_LENGTH = 200 // só para não guardar lixo enorme; a API corta em 100
 
-const param = key => `utm_${key}`
+const REF_KEY = 'ref'
+const param = key => (key === REF_KEY ? REF_KEY : `utm_${key}`)
+const keysOf = withRef => (withRef ? [...UTM_KEYS, REF_KEY] : UTM_KEYS)
 const defaultStorage = () => window.localStorage
 const resolve = storage => (typeof storage === 'function' ? storage() : storage)
 
-/** Query do Vue Router → { source, … } só com os valores presentes; null sem nenhum. */
-export function pickUtm(query = {}) {
+/** Query do Vue Router → { source, …, ref? } só com os valores presentes; null sem nenhum. */
+export function pickUtm(query = {}, { withRef = false } = {}) {
   const utm = {}
-  for (const key of UTM_KEYS) {
+  for (const key of keysOf(withRef)) {
     let value = query[param(key)]
     if (Array.isArray(value)) value = value[0]
     if (typeof value === 'string' && value.trim()) utm[key] = value.trim().slice(0, MAX_LENGTH)
@@ -29,14 +37,15 @@ export function pickUtm(query = {}) {
   return Object.keys(utm).length ? utm : null
 }
 
-/** true se a query tem algum utm_* (mesmo vazio): a URL precisa ser limpa. */
-export function hasUtmParams(query = {}) {
-  return UTM_KEYS.some(key => param(key) in query)
+/** true se a query tem algum utm_* (ou ref, com withRef), mesmo vazio: a URL precisa ser limpa. */
+export function hasUtmParams(query = {}, { withRef = false } = {}) {
+  return keysOf(withRef).some(key => param(key) in query)
 }
 
-/** A query sem os utm_* (o resto fica como estava). */
-export function stripUtm(query = {}) {
-  return Object.fromEntries(Object.entries(query).filter(([name]) => !UTM_KEYS.some(key => param(key) === name)))
+/** A query sem os utm_* (e sem o ref, com withRef); o resto fica como estava. */
+export function stripUtm(query = {}, { withRef = false } = {}) {
+  const names = keysOf(withRef).map(param)
+  return Object.fromEntries(Object.entries(query).filter(([name]) => !names.includes(name)))
 }
 
 /** A UTM guardada e ainda válida, ou null (vencida, malformada ou sem storage). */
@@ -76,7 +85,8 @@ export function clearUtm(storage = defaultStorage) {
  * null quando a URL não tem nenhum (segue a navegação como está).
  */
 export function captureUtm(to, storage = defaultStorage, now = Date.now()) {
-  if (!hasUtmParams(to.query)) return null
-  saveFirstTouch(pickUtm(to.query), storage, now)
-  return { path: to.path, query: stripUtm(to.query), hash: to.hash, replace: true }
+  const options = { withRef: Boolean(to.meta?.acceptsRef) }
+  if (!hasUtmParams(to.query, options)) return null
+  saveFirstTouch(pickUtm(to.query, options), storage, now)
+  return { path: to.path, query: stripUtm(to.query, options), hash: to.hash, replace: true }
 }

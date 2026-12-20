@@ -9,9 +9,9 @@ test('link de campanha: URL limpa, campanha vai no cadastro e sai do navegador',
   const utmStored = () => page.evaluate(() => JSON.parse(localStorage.getItem('librishelf.utm'))?.utm ?? null)
 
   await page.goto('/?utm_source=instagram&utm_medium=paid&utm_campaign=boost-dez26')
-  // Sem sessão, o / leva ao login: sem utm_* na barra nem dentro do redirect
-  await expect(page).toHaveURL(/\/login/)
-  expect(page.url()).not.toContain('utm_')
+  // Sem sessão, o / é a landing: a barra fica sem os utm_*
+  await expect(page.getByRole('heading', { level: 1, name: 'Sua biblioteca pessoal, em todo lugar.' })).toBeVisible()
+  expect(new URL(page.url()).search).toBe('')
   expect(await utmStored()).toEqual({ source: 'instagram', medium: 'paid', campaign: 'boost-dez26' })
 
   // Outra campanha depois não troca a primeira (first-touch)

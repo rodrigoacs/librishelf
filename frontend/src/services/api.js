@@ -585,6 +585,11 @@ export default {
     return client.get('/plan/offers')
   },
 
+  /** Landing: { slotsLeft } da Vanguarda (0 = acabou, null = sem limite) */
+  getVanguardaSlots() {
+    return client.get('/plan/vanguarda')
+  },
+
   startTrial() {
     return client.post('/plan/trial', {})
   },

@@ -199,7 +199,8 @@ import api from '../services/api.js'
 import { useToast } from '../services/toast.js'
 import { isAuthenticated } from '../services/session.js'
 import { plan, isReady, refresh } from '../services/plan.js'
-import { PRO_FEATURES, FREE_FEATURES, FREE_FEATURES_READY, OFFER_ORDER } from '../config/plan.js'
+import { PRO_FEATURES, FREE_FEATURES, FREE_FEATURES_READY } from '../config/plan.js'
+import { FOUNDER_OFFERS, visibleOffers } from '../utils/offers.js'
 
 /**
  * Preços e o que o Pro traz. Aberta para quem não entrou: o botão de assinar
@@ -227,22 +228,12 @@ const trialAvailable = computed(() => isAuthenticated.value && Boolean(plan.valu
 // Fundador anual pode ser renovado com a janela fechada por quem já tem um ativo
 const founderRenewal = computed(() => current.value?.kind === 'founder_annual')
 
-const FOUNDER = ['founder_annual', 'founder_lifetime']
-
-const visibleOffers = computed(() => OFFER_ORDER
-  .map(code => offers.value.find(offer => offer.code === code))
-  .filter(offer => offer && (offer.available || (offer.code === 'founder_annual' && founderRenewal.value) || isSoldOutInWindow(offer))))
+const shown = computed(() => visibleOffers(offers.value, { founderRenewal: founderRenewal.value }))
 
 const offerGroups = computed(() => [
-  { key: 'regular', offers: visibleOffers.value.filter(offer => !FOUNDER.includes(offer.code)) },
-  { key: 'founder', title: t('plan.founderTitle'), intro: t('plan.founderIntro'), offers: visibleOffers.value.filter(offer => FOUNDER.includes(offer.code)) }
+  { key: 'regular', offers: shown.value.filter(offer => !FOUNDER_OFFERS.includes(offer.code)) },
+  { key: 'founder', title: t('plan.founderTitle'), intro: t('plan.founderIntro'), offers: shown.value.filter(offer => FOUNDER_OFFERS.includes(offer.code)) }
 ].filter(group => group.offers.length))
-
-function isSoldOutInWindow(offer) {
-  const now = Date.now()
-  const inWindow = (!offer.startsAt || new Date(offer.startsAt).getTime() <= now) && (!offer.endsAt || new Date(offer.endsAt).getTime() > now)
-  return offer.slotsTotal !== null && offer.slotsLeft === 0 && inWindow
-}
 
 const isCurrent = offer => current.value?.kind === offer.code
 

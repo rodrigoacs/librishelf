@@ -78,3 +78,30 @@ describe('captureUtm (router)', () => {
     expect(captureUtm({ path: '/', query: AD, hash: '' }, blocked, NOW)).toEqual({ path: '/', query: {}, hash: '', replace: true })
   })
 })
+
+describe('?ref= da landing', () => {
+  const landing = query => ({ path: '/', query, hash: '', meta: { acceptsRef: true } })
+
+  it('na rota com acceptsRef guarda o ref junto e limpa a URL', () => {
+    const storage = memoryStorage()
+    expect(captureUtm(landing({ ref: 'ig-bio', q: '1' }), storage, NOW)).toEqual({ path: '/', query: { q: '1' }, hash: '', replace: true })
+    expect(readUtm(storage, NOW)).toEqual({ ref: 'ig-bio' })
+  })
+
+  it('ref e utm_* juntos vão no mesmo registro; o primeiro link continua valendo', () => {
+    const storage = memoryStorage()
+    captureUtm(landing({ ref: 'ig-anuncio', utm_campaign: 'natal' }), storage, NOW)
+    captureUtm(landing({ ref: 'ig-bio' }), storage, NOW + 1000)
+    expect(readUtm(storage, NOW + 1000)).toEqual({ campaign: 'natal', ref: 'ig-anuncio' })
+  })
+
+  it('fora dessas rotas o ?ref= não é tocado (o retorno do pagamento usa ?ref=)', () => {
+    const storage = memoryStorage()
+    expect(captureUtm({ path: '/plan/return', query: { ref: 'abc-123' }, hash: '', meta: {} }, storage, NOW)).toBeNull()
+    expect(readUtm(storage, NOW)).toBeNull()
+  })
+
+  it('storage bloqueado: a URL fica limpa mesmo assim', () => {
+    expect(captureUtm(landing({ ref: 'ig-bio' }), blocked, NOW)).toEqual({ path: '/', query: {}, hash: '', replace: true })
+  })
+})

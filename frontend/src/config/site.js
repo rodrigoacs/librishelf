@@ -1,6 +1,9 @@
 // Dados do site exibidos nos Termos de Uso e na Política de Privacidade.
 export const CONTACT_EMAIL = 'contato@librishelf.com'
 
+// Perfil do Instagram (rodapé da landing)
+export const INSTAGRAM = Object.freeze({ handle: '@librishelf', url: 'https://www.instagram.com/librishelf/' })
+
 // Quem oferece o serviço (Termos e Privacidade, via {owner}). Para vender pela
 // internet, o Decreto 7.962/2013 (art. 2º) pede nome, CPF ou CNPJ e endereço
 // físico em local de destaque: preencha document e address antes de abrir as

@@ -94,10 +94,11 @@ async function counters(days) {
  */
 export async function campaigns(rawDays) {
   const days = clampDays(rawDays)
-  const { rows } = await db.query(q.CAMPAIGNS, [windowStart(days), appTimeZone(), MIN_BOOKS])
+  const params = [windowStart(days), appTimeZone(), MIN_BOOKS]
+  const [{ rows }, { rows: daily }] = await Promise.all([db.query(q.CAMPAIGNS, params), db.query(q.CAMPAIGNS_DAILY, params)])
   const totals = { signups: 0, verified: 0, reached_books: 0, paid: 0 }
   for (const row of rows) for (const key of Object.keys(totals)) totals[key] += row[key]
-  return { days, minBooks: MIN_BOOKS, rows, totals }
+  return { days, minBooks: MIN_BOOKS, rows, daily, totals }
 }
 
 export async function usage() {

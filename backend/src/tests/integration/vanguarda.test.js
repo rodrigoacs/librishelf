@@ -135,3 +135,33 @@ describe('Vanguarda — limite de 100', () => {
     expect((await me('tarde')).badges).toEqual([])
   })
 })
+
+// Landing: GET /plan/vanguarda é público, só o número, com cache curto
+describe('Vanguarda — vagas na landing', () => {
+  const slots = () => request(app).get('/plan/vanguarda')
+  const setOffer = (fields) => db.query(
+    "UPDATE librishelf.offers SET slots_used = $1, slots_total = $2, active = $3 WHERE code = 'vanguarda'",
+    [fields.used, fields.total, fields.active]
+  )
+  afterAll(() => setOffer({ used: 100, total: 100, active: true }))
+
+  test('sem login, com as vagas que sobram e cache público', async () => {
+    await setOffer({ used: 37, total: 100, active: true })
+    const res = await slots()
+    expect(res.status).toBe(200)
+    expect(res.body).toEqual({ slotsLeft: 63 })
+    expect(res.headers['cache-control']).toBe('public, max-age=60')
+  })
+
+  test('esgotada ou desligada: 0', async () => {
+    await setOffer({ used: 100, total: 100, active: true })
+    expect((await slots()).body).toEqual({ slotsLeft: 0 })
+    await setOffer({ used: 10, total: 100, active: false })
+    expect((await slots()).body).toEqual({ slotsLeft: 0 })
+  })
+
+  test('aberta e sem limite: null', async () => {
+    await setOffer({ used: 10, total: null, active: true })
+    expect((await slots()).body).toEqual({ slotsLeft: null })
+  })
+})

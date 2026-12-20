@@ -150,7 +150,9 @@ npm test
 
 The backend runs with `NODE_ENV=e2e`: rate limits are off and `MP_API_URL` points Mercado Pago at the fake (it is ignored in every other environment). `npx playwright test --project=pixel` runs one device; without WebKit's system dependencies, `E2E_IPHONE_BROWSER=chromium` emulates the iPhone in Chromium.
 
-The same Playwright also draws the brand images: `npm run brand` (in `e2e/`) renders `e2e/brand/*.html` with the app's fonts and writes `frontend/public/og-image.png` (1200 × 630, the site's link preview) and `frontend/public/email-logo.png` (seal and wordmark at 2x, the top of every email). Run it again whenever `favicon.svg` or the wordmark changes.
+The same Playwright also draws the brand images: `npm run brand` (in `e2e/`) renders `e2e/brand/*.html` with the app's fonts and writes `frontend/public/og-image.png` (1200 × 630, the link preview of the site and the landing, with two real app screenshots) and `frontend/public/email-logo.png` (seal and wordmark at 2x, the top of every email). Run it again whenever `favicon.svg`, the wordmark or the landing screenshots change.
+
+The landing (`/` without a session, `views/Landing.vue`) shows real screenshots of the app, never mockups. `npm run landing:shots` (in `e2e/`) captures them from the app running on the seed's fictional data, on a 412 px phone in the dark theme, and writes AVIF and WebP to `frontend/src/assets/landing/`; `npm run landing:review` captures the landing itself at 412 and 1280 px into `e2e/.tmp/landing/review/`. The one-time setup (a separate `librishelf_landing` database, the seed and `e2e/landing/demo.sql`) is at the top of `e2e/landing/shots.mjs`.
 
 ### CI
 

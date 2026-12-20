@@ -80,6 +80,51 @@
         </table>
       </div>
     </section>
+
+    <section
+      v-if="!loading && !failed && data.daily?.length"
+      class="card"
+      aria-labelledby="admin-campaigns-daily-title"
+    >
+      <h2
+        id="admin-campaigns-daily-title"
+        class="section-title"
+      >{{ t('admin.campaigns.daily') }}</h2>
+      <p class="hint">{{ t('admin.campaigns.dailyHint') }}</p>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ t('admin.campaigns.day') }}</th>
+              <th scope="col">{{ t('admin.campaigns.origin') }}</th>
+              <th
+                v-for="column in DAILY_COLUMNS"
+                :key="column"
+                scope="col"
+                class="num"
+              >{{ t(`admin.campaigns.columns.${column}`, { n: data.minBooks }) }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="row in data.daily"
+              :key="`${row.day}|${row.source}|${row.medium}`"
+            >
+              <td class="num day">{{ formatShortDate(row.day) }}</td>
+              <th
+                scope="row"
+                :class="{ muted: !row.source }"
+              >{{ originLabel(row) }}</th>
+              <td
+                v-for="column in DAILY_COLUMNS"
+                :key="column"
+                class="num"
+              >{{ formatNumber(row[column], locale) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
   </div>
 </template>
 
@@ -91,6 +136,8 @@ import EmptyState from '../ui/EmptyState.vue'
 import AdminFilters from './AdminFilters.vue'
 import api from '../../services/api.js'
 import { LockedError, useAdminCall, formatNumber } from './adminCall.js'
+import { useDateTag } from '../../composables/useDateTag.js'
+import { localDate } from '../../utils/dates.js'
 
 /**
  * Campanhas (pacote 63): cadastros por origem (utm source + medium +
@@ -99,9 +146,12 @@ import { LockedError, useAdminCall, formatNumber } from './adminCall.js'
  */
 const { t, locale } = useI18n()
 const call = useAdminCall()
+const dateTag = useDateTag()
 
 const PERIODS = ['7', '30', '90', '365']
 const COLUMNS = ['signups', 'verified', 'reached_books', 'paid']
+// Por dia: cadastro, e-mail confirmado e 10 livros (o Pro fica só no total)
+const DAILY_COLUMNS = ['signups', 'verified', 'reached_books']
 
 const days = ref('30')
 const data = ref(null)
@@ -109,11 +159,15 @@ const loading = ref(true)
 const failed = ref(false)
 const minBooks = computed(() => data.value?.minBooks ?? 10)
 
-/** 'instagram · paid · boost-dez26'; parte vazia vira "–". */
+/** 'instagram · paid · boost-dez26'; parte vazia vira "–". Na tabela por dia não há campaign. */
 function originLabel(row) {
   if (!row.source) return t('admin.campaigns.none')
-  return [row.source, row.medium, row.campaign].map(part => part || '–').join(' · ')
+  const parts = 'campaign' in row ? [row.source, row.medium, row.campaign] : [row.source, row.medium]
+  return parts.map(part => part || '–').join(' · ')
 }
+
+/** '2026-12-19' → '19/12' (pt) ou '12/19' (en), sem passar por UTC. */
+const formatShortDate = day => localDate(day).toLocaleDateString(dateTag.value, { day: '2-digit', month: '2-digit' })
 
 async function load() {
   loading.value = true
@@ -208,6 +262,10 @@ tfoot th,
 tfoot td {
   font-weight: 600;
   border-bottom: none;
+}
+
+.num.day {
+  text-align: left;
 }
 
 .num {

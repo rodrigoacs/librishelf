@@ -1,4 +1,4 @@
-import { sanitizeUtm, sanitizeUtmValue, UTM_MAX_LENGTH } from '../../utils/utm.js'
+import { refToUtm, sanitizeUtm, sanitizeUtmValue, REF_OTHER, UTM_MAX_LENGTH } from '../../utils/utm.js'
 
 // Origem do cadastro (pacote 63): valor fora do padrão vira null, sem erro
 describe('sanitizeUtmValue', () => {
@@ -36,5 +36,31 @@ describe('sanitizeUtm', () => {
   test('ausente ou malformado: tudo null', () => {
     const empty = { source: null, medium: null, campaign: null, content: null, term: null }
     for (const raw of [undefined, null, 'instagram', 7, ['instagram']]) expect(sanitizeUtm(raw)).toEqual(empty)
+  })
+})
+
+// Atalho ?ref= da landing: lista permitida → source + medium; fora dela, 'outro'
+describe('ref', () => {
+  test('valor da lista vira source e medium', () => {
+    expect(refToUtm('ig-bio')).toEqual({ source: 'instagram', medium: 'bio' })
+    expect(refToUtm(' IG-Anuncio ')).toEqual({ source: 'instagram', medium: 'anuncio' })
+  })
+
+  test('fora da lista vira outro, sem gravar o valor', () => {
+    for (const ref of ['ig-qualquer', 'promo dez', '<script>', 'a'.repeat(300)]) expect(refToUtm(ref)).toEqual(REF_OTHER)
+  })
+
+  test('sem ref: null', () => {
+    for (const ref of [undefined, null, '', '  ', 7, ['ig-bio']]) expect(refToUtm(ref)).toBeNull()
+  })
+
+  test('sanitizeUtm usa o ref só quando não há utm_source', () => {
+    expect(sanitizeUtm({ ref: 'ig-stories', campaign: 'natal' })).toEqual({
+      source: 'instagram', medium: 'stories', campaign: 'natal', content: null, term: null
+    })
+    expect(sanitizeUtm({ ref: 'ig-stories', source: 'newsletter', medium: 'email' })).toEqual({
+      source: 'newsletter', medium: 'email', campaign: null, content: null, term: null
+    })
+    expect(sanitizeUtm({ ref: 'xyz' })).toEqual({ source: 'outro', medium: null, campaign: null, content: null, term: null })
   })
 })

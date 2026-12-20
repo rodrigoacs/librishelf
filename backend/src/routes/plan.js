@@ -6,6 +6,7 @@ import * as entitlementService from '../services/entitlementService.js'
 import * as checkoutService from '../services/checkoutService.js'
 import * as subscriptionService from '../services/subscriptionService.js'
 import * as withdrawalService from '../services/withdrawalService.js'
+import * as vanguardaService from '../services/vanguardaService.js'
 import { processPayment } from '../services/paymentService.js'
 import STATUS from '../utils/statusCodes.js'
 import sendError from '../utils/sendError.js'
@@ -25,6 +26,19 @@ router.get('/offers', publicLimiter, async (req, res) => {
     res.status(STATUS.OK).json({ offers: await checkoutService.offers() })
   } catch (error) {
     sendError(res, error, 'Erro ao listar ofertas')
+  }
+})
+
+// Landing: vagas restantes da Vanguarda → { slotsLeft } (0 = acabou, null = sem
+// limite). Cache curto: a landing é a tela mais aberta e o número muda devagar.
+export const VANGUARDA_CACHE = 'public, max-age=60'
+router.get('/vanguarda', publicLimiter, async (req, res) => {
+  try {
+    res.set('Cache-Control', VANGUARDA_CACHE)
+    res.status(STATUS.OK).json(await vanguardaService.publicSlots())
+  } catch (error) {
+    res.set('Cache-Control', 'no-store')
+    sendError(res, error, 'Erro ao contar as vagas da Vanguarda')
   }
 })
 

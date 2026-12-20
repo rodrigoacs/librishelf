@@ -52,7 +52,9 @@ const PROPER = new Set([
   // plano e meios de pagamento
   'Pro', 'Mercado', 'Pago', 'Pix', 'App', 'Store', 'Play', 'Apple', 'Skoob',
   // selo das primeiras contas
-  'Vanguarda'
+  'Vanguarda',
+  // idiomas (em inglês, sempre com maiúscula)
+  'English', 'Portuguese'
 ])
 
 /** Rótulo curto (botão, título, campo): até 5 palavras e sem ponto final. */

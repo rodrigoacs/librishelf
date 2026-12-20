@@ -15,7 +15,8 @@ let currentRoute = null
 let overlay = ''
 
 function routeTitle(route) {
-  const key = route?.meta?.title
+  const title = route?.meta?.title
+  const key = typeof title === 'function' ? title(route) : title
   if (!key) return ''
   return i18n.global.t(`pageTitle.${key}`, { name: route.params?.username ?? '' })
 }

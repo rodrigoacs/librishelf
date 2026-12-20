@@ -1,6 +1,7 @@
 <!doctype html>
-<!-- Prévia de link do site (og-image.png, 1200 × 630). Modelo lido por
-     e2e/brand/render.mjs, que troca os marcadores pelas fontes e pelo selo. -->
+<!-- Prévia de link do site e da landing (og-image.png, 1200 × 630). Modelo
+     lido por e2e/brand/render.mjs, que troca os marcadores pelas fontes, pelo
+     selo e pelos prints reais da landing (frontend/src/assets/landing). -->
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
@@ -12,23 +13,48 @@ html, body {
 
 .card {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
+  gap: 56px;
+  box-sizing: border-box;
   width: 1200px;
   height: 630px;
+  padding: 0 0 0 80px;
+  overflow: hidden;
   background: #18181b;
   color: #fafafa;
 }
 
+.text {
+  flex: 1;
+}
+
+.phones {
+  display: flex;
+  gap: 24px;
+  align-self: flex-start;
+  margin-top: 64px;
+  padding-right: 64px;
+}
+
+.phones img {
+  display: block;
+  width: 236px;
+  border: 1px solid rgba(84, 84, 88, 0.6);
+  border-radius: 22px;
+}
+
+.phones img + img {
+  margin-top: 56px;
+}
+
 .icon {
-  width: 176px;
-  height: 176px;
+  width: 96px;
+  height: 96px;
 }
 
 .wordmark {
-  margin-top: 36px;
-  font-size: 104px;
+  margin-top: 28px;
+  font-size: 72px;
   line-height: 1;
   white-space: nowrap;
 }
@@ -54,9 +80,10 @@ html, body {
 }
 
 .tagline {
-  margin: 30px 0 0;
+  margin: 24px 0 0;
   font-family: Inter, sans-serif;
-  font-size: 36px;
+  font-size: 34px;
+  line-height: 1.25;
   font-weight: 400;
   color: #a1a1aa;
 }
@@ -64,9 +91,15 @@ html, body {
 </head>
 <body>
   <div class="card" data-shot>
-    <div class="icon">{{ICON}}</div>
-    <div class="wordmark"><span class="libri">LIBRI</span><span class="shelf">SHELF</span></div>
-    <p class="tagline">Sua biblioteca pessoal, em todo lugar.</p>
+    <div class="text">
+      <div class="icon">{{ICON}}</div>
+      <div class="wordmark"><span class="libri">LIBRI</span><span class="shelf">SHELF</span></div>
+      <p class="tagline">Sua biblioteca pessoal, em todo lugar.</p>
+    </div>
+    <div class="phones">
+      <img src="{{SHOT_HOME}}" alt="">
+      <img src="{{SHOT_LIBRARY}}" alt="">
+    </div>
   </div>
 </body>
 </html>
