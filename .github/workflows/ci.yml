@@ -81,7 +81,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22.12
+          node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
@@ -89,6 +89,10 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      # Código dos apps no site iria para o cache do service worker de todo visitante
+      - name: Conferir que o site não leva código dos apps
+        run: '! grep -rlE "registerPlugin|Html5Qrcode" dist/assets'
+      - run: npx vite build --mode app
       # Mesma imagem do Dockerfile: erro de sintaxe no nginx aparece aqui, não no deploy
       - name: Validar a configuração do nginx
         run: |
