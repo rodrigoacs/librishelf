@@ -71,7 +71,7 @@ async function ensureDatabaseIsMigrated() {
   }
 
   if (pending.length > 0) {
-    logger.error('Banco desatualizado: há migrations pendentes. Rode "npm run db:migrate" (local) ou "docker compose run --rm backend npm run db:migrate:docker" e suba de novo.', { pending })
+    logger.error('Banco desatualizado: há migrations pendentes. Rode "npm run db:migrate" e suba de novo (no Docker, o container roda sozinho antes de subir).', { pending })
     await db.end().catch(() => { })
     process.exit(1)
   }

@@ -2,7 +2,7 @@
  * Aplica o schema e as migrations pendentes.
  *
  *   npm run db:migrate                                  (local, lê src/.env)
- *   docker compose exec backend npm run db:migrate:docker
+ *   No Docker roda sozinho antes de a API subir (CMD do Dockerfile).
  *
  * - Banco sem o schema `librishelf`: roda db/schema.sql (já inclui todas as
  *   migrations e as registra em schema_migrations).

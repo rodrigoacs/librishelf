@@ -165,9 +165,7 @@ The compose file expects an external Docker network named `proxy`, shared with t
 ```sh
 docker network create proxy                 # once, if it does not exist
 sudo chown -R 1000:1000 ./uploads           # the API runs as the non-root "node" user
-docker compose build
-docker compose run --rm backend npm run db:migrate:docker
-docker compose up -d
+docker compose up -d --build                # the backend applies pending migrations before starting
 ```
 
 - `librishelf-frontend` serves the built app and proxies `/api/*` to `librishelf-backend:3050`.
@@ -271,11 +269,11 @@ The Terms of Use and the Privacy Policy are accepted together. `TERMS_VERSION` l
 ### Upgrading an existing installation
 
 ```sh
-git pull
-docker compose build
-docker compose run --rm backend npm run db:migrate:docker   # the API refuses to start with pending migrations
-docker compose up -d
+# back up the database first
+git pull --ff-only && docker compose up -d --build
 ```
+
+Production runs from the `main` branch. The backend container applies pending migrations before it starts; if one fails, the API does not start and `docker compose logs backend` shows why.
 
 Migrations live in `backend/db/migrations` (`001` to `030_signup_utm`, each in its own transaction) and the same SQL is appended, idempotent, to `db/schema.sql` for fresh installs. Recent ones: `018`–`019` Pro and checkout, `020` email sends, `021` imports, `022` collector, `023`–`026` personalization, backups, profile cover and public page, `027` error reports, `028` public page counters, `029` first steps (accounts that already existed are marked as done, so only new ones see them), `030` sign-up source (UTM parameters of the promotion link, first-touch, kept in the browser for 30 days and shown in Admin → Campaigns).
 

@@ -47,7 +47,6 @@ services:
     build:
       context: ../backend
     image: librishelf-backend-e2e
-    command: ["sh", "-c", "node src/database/migrate.js && exec node src/server.js"]
     env_file:
       - ./backend.env
     environment:

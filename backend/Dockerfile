@@ -20,4 +20,5 @@ EXPOSE 3050
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:' + (process.env.PORT || 3050) + '/ping').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
 
-CMD ["node", "src/server.js"]
+# Aplica as migrations pendentes antes de subir; se uma falhar, a API não sobe.
+CMD ["sh", "-c", "node src/database/migrate.js && exec node src/server.js"]
