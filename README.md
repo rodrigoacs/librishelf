@@ -25,6 +25,12 @@ Live at **[librishelf.com](https://librishelf.com)**.
 - **Pro plan** — paid with [Mercado Pago](https://www.mercadopago.com.br) (monthly subscription, annual, founder offers), 14-day free trial, 7-day withdrawal from inside the app. Pro adds advanced stats, collector tools, extra themes (also on your public page), automatic backups and your public page visits. Nothing that is free becomes paid. The first 100 accounts with a confirmed email and 10 books get the **Vanguarda** badge and Pro for life.
 - **Portuguese and English**, light and dark themes, six accent colors.
 
+## Apps iOS e Android
+
+O frontend também vira app com o Capacitor (`frontend/ios` e `frontend/android`).
+Como compilar, assinar, configurar avisos, compra e links: [docs/apps.md](docs/apps.md).
+Fichas das lojas: [docs/lojas](docs/lojas).
+
 ## Tech stack
 
 | Layer    | Tech                                                                 |
