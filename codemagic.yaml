@@ -1,0 +1,42 @@
+# Build de loja do iPhone, sem Mac. Passo a passo em docs/apps.md.
+#   https://docs.codemagic.io/yaml-quick-start/building-an-ionic-app/
+# Só roda quando alguém manda no painel: a cota grátis é de 250 minutos por mês.
+workflows:
+  ios:
+    name: iPhone (TestFlight)
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    integrations:
+      # Nome dado à chave da API em Codemagic → Teams → Integrations
+      app_store_connect: librishelf
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.librishelf.app
+      node: 24
+      xcode: 27.2
+    scripts:
+      - name: Dependências
+        script: cd frontend && npm ci
+      - name: App web e projeto nativo
+        script: cd frontend && npm run build:app -- ios
+      - name: Assinatura
+        script: cd frontend && xcode-project use-profiles --project ios/App/App.xcodeproj
+      - name: Versão
+        # A do package.json (a mesma que o app manda para a API); o número do
+        # build cresce sozinho, porque a App Store recusa repetido
+        script: |
+          cd frontend
+          sed -i '' \
+            -e "s/MARKETING_VERSION = .*;/MARKETING_VERSION = $(node -p "require('./package.json').version");/" \
+            -e "s/CURRENT_PROJECT_VERSION = .*;/CURRENT_PROJECT_VERSION = $PROJECT_BUILD_NUMBER;/" \
+            ios/App/App.xcodeproj/project.pbxproj
+      - name: IPA
+        script: cd frontend && xcode-project build-ipa --project ios/App/App.xcodeproj --scheme App
+    artifacts:
+      - frontend/build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false

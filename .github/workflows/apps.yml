@@ -1,0 +1,69 @@
+# Compila os apps (Capacitor) quando o frontend muda, sem assinar nem publicar:
+# confere que os projetos nativos continuam de pé. O build de loja do iOS sai
+# do codemagic.yaml e o do Android, da máquina com a chave (docs/apps.md).
+name: Apps
+
+on:
+  push:
+    paths: ['frontend/**', '.github/workflows/apps.yml']
+  pull_request:
+    paths: ['frontend/**', '.github/workflows/apps.yml']
+
+concurrency:
+  group: apps-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: frontend
+
+jobs:
+  android:
+    name: Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - run: npm run build:app -- android
+      - run: ./gradlew assembleDebug bundleRelease --console=plain
+        working-directory: frontend/android
+
+  ios:
+    name: iOS
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build:app -- ios
+      - name: Compilar para o simulador, sem assinatura
+        run: |
+          xcodebuild build -project ios/App/App.xcodeproj -scheme App \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/build \
+            CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Conferir que o pacote leva os arquivos do projeto
+        run: |
+          app=$(find /tmp/build/Build/Products -name 'App.app' -maxdepth 2)
+          ls "$app"
+          test -f "$app/PrivacyInfo.xcprivacy"
+          test -f "$app/en.lproj/InfoPlist.strings"
+          test -f "$app/public/index.html"
