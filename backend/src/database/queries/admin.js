@@ -378,7 +378,7 @@ export const ADMIN_BILLING_QUERIES = {
   `,
 
   PAYMENT_LOCK: `
-    SELECT id, user_id, offer_code, external_id, amount_cents, status, entitlement_id, refunded_at, problem
+    SELECT id, user_id, offer_code, provider, external_id, amount_cents, status, entitlement_id, refunded_at, problem
     FROM librishelf.payments WHERE id = $1
     FOR UPDATE
   `,

@@ -4,6 +4,7 @@ import { WEBHOOK_QUERIES as q } from '../database/queries.js'
 import { transaction } from '../repositories/proGrantRepository.js'
 import { enqueue } from '../jobs/queue.js'
 import { verifySignature } from '../utils/mercadoPagoSignature.js'
+import * as appleService from './appleService.js'
 import { httpError } from '../utils/httpError.js'
 import STATUS from '../utils/statusCodes.js'
 import logger from '../utils/logger.js'
@@ -73,8 +74,18 @@ export async function receive(req) {
   const notification = readNotification(req)
   if (!notification.topic) throw httpError('Notificação sem tópico.', STATUS.BAD_REQUEST, 'WEBHOOK_INVALID')
 
+  return store(PROVIDER, { ...notification, payload: notification.body })
+}
+
+/** Notificação da App Store: ver appleService.readNotification. */
+export async function receiveApple(req) {
+  return store('apple', appleService.readNotification(req.body))
+}
+
+/** Grava a notificação e põe na fila, uma vez só por (provider, eventId). */
+function store(provider, { eventId, topic, resourceId, payload }) {
   return transaction(async (client) => {
-    const { rows } = await client.query(q.INSERT, [PROVIDER, notification.eventId, notification.topic, notification.resourceId, JSON.stringify(notification.body)])
+    const { rows } = await client.query(q.INSERT, [provider, eventId, topic, resourceId, JSON.stringify(payload)])
     if (!rows[0]) return { duplicate: true }
     await enqueue('webhook.process', { eventId: rows[0].id }, { dedupeKey: `webhook:${rows[0].id}`, maxAttempts: 8 }, client)
     return { duplicate: false, id: rows[0].id }

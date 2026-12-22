@@ -2337,3 +2337,12 @@ CREATE INDEX IF NOT EXISTS push_devices_user ON librishelf.push_devices (user_id
 ALTER TABLE librishelf.users ADD COLUMN IF NOT EXISTS push_follows boolean NOT NULL DEFAULT true;
 ALTER TABLE librishelf.users ADD COLUMN IF NOT EXISTS push_loans boolean NOT NULL DEFAULT true;
 INSERT INTO librishelf.schema_migrations (version) VALUES ('031_push') ON CONFLICT (version) DO NOTHING;
+
+-- 032_apple
+-- Compra pela App Store. O app manda este código junto da compra
+-- (appAccountToken do StoreKit) e a Apple o devolve em cada consulta e aviso:
+-- é o que liga a assinatura à conta, sem expor o id nem o e-mail.
+--   https://developer.apple.com/documentation/storekit/product/purchaseoption/appaccounttoken(_:)
+ALTER TABLE librishelf.users ADD COLUMN IF NOT EXISTS apple_account_token uuid NOT NULL DEFAULT gen_random_uuid();
+CREATE UNIQUE INDEX IF NOT EXISTS uq_users_apple_account_token ON librishelf.users (apple_account_token);
+INSERT INTO librishelf.schema_migrations (version) VALUES ('032_apple') ON CONFLICT (version) DO NOTHING;

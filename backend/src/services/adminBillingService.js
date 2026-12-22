@@ -177,6 +177,9 @@ export async function refund(adminId, paymentId, { note } = {}) {
       throw httpError('Este pagamento não foi aprovado: não há o que reembolsar.', STATUS.CONFLICT, 'PAYMENT_NOT_REFUNDABLE')
     }
 
+    // A Apple é quem devolve o dinheiro e avisa; marcar aqui não pararia a cobrança
+    if (payment.provider === 'apple') throw httpError('Compra da App Store: o reembolso é pedido à Apple e chega aqui sozinho.', STATUS.CONFLICT, 'PAYMENT_REFUND_AT_APPLE')
+
     let entitlementRevoked = false
     let subscriptionCanceled = false
     if (payment.entitlement_id) {

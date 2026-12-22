@@ -2,6 +2,7 @@ import { db } from '../../database/connection.js'
 import { WEBHOOK_QUERIES as q } from '../../database/queries.js'
 import { processPayment } from '../../services/paymentService.js'
 import { processPreapproval, processAuthorizedPayment } from '../../services/subscriptionService.js'
+import * as appleService from '../../services/appleService.js'
 import logger from '../../utils/logger.js'
 import { recordWebhookFailure } from '../../services/errorReportService.js'
 
@@ -17,12 +18,15 @@ const PROCESSORS = {
   }
 }
 
+// Todo aviso da App Store significa a mesma coisa aqui: conferir a assinatura
+const syncApple = event => appleService.sync(event.resource_id)
+
 export async function processWebhookEvent(eventId) {
   const event = (await db.query(q.START, [eventId])).rows[0]
   if (!event) return { skipped: 'evento não existe' }
   if (event.processed_at) return { skipped: 'já processado' }
 
-  const processor = PROCESSORS[event.provider]?.[event.topic]
+  const processor = event.provider === 'apple' ? syncApple : PROCESSORS[event.provider]?.[event.topic]
   if (!processor) {
     await db.query(q.IGNORE, [eventId, `Tópico ignorado: ${event.topic}`])
     return { skipped: 'tópico ignorado', topic: event.topic }

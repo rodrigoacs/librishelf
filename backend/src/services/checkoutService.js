@@ -3,6 +3,7 @@ import { db } from '../database/connection.js'
 import { CHECKOUT_QUERIES as q } from '../database/queries.js'
 import { transaction } from '../repositories/proGrantRepository.js'
 import * as mercadoPago from './mercadoPago.js'
+import * as appleService from './appleService.js'
 import * as subscriptionService from './subscriptionService.js'
 import * as termsService from './termsService.js'
 import { httpError } from '../utils/httpError.js'
@@ -73,6 +74,9 @@ export async function start(userId, offerCode) {
 
     const paid = (await client.query(q.ACTIVE_PAID, [userId])).rows[0]
     if (paid.lifetime) throw httpError('Você já tem o Pro vitalício.', STATUS.CONFLICT, 'ALREADY_LIFETIME')
+    if (await appleService.isRenewing(userId, client)) {
+      throw httpError('Você já assina o Pro pela App Store. Cancele lá antes de assinar por aqui.', STATUS.CONFLICT, 'APPLE_SUBSCRIPTION_ACTIVE')
+    }
     if (offerCode === 'monthly' && await subscriptionService.hasActive(userId, client)) {
       throw httpError('Você já tem uma assinatura mensal ativa.', STATUS.CONFLICT, 'SUBSCRIPTION_ACTIVE')
     }

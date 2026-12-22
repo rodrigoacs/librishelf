@@ -33,3 +33,6 @@ export function sessionKey() {
 
 /** Algoritmo fixo nos JWT: o verify não aceita outro que venha no cabeçalho. */
 export const JWT_ALGORITHMS = ['HS256']
+
+/** Chave PEM guardada no .env em uma linha, com \n no lugar das quebras. */
+export const envKey = name => (process.env[name]?.trim() || '').replaceAll('\\n', '\n')

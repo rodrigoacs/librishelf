@@ -4,6 +4,7 @@ import { sensitiveLimiter, publicLimiter } from '../middlewares/rateLimiter.js'
 import * as trialService from '../services/trialService.js'
 import * as entitlementService from '../services/entitlementService.js'
 import * as checkoutService from '../services/checkoutService.js'
+import * as appleService from '../services/appleService.js'
 import * as subscriptionService from '../services/subscriptionService.js'
 import * as withdrawalService from '../services/withdrawalService.js'
 import * as vanguardaService from '../services/vanguardaService.js'
@@ -97,6 +98,25 @@ router.post('/checkout/:reference/sync', sensitiveLimiter, async (req, res) => {
     })
   } catch (error) {
     sendError(res, error, 'Erro ao conferir a compra')
+  }
+})
+
+// Compra no iPhone: confere se pode → { accountToken } para o StoreKit
+router.post('/apple/start', sensitiveLimiter, track('pro.checkout'), async (req, res) => {
+  try {
+    res.status(STATUS.OK).json(await appleService.start(req.user.id))
+  } catch (error) {
+    sendError(res, error, 'Erro ao iniciar a compra na App Store')
+  }
+})
+
+// Comprou ou restaurou: { transactionId } → { plan }
+router.post('/apple/sync', sensitiveLimiter, async (req, res) => {
+  try {
+    await appleService.syncFromApp(req.user.id, req.body?.transactionId)
+    res.status(STATUS.OK).json({ plan: await entitlementService.planOf(req.user.id) })
+  } catch (error) {
+    sendError(res, error, 'Erro ao confirmar a compra da App Store')
   }
 })
 

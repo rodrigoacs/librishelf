@@ -6,6 +6,7 @@ import { runImport, runCovers, cleanup as cleanupImports } from '../services/imp
 import { processWebhookEvent } from './handlers/webhooks.js'
 import { reconcile } from './handlers/reconcile.js'
 import * as backupService from '../services/backupService.js'
+import * as appleService from '../services/appleService.js'
 import * as pushService from '../services/pushService.js'
 import * as errorReportService from '../services/errorReportService.js'
 
@@ -24,6 +25,7 @@ export const HANDLERS = {
   'jobs.cleanup': () => cleanupJobs(),
   'webhook.process': payload => processWebhookEvent(payload.eventId),
   'mercadopago.reconcile': () => reconcile(),
+  'apple.reconcile': () => appleService.reconcile(),
   'email.send': payload => sendEmail(payload),
   'billing.reminders': () => billingReminders(),
   'follow-emails.sweep': () => sweepFollowEmails(),
@@ -47,6 +49,7 @@ export const RECURRING = [
   { type: 'reservations.release', everyMinutes: 5 },
   { type: 'jobs.cleanup', everyMinutes: 24 * 60 },
   { type: 'mercadopago.reconcile', everyMinutes: 24 * 60 },
+  { type: 'apple.reconcile', everyMinutes: 24 * 60 },
   { type: 'billing.reminders', everyMinutes: 60 },
   { type: 'follow-emails.sweep', everyMinutes: 5 },
   { type: 'tokens.cleanup', everyMinutes: 24 * 60 },

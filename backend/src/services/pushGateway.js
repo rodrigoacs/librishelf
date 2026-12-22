@@ -1,5 +1,6 @@
 import http2 from 'node:http2'
 import jwt from 'jsonwebtoken'
+import { envKey } from '../utils/keys.js'
 
 /**
  * Entrega dos avisos no celular, sem SDK:
@@ -23,7 +24,6 @@ const FCM_SCOPE = 'https://www.googleapis.com/auth/firebase.messaging'
 const APNS_TOKEN_MS = 40 * 60 * 1000
 
 const env = name => process.env[name]?.trim() || ''
-const pem = name => env(name).replaceAll('\\n', '\n')
 
 const CONFIGURED = {
   ios: () => Boolean(env('APNS_KEY') && env('APNS_KEY_ID') && env('APNS_TEAM_ID')),
@@ -39,7 +39,7 @@ let apnsToken = null
 
 function apnsAuthorization() {
   if (!apnsToken || Date.now() - apnsToken.at > APNS_TOKEN_MS) {
-    const value = jwt.sign({}, pem('APNS_KEY'), { algorithm: 'ES256', keyid: env('APNS_KEY_ID'), issuer: env('APNS_TEAM_ID') })
+    const value = jwt.sign({}, envKey('APNS_KEY'), { algorithm: 'ES256', keyid: env('APNS_KEY_ID'), issuer: env('APNS_TEAM_ID') })
     apnsToken = { value, at: Date.now() }
   }
   return `bearer ${apnsToken.value}`
@@ -99,7 +99,7 @@ let googleToken = null
 
 async function googleAccessToken() {
   if (googleToken && Date.now() < googleToken.until) return googleToken.value
-  const assertion = jwt.sign({ scope: FCM_SCOPE }, pem('FCM_PRIVATE_KEY'), {
+  const assertion = jwt.sign({ scope: FCM_SCOPE }, envKey('FCM_PRIVATE_KEY'), {
     algorithm: 'RS256', issuer: env('FCM_CLIENT_EMAIL'), audience: GOOGLE_TOKEN_URL, expiresIn: '1h'
   })
   const response = await fetch(GOOGLE_TOKEN_URL, {
