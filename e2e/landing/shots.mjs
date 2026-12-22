@@ -20,64 +20,16 @@
 // Celular de 412 × 892 em 2x, tema escuro, pt-BR, sem animação. Cada print sai
 // em AVIF (principal) e WebP (reserva do <picture>), com 824 px de largura.
 import { createRequire } from 'node:module'
-import { mkdir, readFile } from 'node:fs/promises'
+import { mkdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { chromium } from '@playwright/test'
+import { BASE, SHOTS, open, settle, signIn } from './screens.mjs'
 
 const sharp = createRequire(new URL('../../backend/package.json', import.meta.url))('sharp')
 
-const BASE = process.env.BASE || 'http://localhost:5181'
-const USER = process.env.SHOTS_USER || 'maria'
-const PASSWORD = process.env.SHOTS_PASSWORD || 'senha12345'
 const OUT = new URL('../../frontend/src/assets/landing/', import.meta.url)
 const REVIEW = new URL('../.tmp/landing/review/', import.meta.url)
 const PHONE = { width: 412, height: 892 }
-const YEAR = new Date().getFullYear()
-
-// Espera as imagens que estão carregando (as lazy fora da tela nunca
-// terminam: o limite de 5 s evita travar)
-async function settle(page) {
-  await page.waitForLoadState('networkidle')
-  await page.evaluate(() => Promise.race([
-    Promise.all([...document.images].filter(img => !img.complete && img.loading !== 'lazy')
-      .map(img => new Promise(done => { img.onload = img.onerror = done }))),
-    new Promise(done => setTimeout(done, 5000))
-  ]))
-  await page.waitForTimeout(700)
-}
-
-async function open(page, path) {
-  await page.goto(path)
-  await settle(page)
-}
-
-async function scrollToLocator(page, locator, offset) {
-  const top = await locator.evaluate(el => el.getBoundingClientRect().top + window.scrollY)
-  await page.evaluate(y => window.scrollTo({ top: y, behavior: 'instant' }), Math.max(0, top - offset))
-  await page.waitForTimeout(500)
-}
-
-// Nome do arquivo → como chegar na tela. Os nomes são os de components/landing/shots.js.
-const SHOTS = {
-  async home(page) { await open(page, '/') },
-  async library(page) { await open(page, '/books') },
-  async add(page) {
-    await open(page, '/')
-    await page.getByRole('button', { name: 'Adicionar livro', exact: true }).locator('visible=true').first().click()
-    await page.getByRole('dialog', { name: 'Adicionar livro' }).waitFor()
-    await page.waitForTimeout(600)
-  },
-  async reading(page) {
-    await open(page, '/')
-    await page.locator('.reading-card .title-btn').first().click()
-    await page.getByRole('dialog').first().waitFor()
-    await settle(page)
-  },
-  async public(page) { await open(page, `/u/${USER}`) },
-  async dashboard(page) { await open(page, '/dashboard') },
-  async year(page) { await open(page, `/year/${YEAR}`) },
-  async import(page) { await open(page, '/import') }
-}
 
 async function save(name, png) {
   const image = sharp(png)
@@ -98,16 +50,6 @@ async function phoneContext(browser) {
     colorScheme: 'dark',
     reducedMotion: 'reduce'
   })
-}
-
-async function signIn(context) {
-  const login = await context.request.post('/api/auth/login', { data: { username: USER, password: PASSWORD } })
-  if (!login.ok()) throw new Error(`login: ${login.status()} ${await login.text()}`)
-  // Termos vigentes aceitos pela API: senão o aviso cobre a tela
-  const site = await readFile(new URL('../../frontend/src/config/site.js', import.meta.url), 'utf8')
-  const version = site.match(/TERMS_VERSION = '([^']+)'/)[1]
-  const terms = await context.request.post('/api/auth/me/terms', { data: { version } })
-  if (!terms.ok()) throw new Error(`termos: ${terms.status()} ${await terms.text()}`)
 }
 
 async function appShots(browser, names) {
