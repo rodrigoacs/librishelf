@@ -3,8 +3,15 @@ import * as authRepository from '../repositories/authRepository.js'
 import STATUS from '../utils/statusCodes.js'
 import { httpError } from '../utils/httpError.js'
 import * as followEmails from './followEmailService.js'
+import * as push from './pushService.js'
 
 const FEED_PAGE_SIZE = 30
+
+/** Avisos por e-mail e no celular (se a pessoa quer); não espera o envio. */
+function announce(userId, kind, actorId) {
+  void followEmails.notify(userId, kind, actorId)
+  void push.notifyFollow(userId, kind, actorId)
+}
 
 // Mesmo erro para "não existe" e "não aceita seguidores": não confirma contas.
 const NOT_AVAILABLE = 'Leitor não encontrado ou não aceita seguidores.'
@@ -33,8 +40,7 @@ export async function requestFollow(viewerId, username) {
   }
 
   const status = await socialRepository.requestFollow(viewerId, target.id)
-  // Aviso por e-mail (se a pessoa quer); não espera o envio
-  if (status === 'pending') void followEmails.notify(target.id, 'request', viewerId)
+  if (status === 'pending') announce(target.id, 'request', viewerId)
   return { username: target.name, status }
 }
 
@@ -52,7 +58,7 @@ export async function acceptRequest(viewerId, username) {
   const accepted = await socialRepository.acceptFollow(follower.id, viewerId)
   if (!accepted) throw httpError('Pedido não encontrado.', STATUS.NOT_FOUND, 'REQUEST_NOT_FOUND')
   await followEmails.withdraw(viewerId, 'request', follower.id)
-  void followEmails.notify(follower.id, 'accepted', viewerId)
+  announce(follower.id, 'accepted', viewerId)
   return { username: follower.name, status: 'accepted' }
 }
 

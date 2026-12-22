@@ -1,3 +1,4 @@
+import * as push from './pushService.js'
 import fs from 'fs/promises'
 import path from 'path'
 import sharp from 'sharp'
@@ -212,11 +213,13 @@ export async function setReminder(userId, loanId, remind) {
 }
 
 // Um aviso por prazo: dedupe_key com o empréstimo e a data
-function scheduleReminder(loan) {
-  const runAt = new Date(`${loan.due_on}T${String(REMINDER_HOUR_UTC).padStart(2, '0')}:00:00Z`)
+async function scheduleReminder(loan) {
+  const day = new Date(`${loan.due_on}T${String(REMINDER_HOUR_UTC).padStart(2, '0')}:00:00Z`)
+  const runAt = day > new Date() ? day : null
+  await push.scheduleLoan(loan, runAt)
   return enqueue(EMAIL_JOB, { kind: 'loan_reminder', loanId: loan.id, dueOn: loan.due_on }, {
     dedupeKey: `email:loan-reminder:${loan.id}:${loan.due_on}`,
-    runAt: runAt > new Date() ? runAt : null,
+    runAt,
     maxAttempts: 6
   })
 }

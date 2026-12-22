@@ -1,5 +1,6 @@
 import { cleanup } from '../queue.js'
 import { deleteStale as deleteStaleTokens } from '../../repositories/tokenRepository.js'
+import { deleteStale as deleteStaleDevices } from '../../services/pushService.js'
 import { purge as purgeEmailSends } from '../../services/emailQuota.js'
 import logger from '../../utils/logger.js'
 
@@ -16,9 +17,10 @@ export async function cleanupJobs() {
   return { removed, emailSends }
 }
 
-/** tokens.cleanup (diário): links de e-mail vencidos ou usados. Antes era um setInterval no server.js. */
+/** tokens.cleanup (diário): links de e-mail vencidos ou usados e aparelhos sem acesso. Antes era um setInterval no server.js. */
 export async function cleanupTokens() {
   const removed = await deleteStaleTokens()
   if (removed) logger.info('Links de e-mail antigos removidos', { removed })
-  return { removed }
+  const devices = await deleteStaleDevices()
+  return { removed, devices }
 }

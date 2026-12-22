@@ -1,3 +1,4 @@
+import { preferences as pushPreferences } from './pushService.js'
 import { db } from '../database/connection.js'
 import { DATA_QUERIES as q, REVIEW_QUERIES, LIST_QUERIES } from '../database/queries.js'
 import * as libraryRepository from '../repositories/libraryRepository.js'
@@ -100,7 +101,8 @@ export async function exportJson(userId) {
     },
     notifications: {
       followEmails: user.follow_emails,
-      locale: user.email_locale
+      locale: user.email_locale,
+      push: await pushPreferences(userId)
     },
     ...social,
     // Página pública (pacote 33): apresentação e favoritos (títulos, na ordem)

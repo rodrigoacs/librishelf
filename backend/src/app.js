@@ -30,6 +30,7 @@ import cspReportRoutes from './routes/cspReport.js'
 import clientErrorRoutes from './routes/clientErrors.js'
 import publicMetricsRoutes from './routes/publicMetrics.js'
 import onboardingRoutes from './routes/onboarding.js'
+import pushRoutes from './routes/push.js'
 import errorHandler from './middlewares/errorHandler.js'
 import { errorBody } from './utils/httpError.js'
 import { corsFor } from './config/corsOptions.js'
@@ -72,6 +73,7 @@ app.use('/lists', listRoutes)
 app.use('/admin', adminRoutes)
 app.use('/plan', planRoutes)
 app.use('/onboarding', onboardingRoutes)
+app.use('/push', pushRoutes)
 app.use('/webhooks', webhookRoutes)
 app.use('/csp-report', cspReportRoutes)
 app.use('/client-errors', clientErrorRoutes)

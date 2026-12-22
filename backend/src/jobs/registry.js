@@ -6,6 +6,7 @@ import { runImport, runCovers, cleanup as cleanupImports } from '../services/imp
 import { processWebhookEvent } from './handlers/webhooks.js'
 import { reconcile } from './handlers/reconcile.js'
 import * as backupService from '../services/backupService.js'
+import * as pushService from '../services/pushService.js'
 import * as errorReportService from '../services/errorReportService.js'
 
 /**
@@ -32,6 +33,7 @@ export const HANDLERS = {
   'imports.cleanup': () => cleanupImports(),
   'backups.sweep': () => backupService.sweep(),
   'backup.create': payload => backupService.create(payload),
+  'push.send': payload => pushService.send(payload),
   'errors.digest': () => errorReportService.digest(),
 }
 
