@@ -10,7 +10,6 @@ import { removeUserFiles as removeBackupFiles } from './backupService.js'
 import { removeUserFiles as removeProfileCoverFiles } from './personalizationService.js'
 import logger from '../utils/logger.js'
 import bcrypt from 'bcrypt'
-import jwt from 'jsonwebtoken'
 import crypto from 'node:crypto'
 import * as tokenRepository from '../repositories/tokenRepository.js'
 import { sendMail } from './mailService.js'
@@ -19,11 +18,10 @@ import * as followEmailService from './followEmailService.js'
 import { httpError } from '../utils/httpError.js'
 import { isReservedUsername } from '../utils/reservedNames.js'
 import { isValidEmail, normalizeEmail } from '../utils/email.js'
-import { sessionKey } from '../utils/keys.js'
+import { issueMediaToken, issueSessionToken, renewAppToken } from '../utils/sessionToken.js'
 import { TERMS_VERSION } from '../config/terms.js'
 import { sanitizeUtm } from '../utils/utm.js'
 
-const TOKEN_TTL = '7d'
 const BCRYPT_ROUNDS = 10
 const UNIQUE_VIOLATION = '23505'
 const MAX_USERNAME_LENGTH = 50
@@ -61,16 +59,9 @@ async function consumeLinkToken(raw, purpose) {
   return tokenRepository.consumeToken(hashToken(raw), purpose)
 }
 
-/**
- * Token da sessão (cookie httpOnly). O jti identifica esta sessão: "Sair"
- * guarda o jti em revoked_sessions e o middleware passa a recusá-lo.
- */
-function issueToken(user) {
-  return jwt.sign(
-    { id: user.id, username: user.name },
-    sessionKey(),
-    { expiresIn: TOKEN_TTL, algorithm: 'HS256', jwtid: crypto.randomBytes(16).toString('base64url') }
-  )
+/** Só para o app, no /auth/me: token das imagens e, uma vez por semana, o de sessão novo. */
+function appSession(session, name) {
+  return { token: renewAppToken(session, name), mediaToken: issueMediaToken(session) }
 }
 
 function toProfile(user) {
@@ -107,7 +98,8 @@ async function verifyCurrentPassword(userId, password) {
   return user.password_hash
 }
 
-async function loginUser(username, password) {
+/** app: sessão longa, para o token guardado no aparelho (utils/sessionToken.js). */
+async function loginUser(username, password, { app = false } = {}) {
   if (!isNonEmptyString(username) || typeof password !== 'string' || password.length === 0) {
     throw httpError('Informe usuário e senha.', STATUS.BAD_REQUEST, 'CREDENTIALS_REQUIRED')
   }
@@ -129,7 +121,7 @@ async function loginUser(username, password) {
   await authRepository.markLogin(user.id)
 
   return {
-    token: issueToken(user),
+    token: issueSessionToken(user, { app }),
     user: { id: user.id, name: user.name, email: user.email }
   }
 }
@@ -291,7 +283,7 @@ async function resetPassword(token, newPassword) {
  * password_changed_at faz o middleware recusar todos os tokens anteriores,
  * derrubando as outras sessões.
  */
-async function changePassword(userId, currentPassword, newPassword) {
+async function changePassword(userId, currentPassword, newPassword, { app = false } = {}) {
   const currentHash = await verifyCurrentPassword(userId, currentPassword)
 
   const passwordCheck = validatePassword(newPassword)
@@ -308,7 +300,7 @@ async function changePassword(userId, currentPassword, newPassword) {
 
   const user = await authRepository.getUserById(userId)
 
-  return { token: issueToken(user), user: toProfile(user) }
+  return { token: issueSessionToken(user, { app }), user: toProfile(user) }
 }
 
 /**
@@ -442,7 +434,7 @@ async function changeEmail(userId, password, newEmail, locale) {
  * Trocar o nome de usuário (também muda o link /u/<nome>). Mesmas regras do
  * cadastro; não pode repetir o de outra pessoa nem com outras maiúsculas.
  */
-async function changeUsername(userId, password, newName) {
+async function changeUsername(userId, password, newName, { app = false } = {}) {
   await verifyCurrentPassword(userId, password)
 
   const name = typeof newName === 'string' ? newName.trim() : ''
@@ -470,7 +462,7 @@ async function changeUsername(userId, password, newName) {
   if (!updated) throw httpError('Usuário não encontrado.', STATUS.NOT_FOUND, 'USER_NOT_FOUND')
 
   logger.info('Nome de usuário trocado', { userId })
-  return { token: issueToken(updated), user: toProfile(updated) }
+  return { token: issueSessionToken(updated, { app }), user: toProfile(updated) }
 }
 
 async function deleteAccount(userId, password) {
@@ -498,6 +490,7 @@ async function deleteAccount(userId, password) {
 }
 
 export {
+  appSession,
   verifyCurrentPassword,
   loginUser,
   registerUser,

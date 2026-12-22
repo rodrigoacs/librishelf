@@ -43,15 +43,20 @@ function receiveAvatar(req, res, next) {
 
 const router = express.Router()
 
+/** Sessão aberta: o site recebe o cookie; o app, o token no corpo. */
+function sendSession(req, res, { token, user }) {
+  if (req.appClient) return res.status(STATUS.OK).json({ user, token })
+  res.cookie(AUTH_COOKIE_NAME, token, authCookieOptions)
+  res.status(STATUS.OK).json({ user })
+}
+
+const isApp = req => ({ app: Boolean(req.appClient) })
+
 router.post('/login', loginLimiter, async (req, res) => {
   try {
     const { username, password } = req.body ?? {}
 
-    const result = await authService.loginUser(username, password)
-
-    res.cookie(AUTH_COOKIE_NAME, result.token, authCookieOptions)
-    res.status(STATUS.OK).json({ user: result.user })
-
+    sendSession(req, res, await authService.loginUser(username, password, isApp(req)))
   } catch (error) {
     sendError(res, error, 'Erro no login')
   }
@@ -88,7 +93,10 @@ router.get('/me', authenticateToken, async (req, res) => {
       onboardingService.statusOf(req.user.id)
     ])
 
-    res.status(STATUS.OK).json({ user: { ...user, plan, badges, personalization, terms, onboarding } })
+    res.status(STATUS.OK).json({
+      user: { ...user, plan, badges, personalization, terms, onboarding },
+      ...(req.appClient && { session: authService.appSession(req.user, user.name) })
+    })
   } catch (error) {
     sendError(res, error, 'Erro ao buscar usuário')
   }
@@ -116,11 +124,8 @@ router.put('/password', authenticateToken, sensitiveLimiter, async (req, res) =>
   try {
     const { currentPassword, newPassword } = req.body ?? {}
 
-    const result = await authService.changePassword(req.user.id, currentPassword, newPassword)
-
     // Sessão atual continua com um token novo; as demais caem no middleware.
-    res.cookie(AUTH_COOKIE_NAME, result.token, authCookieOptions)
-    res.status(STATUS.OK).json({ user: result.user })
+    sendSession(req, res, await authService.changePassword(req.user.id, currentPassword, newPassword, isApp(req)))
   } catch (error) {
     sendError(res, error, 'Erro ao trocar senha')
   }
@@ -186,9 +191,7 @@ router.patch('/me/email', authenticateToken, sensitiveLimiter, async (req, res) 
 router.patch('/me/username', authenticateToken, sensitiveLimiter, async (req, res) => {
   try {
     const { username, password } = req.body ?? {}
-    const result = await authService.changeUsername(req.user.id, password, username)
-    res.cookie(AUTH_COOKIE_NAME, result.token, authCookieOptions)
-    res.status(STATUS.OK).json({ user: result.user })
+    sendSession(req, res, await authService.changeUsername(req.user.id, password, username, isApp(req)))
   } catch (error) {
     sendError(res, error, 'Erro ao trocar nome de usuário')
   }

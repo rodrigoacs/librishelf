@@ -32,7 +32,8 @@ import publicMetricsRoutes from './routes/publicMetrics.js'
 import onboardingRoutes from './routes/onboarding.js'
 import errorHandler from './middlewares/errorHandler.js'
 import { errorBody } from './utils/httpError.js'
-import corsOptions from './config/corsOptions.js'
+import { corsFor } from './config/corsOptions.js'
+import appClient from './middlewares/appClient.js'
 import trustProxy from './config/trustProxy.js'
 
 const app = express()
@@ -40,7 +41,8 @@ const app = express()
 app.set('trust proxy', trustProxy)
 app.disable('x-powered-by')
 
-app.use(cors(corsOptions))
+app.use(cors(corsFor))
+app.use(appClient)
 app.use(express.json())
 app.use(cookieParser())
 

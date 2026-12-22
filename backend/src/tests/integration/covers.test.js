@@ -57,6 +57,15 @@ describe('Capas com controle de acesso', () => {
     expect(jpg.headers['content-type']).toBe('image/jpeg')
   })
 
+  it('no app, o dono vê pelo token de imagens na URL; outra pessoa, não', async () => {
+    const mediaOf = async user => {
+      const res = await request(app).get('/auth/me').set(auth(user)).set('X-Librishelf-App', 'ios/1.0.0')
+      return encodeURIComponent(res.body.session.mediaToken)
+    }
+    expect((await request(app).get(`/uploads/${bookId}.avif?media=${await mediaOf('dona')}`)).statusCode).toBe(200)
+    expect((await request(app).get(`/uploads/${bookId}.avif?media=${await mediaOf('outra')}`)).statusCode).toBe(404)
+  })
+
   it('responde 304 quando o navegador já tem a capa', async () => {
     const first = await request(app).get(`/uploads/${bookId}.avif`).set(cookie('dona'))
     const again = await request(app).get(`/uploads/${bookId}.avif`).set(cookie('dona')).set('If-None-Match', first.headers.etag)

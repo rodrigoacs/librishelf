@@ -1,4 +1,5 @@
 import logger from '../utils/logger.js'
+import { APP_ORIGINS } from './appClient.js'
 
 const DEFAULT_DEV_ORIGINS = [
   'http://localhost:5173',
@@ -32,6 +33,21 @@ const corsOptions = {
     return callback(err)
   },
   credentials: true
+}
+
+// Apps das lojas: sem credentials, o navegador não aceita nem manda cookie. O
+// https://localhost do Android também pode ser servido por qualquer pessoa na
+// própria máquina, e assim não alcança a sessão aberta no site.
+const appCorsOptions = {
+  origin: APP_ORIGINS,
+  credentials: false,
+  exposedHeaders: ['Content-Disposition'],
+  maxAge: 600
+}
+
+/** Escolhe as opções pela origem (formato aceito pelo pacote cors). */
+export function corsFor(req, callback) {
+  callback(null, APP_ORIGINS.includes(req.get('Origin')) ? appCorsOptions : corsOptions)
 }
 
 export default corsOptions

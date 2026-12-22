@@ -4,6 +4,7 @@ import { errorBody } from '../utils/httpError.js'
 import STATUS from '../utils/statusCodes.js'
 import * as authRepository from '../repositories/authRepository.js'
 import { sessionKey, JWT_ALGORITHMS } from '../utils/keys.js'
+import { verifyMediaToken } from '../utils/sessionToken.js'
 
 // Último acesso: grava no máximo uma vez por hora por pessoa
 const SEEN_EVERY_MS = 60 * 60 * 1000
@@ -29,18 +30,36 @@ function extractToken(req) {
   return null
 }
 
+// Imagens que dependem de quem pede. Só nelas o app usa o token da URL.
+const MEDIA_PATHS = [
+  /^\/uploads\/[^/]+$/,
+  /^\/avatars\/[^/]+\/[^/]+$/,
+  /^\/profile-covers\/[^/]+\/[^/]+$/,
+  /^\/collection\/books\/\d+\/photos\/\d+$/,
+  /^\/isbn\/cover\/\d+$/
+]
+
+function extractMediaToken(req) {
+  const token = req.query?.media
+  if (typeof token !== 'string' || req.method !== 'GET') return null
+  const path = req.originalUrl.split('?')[0]
+  return MEDIA_PATHS.some(pattern => pattern.test(path)) ? token : null
+}
+
 const INVALID = { error: 'Sessão inválida. Entre de novo.', code: 'SESSION_INVALID' }
 const REVOKED = { error: 'Sua sessão foi encerrada. Entre de novo.', code: 'SESSION_REVOKED' }
+
+const verifySession = token => jwt.verify(token, sessionKey(), { algorithms: JWT_ALGORITHMS })
 
 /**
  * Lê e confere a assinatura do JWT da sessão. → { decoded } ou { error, code }.
  * Só aceita tokens de sessão: com jti (tokens anteriores ao "Sair" que
  * encerra a sessão não têm) e sem `purpose` (tokens de outras finalidades).
  */
-function decodeSession(token) {
+function decodeSession(token, verify = verifySession) {
   let decoded
   try {
-    decoded = jwt.verify(token, sessionKey(), { algorithms: JWT_ALGORITHMS })
+    decoded = verify(token)
   } catch (err) {
     return err.name === 'TokenExpiredError'
       ? { error: 'Sua sessão expirou. Entre de novo.', code: 'SESSION_EXPIRED' }
@@ -58,9 +77,10 @@ function decodeSession(token) {
  */
 export async function resolveSession(req) {
   const token = extractToken(req)
-  if (!token) return { error: 'Faça login para continuar.', code: 'AUTH_REQUIRED' }
+  const mediaToken = token ? null : extractMediaToken(req)
+  if (!token && !mediaToken) return { error: 'Faça login para continuar.', code: 'AUTH_REQUIRED' }
 
-  const { decoded, ...failure } = decodeSession(token)
+  const { decoded, ...failure } = token ? decodeSession(token) : decodeSession(mediaToken, verifyMediaToken)
   if (!decoded) return failure
 
   const session = await authRepository.getSessionById(decoded.id, decoded.jti)
