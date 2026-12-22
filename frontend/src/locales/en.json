@@ -588,11 +588,12 @@
         "paragraphs": [
           "Account data: username, email and password. Your password is stored securely and nobody can read it, not even us.",
           "Content you add: your books and their details (title, authors, publisher, ISBN, series, categories, dates, ratings, reading status, reading history and progress, and goals), personal notes and the covers you upload. Personal notes are yours only: they never appear in your public library.",
-          "Access data: the IP address of your visits is used briefly, only to protect the service from abuse such as repeated login attempts. We also keep the date and time of your last sign-in and last visit, to know how many accounts are in use. When you sign out, we keep an identifier of that session until it expires (at most 7 days), only so it can no longer be used. Server logs do not keep your email address: for emails we send, only the domain (such as gmail.com).",
+          "Access data: the IP address of your visits is used briefly, only to protect the service from abuse such as repeated login attempts. We also keep the date and time of your last sign-in and last visit, to know how many accounts are in use. When you sign out, we keep an identifier of that session until it expires (at most 7 days on the website and 90 in the app), only so it can no longer be used. Server logs do not keep your email address: for emails we send, only the domain (such as gmail.com).",
           "Profile, if you choose to fill it in: photo, a short bio (up to 160 characters), up to 5 favorite books and, with Pro, a background cover (one of your books or an image you upload).",
           "Collection: for loans, the borrower's name, the dates and the due date. With Pro, also the copy's location, the price paid, its value and photos of the copy. For borrowers, a first name or nickname is enough.",
           "Plan: which plan you have, since when and until when, and the history of your purchases (see Payments).",
-          "Sign-up source: if you came through one of our promotion links (such as an ad), we store the name of that campaign in your account. It is only used to know which promotions bring readers. It does not come from any third-party service."
+          "Sign-up source: if you came through one of our promotion links (such as an ad), we store the name of that campaign in your account. It is only used to know which promotions bring readers. It does not come from any third-party service.",
+          "In the mobile app: if you turn on notifications, we keep the code that Apple or Google gives your device to deliver them, the system (iOS or Android) and the language. When you sign out, the code stops being used immediately and is deleted within 90 days."
         ]
       },
       {
@@ -608,7 +609,8 @@
         "paragraphs": [
           "Pro plan payments are made through Mercado Pago, which handles payment data as an independent controller, under its own privacy policy. To open the payment, we send Mercado Pago your email, the plan, the amount and a purchase code.",
           "We never receive the card number, the CPF, the full name or the address of the payer. From Mercado Pago we keep only what is needed to grant Pro and keep records: the payment code, status, amount, method (card or Pix), installments and dates.",
-          "Payment records are kept after the account is deleted, no longer linked to it, for the period required by tax law and to handle refund requests and disputes."
+          "Payment records are kept after the account is deleted, no longer linked to it, for the period required by tax law and to handle refund requests and disputes.",
+          "On iPhone, the Pro subscription is made through the App Store, and Apple handles payment data under its own privacy policy. We create a random code to link the purchase to your account and receive from Apple only the subscription identifier, the plan, status, amount and dates."
         ]
       },
       {
@@ -662,7 +664,8 @@
           "We only use your email for account matters: confirming the address when you sign up and sending the password recovery link when you ask for it. We don't send marketing.",
           "If you turn on email notifications in Account, we also let you know when someone asks to follow you or accepts your request, at most one email every few hours. Every notification has a one-click unsubscribe link.",
           "Password and confirmation links are short-lived (1 hour for the password, 3 days for confirmation), work only once, and we only store an encrypted version of them.",
-          "With Pro or the free trial, we also send emails about the plan: payment confirmed or declined, a reminder before a non-renewing plan ends and the end of the trial. If you turn these options on, we let you know when a backup is ready and remind you of loan due dates."
+          "With Pro or the free trial, we also send emails about the plan: payment confirmed or declined, a reminder before a non-renewing plan ends and the end of the trial. If you turn these options on, we let you know when a backup is ready and remind you of loan due dates.",
+          "Phone notifications: only if you turn them on in the app. They go through Apple's or Google's notification service, which receives the notification text and the device code. You choose the types in Account and can turn them off at any time."
         ]
       },
       {
@@ -679,13 +682,14 @@
           "Your theme and language preferences are saved only in your browser.",
           "When you open someone's public library, the browser notes that the visit for that day was already counted, so it isn't counted again. The note disappears when you close the tab.",
           "If you open Librishelf through a promotion link, the browser keeps the campaign name for up to 30 days, to link it to your sign-up if you create an account. It is deleted as soon as the account is created.",
-          "So the app can open without internet, your browser keeps the last version of the screens you saw (such as your library and the books you opened), the covers and your username. This stays on this device only, is kept for up to 7 days after the app last reached the server and is deleted when you sign out. If you sign out without internet, the app remembers it and closes the session on the server as soon as the connection is back."
+          "So the app can open without internet, your browser keeps the last version of the screens you saw (such as your library and the books you opened), the covers and your username. This stays on this device only, is kept for up to 7 days after the app last reached the server and is deleted when you sign out. If you sign out without internet, the app remembers it and closes the session on the server as soon as the connection is back.",
+          "The mobile app uses no cookie: access to your account is kept in the device's protected storage and lasts 90 days, renewed as you use it."
         ]
       },
       {
         "title": "How long we keep it",
         "paragraphs": [
-          "For as long as your account exists. When you delete your account, your data, photos, covers and backups are removed immediately, and the monthly subscription, if any, is canceled on Mercado Pago.",
+          "For as long as your account exists. When you delete your account, your data, photos, covers and backups are removed immediately, and the monthly subscription, if any, is canceled on Mercado Pago. A subscription made through the App Store can only be canceled by you, in your Apple account settings.",
           "Only payment records remain, no longer linked to the account, as explained in Payments.",
           "Server backups may keep this data for a limited period until they are replaced."
         ]

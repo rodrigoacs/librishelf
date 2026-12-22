@@ -588,11 +588,12 @@
         "paragraphs": [
           "Dados da conta: nome de usuário, e-mail e senha. A senha é guardada de forma protegida e ninguém consegue lê-la, nem nós.",
           "Conteúdo que você cadastra: seus livros e as informações deles (título, autores, editora, ISBN, série, categorias, datas, notas, status de leitura, histórico de leituras e progresso, e metas), anotações pessoais e as capas que você enviar. As anotações pessoais são só suas: nunca aparecem na biblioteca pública.",
-          "Dados de acesso: o endereço IP das suas visitas é usado por pouco tempo, só para proteger o serviço contra abuso, como tentativas repetidas de login. Também guardamos a data e a hora do seu último login e do seu último acesso, para sabermos quantas contas estão em uso. Quando você sai da conta, guardamos um identificador daquela sessão até ela vencer (no máximo 7 dias), só para que ela não possa mais ser usada. Os registros do servidor não guardam o seu e-mail: dos e-mails enviados, só o domínio (como gmail.com).",
+          "Dados de acesso: o endereço IP das suas visitas é usado por pouco tempo, só para proteger o serviço contra abuso, como tentativas repetidas de login. Também guardamos a data e a hora do seu último login e do seu último acesso, para sabermos quantas contas estão em uso. Quando você sai da conta, guardamos um identificador daquela sessão até ela vencer (no máximo 7 dias no site e 90 no aplicativo), só para que ela não possa mais ser usada. Os registros do servidor não guardam o seu e-mail: dos e-mails enviados, só o domínio (como gmail.com).",
           "Perfil, se você quiser preencher: foto, uma apresentação curta (até 160 caracteres), até 5 livros favoritos e, no Pro, uma capa de fundo (um livro seu ou uma imagem que você enviar).",
           "Coleção: nos empréstimos, o nome de quem pegou o livro, as datas e o prazo. No Pro, também a localização do exemplar, o preço pago, o valor e fotos do exemplar. Para quem pegou, o primeiro nome ou um apelido basta.",
           "Plano: qual plano você tem, desde quando e até quando, e o histórico das suas compras (veja Pagamentos).",
-          "Origem do cadastro: se você chegou por um link de divulgação nosso (como um anúncio), guardamos na sua conta o nome dessa campanha. Serve só para sabermos quais divulgações trazem leitores. Não vem de nenhum serviço de terceiros."
+          "Origem do cadastro: se você chegou por um link de divulgação nosso (como um anúncio), guardamos na sua conta o nome dessa campanha. Serve só para sabermos quais divulgações trazem leitores. Não vem de nenhum serviço de terceiros.",
+          "No aplicativo para celular: se você ativar os avisos, guardamos o código que a Apple ou o Google dão ao seu aparelho para entregá-los, o sistema (iOS ou Android) e o idioma. Quando você sai da conta, o código deixa de ser usado na hora e é apagado em até 90 dias."
         ]
       },
       {
@@ -608,7 +609,8 @@
         "paragraphs": [
           "Os pagamentos do plano Pro são feitos no Mercado Pago, que trata os dados de pagamento como controlador independente, pela política de privacidade dele. Para abrir o pagamento, enviamos ao Mercado Pago o seu e-mail, o plano, o valor e um código da compra.",
           "Nunca recebemos o número do cartão, o CPF, o nome completo ou o endereço de quem paga. Do Mercado Pago guardamos só o necessário para liberar o Pro e prestar contas: o código do pagamento, a situação, o valor, a forma (cartão ou Pix), as parcelas e as datas.",
-          "Os registros de pagamento continuam guardados depois da exclusão da conta, sem ligação com ela, pelo prazo exigido pela legislação fiscal e para atender a pedidos de reembolso e contestações."
+          "Os registros de pagamento continuam guardados depois da exclusão da conta, sem ligação com ela, pelo prazo exigido pela legislação fiscal e para atender a pedidos de reembolso e contestações.",
+          "No iPhone, a assinatura do Pro é feita pela App Store, e a Apple trata os dados de pagamento pela política de privacidade dela. Criamos um código aleatório para ligar a compra à sua conta e recebemos da Apple só o identificador da assinatura, o plano, a situação, o valor e as datas."
         ]
       },
       {
@@ -662,7 +664,8 @@
           "Usamos seu e-mail só para assuntos da sua conta: confirmar o endereço no cadastro e enviar o link de recuperação de senha quando você pedir. Não mandamos propaganda.",
           "Se você ligar os avisos por e-mail em Conta, também avisamos quando alguém pede para seguir você ou aceita o seu pedido, no máximo um e-mail a cada algumas horas. Todo aviso tem um link para descadastrar com um clique.",
           "Os links de senha e confirmação valem por pouco tempo (1 hora para a senha, 3 dias para a confirmação), funcionam uma vez só e guardamos apenas uma versão cifrada deles.",
-          "Com o Pro ou o teste grátis, também mandamos e-mails sobre o plano: pagamento confirmado ou recusado, aviso antes do fim de um plano sem renovação automática e o fim do teste. Se você ligar essas opções, avisamos quando um backup fica pronto e lembramos dos prazos de empréstimo."
+          "Com o Pro ou o teste grátis, também mandamos e-mails sobre o plano: pagamento confirmado ou recusado, aviso antes do fim de um plano sem renovação automática e o fim do teste. Se você ligar essas opções, avisamos quando um backup fica pronto e lembramos dos prazos de empréstimo.",
+          "Avisos no celular: só se você ativar no aplicativo. Eles passam pelo serviço de avisos da Apple ou do Google, que recebe o texto do aviso e o código do aparelho. Você escolhe os tipos em Conta e pode desligar quando quiser."
         ]
       },
       {
@@ -679,13 +682,14 @@
           "Suas preferências de tema e idioma ficam salvas só no seu navegador.",
           "Quando você abre a biblioteca pública de alguém, o navegador anota que a visita daquele dia já foi contada, para não contar de novo. A anotação some quando você fecha a aba.",
           "Se você abre o Librishelf por um link de divulgação, o navegador guarda o nome da campanha por até 30 dias, para ligá-lo ao cadastro se você criar a conta. Ele é apagado assim que a conta é criada.",
-          "Para o app abrir sem internet, o navegador guarda a última versão das telas que você viu (como sua biblioteca e os livros que abriu), as capas e seu nome de usuário. Isso fica só neste aparelho, vale por até 7 dias depois da última vez que o app falou com o servidor e é apagado quando você sai da conta. Se você sair sem internet, o app guarda o pedido e encerra a sessão no servidor assim que a conexão voltar."
+          "Para o app abrir sem internet, o navegador guarda a última versão das telas que você viu (como sua biblioteca e os livros que abriu), as capas e seu nome de usuário. Isso fica só neste aparelho, vale por até 7 dias depois da última vez que o app falou com o servidor e é apagado quando você sai da conta. Se você sair sem internet, o app guarda o pedido e encerra a sessão no servidor assim que a conexão voltar.",
+          "No aplicativo para celular não há cookie: o acesso à conta fica no armazenamento protegido do aparelho e vale por 90 dias, renovados com o uso."
         ]
       },
       {
         "title": "Por quanto tempo guardamos",
         "paragraphs": [
-          "Enquanto sua conta existir. Quando você exclui a conta, seus dados, fotos, capas e backups são removidos na hora, e a assinatura mensal, se houver, é cancelada no Mercado Pago.",
+          "Enquanto sua conta existir. Quando você exclui a conta, seus dados, fotos, capas e backups são removidos na hora, e a assinatura mensal, se houver, é cancelada no Mercado Pago. A assinatura feita pela App Store só você pode cancelar, nos ajustes da sua conta da Apple.",
           "Ficam só os registros de pagamento, sem ligação com a conta, como explicado em Pagamentos.",
           "Cópias de segurança do servidor podem manter esses dados por um período limitado, até serem substituídas."
         ]
