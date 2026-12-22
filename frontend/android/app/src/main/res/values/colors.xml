@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fundo do app (bg-app em main.css): a tela de abertura emenda na primeira tela -->
+    <color name="app_background">#F2F2F7</color>
+    <color name="colorPrimary">#0A68B4</color>
+    <color name="colorPrimaryDark">#07477D</color>
+    <color name="colorAccent">#0A68B4</color>
+</resources>

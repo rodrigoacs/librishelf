@@ -12,6 +12,7 @@
     "stack:down": "docker compose down -v",
     "test:stack": "cross-env E2E_BASE_URL=http://localhost:8090 E2E_FAKES_URL=http://localhost:4010 playwright test",
     "brand": "node brand/render.mjs",
+    "brand:apps": "node brand/app-icons.mjs",
     "landing:shots": "node landing/shots.mjs",
     "landing:review": "node landing/shots.mjs --review"
   },

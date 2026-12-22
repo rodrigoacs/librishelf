@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Librishelf</string>
+    <string name="title_activity_main">Librishelf</string>
+    <string name="package_name">com.librishelf.app</string>
+    <string name="custom_url_scheme">com.librishelf.app</string>
+</resources>

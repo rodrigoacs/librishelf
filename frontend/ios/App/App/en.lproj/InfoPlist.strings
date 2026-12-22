@@ -1,0 +1,2 @@
+NSCameraUsageDescription = "The camera reads book barcodes and photographs covers and copies.";
+NSPhotoLibraryUsageDescription = "So you can choose your profile photo, covers and photos of your copies.";

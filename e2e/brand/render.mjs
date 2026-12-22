@@ -7,9 +7,9 @@
 import { chromium } from '@playwright/test'
 import { readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
+import { frontend, sealSvg } from './seal.mjs'
 
 const here = path => fileURLToPath(new URL(path, import.meta.url))
-const frontend = path => here(`../../frontend/${path}`)
 
 // Fontes do app (as mesmas do @fontsource-variable), embutidas em base64: o
 // modelo é carregado por setContent e não lê arquivos locais
@@ -26,15 +26,6 @@ async function fontFaces() {
     return `@font-face { font-family: '${family}'; font-weight: 100 900; src: url(data:font/woff2;base64,${data}) format('woff2'); }`
   }))
   return faces.join('\n')
-}
-
-// Selo nas cores do tema escuro (pacote 45b): as duas imagens têm fundo escuro
-const DARK_SEAL = { '#0a68b4': '#3a86ff', '#07477d': '#1f5fc4', '#d3e6f7': '#dbe8ff' }
-
-async function sealSvg() {
-  let svg = await readFile(frontend('public/favicon.svg'), 'utf8')
-  for (const [light, dark] of Object.entries(DARK_SEAL)) svg = svg.replaceAll(light, dark)
-  return svg.replace('<svg ', '<svg width="100%" height="100%" ')
 }
 
 // Prints da landing (WebP) como data URL: o modelo não lê arquivos locais
