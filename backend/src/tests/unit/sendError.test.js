@@ -1,6 +1,11 @@
 import { jest } from '@jest/globals'
-import sendError from '../../utils/sendError.js'
 import STATUS from '../../utils/statusCodes.js'
+
+// O registro do erro grava no banco sem segurar a resposta. Aqui não há banco,
+// e a tentativa terminava depois do Jest e derrubava a suíte no Node 22.
+const recordServerError = jest.fn()
+jest.unstable_mockModule('../../services/errorReportService.js', () => ({ recordServerError }))
+const { default: sendError } = await import('../../utils/sendError.js')
 
 function buildRes() {
   const res = {}
@@ -18,6 +23,7 @@ describe('sendError', () => {
   let consoleErrorSpy
 
   beforeEach(() => {
+    recordServerError.mockClear()
     consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => { })
   })
 
@@ -35,6 +41,7 @@ describe('sendError', () => {
     expect(res.status).toHaveBeenCalledWith(STATUS.FORBIDDEN)
     expect(res.json).toHaveBeenCalledWith({ error: 'Sem permissão.' })
     expect(consoleErrorSpy).not.toHaveBeenCalled()
+    expect(recordServerError).not.toHaveBeenCalled()
   })
 
   it('erro não controlado (sem .status, ex.: driver pg): esconde a mensagem original do cliente', () => {
@@ -61,6 +68,7 @@ describe('sendError', () => {
     expect(logged.level).toBe('error')
     expect(logged.message).toBe('Erro ao buscar livro')
     expect(logged.meta.message).toBe(error.message)
+    expect(recordServerError).toHaveBeenCalledWith(expect.objectContaining({ context: 'Erro ao buscar livro', error }))
   })
 
   it('erro não controlado sem contexto informado: ainda loga, com rótulo genérico', () => {
