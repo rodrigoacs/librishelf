@@ -58,7 +58,7 @@
             class="pro-hint"
           >
             {{ t('collection.loan.remindPro') }}
-            <router-link :to="{ name: 'pricing', query: { feature: 'collector' } }">{{ t('pro.notice.plans') }}</router-link>
+            <router-link :to="{ name: 'pricing', query: { feature: 'collector' } }">{{ t(PRO_SALES === 'none' ? 'pro.notice.about' : 'pro.notice.plans') }}</router-link>
           </p>
 
           <div class="actions">
@@ -257,12 +257,12 @@
               :key="photo.id"
             >
               <a
-                :href="`${API_URL}${photo.url}?size=lg`"
+                :href="photoUrl(photo, 'lg')"
                 target="_blank"
                 rel="noopener"
               >
                 <img
-                  :src="`${API_URL}${photo.url}?size=sm`"
+                  :src="photoUrl(photo, 'sm')"
                   :alt="t('collection.photos.alt', { title: bookTitle })"
                   loading="lazy"
                 >
@@ -318,6 +318,8 @@ import { usePlan } from '../../services/plan.js'
 import { useToast } from '../../services/toast.js'
 import { useConfirm } from '../../services/confirm.js'
 import { API_URL } from '../../config/site.js'
+import { PRO_SALES } from '../../config/app.js'
+import { withMedia } from '../../services/appSession.js'
 import AppButton from '../ui/AppButton.vue'
 import AppSwitch from '../ui/AppSwitch.vue'
 import TextField from '../form/TextField.vue'
@@ -330,6 +332,7 @@ const props = defineProps({
   bookTitle: { type: String, default: '' }
 })
 
+const photoUrl = (photo, size) => withMedia(`${API_URL}${photo.url}?size=${size}`)
 const { t } = useI18n()
 const { canUse } = usePlan()
 const toast = useToast()

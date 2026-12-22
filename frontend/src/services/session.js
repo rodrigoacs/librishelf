@@ -1,6 +1,8 @@
 import { ref, computed } from 'vue'
 import api from './api.js'
 import { clearUserData } from './pwa.js'
+import { forgetSession } from './appSession.js'
+import { IS_APP } from '../config/app.js'
 
 /**
  * Estado da sessão em memória. O cookie httpOnly é a fonte da verdade; aqui só
@@ -17,9 +19,9 @@ let pending = null
 // /api/auth). Para o app abrir offline em modo leitura, fica guardado o
 // perfil da última sessão confirmada pelo servidor (sai ao sair da conta).
 const LAST_USER_KEY = 'librishelf:last-user'
-// O perfil guardado vale o mesmo que o cookie da sessão (7 dias): depois
-// disso a sessão já venceu no servidor e o modo offline não abre mais.
-const OFFLINE_TTL_MS = 7 * 24 * 60 * 60 * 1000
+// O perfil guardado vale o mesmo que a sessão (7 dias no site, 90 no app):
+// depois disso ela já venceu no servidor e o modo offline não abre mais.
+const OFFLINE_TTL_MS = (IS_APP ? 90 : 7) * 24 * 60 * 60 * 1000
 // "Sair" sem conexão: o cookie ainda vale no servidor. Fica marcado aqui e a
 // próxima verificação de sessão encerra no servidor antes de qualquer coisa.
 const PENDING_LOGOUT_KEY = 'librishelf:pending-logout'
@@ -97,7 +99,8 @@ export function setUser(profile) {
   // Outra conta neste navegador: o que estava guardado offline era da anterior
   const previous = lastUser()
   if (previous && profile && previous.id !== profile.id) clearUserData()
-  user.value = profile
+  // A administração é só do site (pede a senha de novo por cookie)
+  user.value = IS_APP && profile ? { ...profile, isAdmin: false } : profile
   checkedAt = Date.now()
   rememberUser(profile)
   // Entrou de novo com o servidor respondendo: não há saída pendente a repetir
@@ -128,6 +131,8 @@ export function clearSession() {
   pending = null
   rememberUser(null)
   clearUserData()
+  // Saída pendente: no app, só com o token dá para encerrar no servidor depois
+  if (!hasPendingLogout()) forgetSession()
 }
 
 /** Garante uma sessão válida. Usa o cache por até SESSION_TTL_MS, a não ser com { force: true }. */

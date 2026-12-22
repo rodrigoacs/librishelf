@@ -49,6 +49,7 @@
         <SettingsPersonalization />
         <SettingsBackup />
         <SettingsPrivacy />
+        <SettingsPush v-if="SettingsPush && PUSH_AVAILABLE" />
         <SettingsNotifications />
         <SettingsSecurity />
         <SettingsData />
@@ -79,7 +80,7 @@
 </template>
 
 <script setup>
-import { ref, watch, onBeforeUnmount, onMounted } from 'vue'
+import { defineAsyncComponent, ref, watch, onBeforeUnmount, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '../components/ui/PageHeader.vue'
@@ -98,12 +99,18 @@ import SettingsNotifications from '../components/settings/SettingsNotifications.
 import SettingsSecurity from '../components/settings/SettingsSecurity.vue'
 import SettingsData from '../components/settings/SettingsData.vue'
 import SettingsDeleteAccount from '../components/settings/SettingsDeleteAccount.vue'
+import { PUSH_AVAILABLE } from '../config/app.js'
 import { currentUser } from '../services/session.js'
 import { setTabBarHidden } from '../services/appNav.js'
 import { useIsPhone } from '../composables/useIsPhone.js'
 import { useDrag } from '../composables/useDrag.js'
 import { useLogout } from '../composables/useLogout.js'
 import { shouldComplete } from '../utils/motion.js'
+
+// Só no app: o código dos avisos não entra no site (config/app.js)
+const SettingsPush = import.meta.env.MODE === 'app'
+  ? defineAsyncComponent(() => import('../components/settings/SettingsPush.vue'))
+  : null
 
 const { t } = useI18n()
 const router = useRouter()

@@ -47,6 +47,7 @@ import { useI18n } from 'vue-i18n'
 import SettingsGroup from './SettingsGroup.vue'
 import SettingsRow from './SettingsRow.vue'
 import api from '../../services/api.js'
+import { saveFile } from '../../services/saveFile.js'
 import { useToast } from '../../services/toast.js'
 
 const { t } = useI18n()
@@ -59,14 +60,7 @@ async function downloadExport(format) {
   exporting.value = format
   try {
     const { blob, filename } = await api.exportData(format)
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = filename
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    await saveFile(blob, filename)
   } catch (error) {
     toast.add({ severity: 'error', detail: error.message, life: 4000 })
   } finally {

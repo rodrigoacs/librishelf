@@ -122,6 +122,7 @@
 </template>
 
 <script setup>
+import { SITE_URL } from '../config/app.js'
 import PageHeader from '../components/ui/PageHeader.vue'
 import PublicBar from '../components/PublicBar.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -196,7 +197,7 @@ function openBook(bookId) {
 }
 
 async function share() {
-  const url = window.location.href.split('?')[0]
+  const url = `${SITE_URL}${route.path}`
   const result = await shareLink({ title: list.value.title, text: t('lists.shareText', { title: list.value.title }), url })
   if (result === 'copied') toast.add({ severity: 'success', summary: t('lists.linkCopied'), detail: url, life: 3500 })
   else if (result === 'failed') toast.add({ severity: 'info', summary: t('lists.copyThis'), detail: url, life: 8000 })

@@ -1,3 +1,4 @@
+import { IS_APP } from '../config/app.js'
 import { coverUrl } from './covers.js'
 import { tagColorName } from './tagColors.js'
 
@@ -47,6 +48,8 @@ function loadImage(src) {
   return new Promise(resolve => {
     const image = new Image()
     image.decoding = 'async'
+    // No app a capa vem de outra origem: sem CORS o canvas não deixaria exportar
+    if (IS_APP) image.crossOrigin = 'anonymous'
     image.onload = () => resolve(image)
     image.onerror = () => resolve(null)
     image.src = src
@@ -57,7 +60,7 @@ function loadImage(src) {
 async function loadCover(bookId, version) {
   const avif = coverUrl(bookId, version)
   if (!avif) return null
-  return (await loadImage(avif)) || loadImage(avif.replace(/\.avif(\?.*)?$/, '.jpg'))
+  return (await loadImage(avif)) || loadImage(avif.replace('.avif', '.jpg'))
 }
 
 function roundRect(ctx, x, y, w, h, r) {

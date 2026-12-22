@@ -1,3 +1,6 @@
+import { IS_APP } from '../config/app.js'
+import { clearResponses } from './offlineStore.js'
+
 /**
  * App instalável e offline: registra o service worker (gerado no build a
  * partir de frontend/sw/sw.js) e cuida do que é de cada usuário no cache.
@@ -7,7 +10,7 @@
 const USER_CACHES = ['librishelf-api', 'librishelf-covers']
 
 export function registerServiceWorker({ onUpdated } = {}) {
-  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
+  if (IS_APP || !import.meta.env.PROD || !('serviceWorker' in navigator)) return
 
   // Service worker novo assumiu: só avisa se esta aba ainda roda o código antigo
   // (a página sempre busca o index.html na rede, então quem acabou de abrir já
@@ -47,6 +50,7 @@ async function runningOldVersion() {
  * conta, entrar com outra conta). O esqueleto do app fica.
  */
 export async function clearUserData() {
+  if (IS_APP) return clearResponses()
   try {
     navigator.serviceWorker?.controller?.postMessage({ type: 'CLEAR_USER_DATA' })
     if ('caches' in window) await Promise.all(USER_CACHES.map(name => caches.delete(name)))

@@ -42,6 +42,7 @@
 </template>
 
 <script setup>
+import { SITE_HOST } from '../../config/app.js'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppSwitch from '../ui/AppSwitch.vue'
@@ -59,7 +60,7 @@ const props = defineProps({
 const emit = defineEmits(['toggle', 'next', 'back'])
 
 const { t } = useI18n()
-const url = computed(() => `${window.location.host}/u/${props.username}`)
+const url = computed(() => `${SITE_HOST}/u/${props.username}`)
 </script>
 
 <style scoped>

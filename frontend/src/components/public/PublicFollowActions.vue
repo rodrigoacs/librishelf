@@ -106,6 +106,7 @@
 </template>
 
 <script setup>
+import { SITE_URL } from '../../config/app.js'
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -152,7 +153,7 @@ function fail(error) {
 
 async function share() {
   api.trackPublicPage(props.username, 'share')
-  const url = `${window.location.origin}/u/${encodeURIComponent(props.username)}`
+  const url = `${SITE_URL}/u/${encodeURIComponent(props.username)}`
   const result = await shareLink({ title: t('publicPage.shareText', { name: props.displayName }), text: props.profile.bio || undefined, url })
   if (result === 'copied') toast.add({ severity: 'success', detail: t('publicPage.copied'), life: 3000 })
   else if (result === 'failed') toast.add({ severity: 'error', detail: t('publicPage.shareFailed'), life: 4000 })

@@ -5,6 +5,7 @@
  *   https://developer.mozilla.org/docs/Web/API/Navigator/share
  */
 export async function shareLink({ title, text, url }) {
+  if (import.meta.env.MODE === 'app') return (await import('../services/native/files.js')).shareUrl({ title, text, url }).catch(() => 'failed')
   const touch = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches
   if (touch && navigator.share && (!navigator.canShare || navigator.canShare({ url }))) {
     try {

@@ -245,6 +245,7 @@
 </template>
 
 <script setup>
+import { SITE_URL } from '../config/app.js'
 import PageHeader from '../components/ui/PageHeader.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -297,7 +298,7 @@ const canShare = computed(() => list.value?.isPublic && currentUser.value?.isPub
 const publicUrl = computed(() => {
   if (!list.value || !currentUser.value) return ''
   const slug = slugify(list.value.title)
-  return `${window.location.origin}/u/${encodeURIComponent(currentUser.value.name)}/lists/${list.value.id}${slug ? `/${slug}` : ''}`
+  return `${SITE_URL}/u/${encodeURIComponent(currentUser.value.name)}/lists/${list.value.id}${slug ? `/${slug}` : ''}`
 })
 
 const moreItems = computed(() => [

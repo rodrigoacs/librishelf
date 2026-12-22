@@ -1,6 +1,11 @@
 import { API_URL } from '../config/site.js'
 import i18n from '../i18n.js'
 import { markApiReachable, markApiUnreachable } from './network.js'
+import { IS_APP } from '../config/app.js'
+import { appHeaders, receiveSession } from './appSession.js'
+import { updateRequired } from './appUpdate.js'
+import { readResponse, saveResponse } from './offlineStore.js'
+import { keepsOffline } from '../utils/offlineRules.js'
 
 // Rotas de auth respondem 401 por credencial errada (login, senha atual
 // incorreta), não por sessão expirada.
@@ -68,12 +73,16 @@ async function isWrongPassword(response) {
   }
 }
 
+/** Como a chamada se identifica: cookie no site, token no app (outra origem, sem cookie). */
+export const requestAuth = () => ({ credentials: IS_APP ? 'omit' : 'include', headers: appHeaders() })
+
 async function client(endpoint, { body, ...customConfig } = {}) {
   const config = {
     method: body ? 'POST' : 'GET',
-    credentials: 'include',
+    ...requestAuth(),
     ...customConfig,
     headers: {
+      ...appHeaders(),
       'Content-Type': 'application/json',
       ...customConfig.headers
     }
@@ -88,6 +97,9 @@ async function client(endpoint, { body, ...customConfig } = {}) {
     }
   }
 
+  // No app não há service worker: a última resposta fica guardada aqui
+  const offline = IS_APP && config.method === 'GET' && keepsOffline(endpoint)
+
   let response
   try {
     response = await fetch(`${API_URL}${endpoint}`, config)
@@ -95,6 +107,8 @@ async function client(endpoint, { body, ...customConfig } = {}) {
     // Cancelada de propósito: quem chamou trata. Senão é rede (sem internet, servidor fora).
     if (error.name === 'AbortError') throw error
     markApiUnreachable()
+    const saved = offline ? await readResponse(endpoint) : undefined
+    if (saved !== undefined) return saved
     throw new ApiError(i18n.global.t('errors.NETWORK'), 0, null)
   }
 
@@ -119,6 +133,7 @@ async function client(endpoint, { body, ...customConfig } = {}) {
   if (!response.ok) {
     const error = await parseError(response)
     if (error.code === 'PRO_REQUIRED') onProRequired(error)
+    if (error.code === 'APP_UPDATE_REQUIRED') updateRequired.value = true
     throw error
   }
 
@@ -126,7 +141,10 @@ async function client(endpoint, { body, ...customConfig } = {}) {
     return null
   }
 
-  return await response.json()
+  const data = await response.json()
+  if (IS_APP && endpoint.startsWith(AUTH_ENDPOINT_PREFIX)) await receiveSession(data.session ?? { token: data.token })
+  if (offline) saveResponse(endpoint, data)
+  return data
 }
 
 export default {

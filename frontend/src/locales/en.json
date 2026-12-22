@@ -541,6 +541,16 @@
       "withdrawMessageMonthly": "We ask Mercado Pago right now to refund {amount}, the subscription is canceled and Pro ends immediately. Your books and data stay in your account.",
       "withdrawConfirm": "Withdraw and request refund",
       "withdrawn": "Withdrawal confirmed. The refund of {amount} was requested from Mercado Pago, and the confirmation is also on its way by email."
+    },
+    "push": {
+      "title": "Phone notifications",
+      "enable": "Turn on notifications",
+      "enableHelp": "Follow requests and loan due dates.",
+      "denied": "Notifications are blocked. Allow Librishelf in your device settings.",
+      "follows": "Followers",
+      "followsHelp": "When someone asks to follow you or accepts your request.",
+      "loans": "Loan due dates",
+      "loansHelp": "On the due date, for loans with the reminder on."
     }
   },
   "discover": {
@@ -881,7 +891,8 @@
       "noCamera": "No camera found on this device.",
       "busy": "The camera is being used by another app. Close it and try again.",
       "reader": "Could not load the barcode reader. Check your connection and try again.",
-      "generic": "Could not open the camera."
+      "generic": "Could not open the camera.",
+      "app": "The camera could not be used. Check that Librishelf has permission in your device settings."
     },
     "detected": "ISBN {isbn}"
   },
@@ -1444,7 +1455,11 @@
     "TERMS_OUTDATED": "The terms changed since this page was opened. Read the new version and accept again.",
     "TERMS_VERSION_REQUIRED": "Could not record your acceptance. Reload the page and try again.",
     "SUBSCRIPTION_CANCEL_FAILED": "Could not cancel your monthly subscription right now, so the account was not deleted. Try again in a moment.",
-    "WITHDRAWAL_NOT_AVAILABLE": "The 7-day period to withdraw from this purchase is over, or it was already refunded."
+    "WITHDRAWAL_NOT_AVAILABLE": "The 7-day period to withdraw from this purchase is over, or it was already refunded.",
+    "APP_UPDATE_REQUIRED": "Update the app to continue.",
+    "PUSH_TOKEN_INVALID": "This device could not be registered for notifications.",
+    "PUSH_PREFS_INVALID": "Invalid notification option.",
+    "APP_ONLY": "Available only in the app."
   },
   "block": {
     "block": "Block {name}",
@@ -2422,7 +2437,9 @@
         "name": "Loans",
         "desc": "Who borrowed each book, when, and its return."
       }
-    }
+    },
+    "appTitle": "Pro in the app",
+    "appNotSold": "Pro is not sold in this app. If your account already has Pro, it works here too."
   },
   "pro": {
     "trialStarted": "Free trial started.",
@@ -2431,7 +2448,8 @@
       "readonly": "What you already saved here stays visible. To change it, turn on Pro.",
       "ended": "Your Pro ended on {date}.",
       "trial": "Try 14 days free",
-      "plans": "See the plans"
+      "plans": "See the plans",
+      "about": "About Pro"
     },
     "features": {
       "stats_advanced": {
@@ -3068,5 +3086,10 @@
     },
     "closing": "Start with your shelf",
     "instagram": "Instagram {handle}"
+  },
+  "appUpdate": {
+    "title": "Update Librishelf",
+    "text": "This version of the app no longer works. Install the new one to continue; your books are safe in your account.",
+    "action": "Update"
   }
 }

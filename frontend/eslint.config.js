@@ -8,7 +8,7 @@ import globals from 'globals'
  * quebra de atributos) segue o que o código já usa.
  */
 export default [
-  { ignores: ['dist/**', 'node_modules/**', 'coverage/**'] },
+  { ignores: ['dist/**', 'node_modules/**', 'coverage/**', 'dist-app/**', 'android/**', 'ios/**'] },
 
   js.configs.recommended,
   ...pluginVue.configs['flat/recommended'],
@@ -18,7 +18,7 @@ export default [
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',
-      globals: { ...globals.browser, __APP_BUILD_TIME__: 'readonly' }
+      globals: { ...globals.browser, __APP_BUILD_TIME__: 'readonly', __APP_VERSION__: 'readonly' }
     },
     rules: {
       'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none', ignoreRestSiblings: true }],
@@ -41,7 +41,7 @@ export default [
   {
     files: ['sw/**/*.js'],
     // __BUILD_ID__ e __PRECACHE__ são trocados no build (vite/serviceWorker.js)
-    languageOptions: { globals: { ...globals.serviceworker, __PRECACHE__: 'readonly' } }
+    languageOptions: { globals: { ...globals.serviceworker, __PRECACHE__: 'readonly', __API_BYPASS__: 'readonly' } }
   },
   // Script clássico do <head> (sem módulo, roda antes do Vue): public/theme-boot.js
   {

@@ -30,8 +30,8 @@
           @click="shareStory"
         />
         <AppButton
-          :label="t('year.download')"
-          icon="pi pi-download"
+          :label="IS_APP ? t('year.share') : t('year.download')"
+          :icon="IS_APP ? 'pi pi-share-alt' : 'pi pi-download'"
           :class="canShareFile ? 'btn-outlined btn-secondary' : 'btn-primary'"
           :disabled="!storyReady"
           @click="downloadStory"
@@ -49,13 +49,16 @@ import AppButton from '../ui/AppButton.vue'
 import { currentUser } from '../../services/session.js'
 import { useToast } from '../../services/toast.js'
 import { drawYearStory, canvasToBlob } from '../../utils/yearStory.js'
+import { saveFile } from '../../services/saveFile.js'
+import { IS_APP, SITE_HOST } from '../../config/app.js'
 import YearPanel from './YearPanel.vue'
 import { useYearFormat } from './useYearFormat.js'
 
 /**
  * Imagem 9:16 para stories, desenhada no navegador quando a seção aparece
  * (o pai a monta de novo a cada ano carregado). Compartilhar só onde o
- * navegador aceita arquivo; senão, baixar.
+ * navegador aceita arquivo; senão, baixar. No app, um botão só: a folha do
+ * sistema já traz compartilhar e salvar.
  */
 const props = defineProps({
   data: { type: Object, required: true },
@@ -75,7 +78,7 @@ let storyBlob = null
 let storyUrl = ''
 
 // Compartilhar arquivo (folha do sistema) só onde o navegador aceita imagem
-const canShareFile = typeof navigator !== 'undefined' && typeof navigator.canShare === 'function' &&
+const canShareFile = !IS_APP && typeof navigator !== 'undefined' && typeof navigator.canShare === 'function' &&
   (() => {
     try {
       return navigator.canShare({ files: [new File([''], 'x.png', { type: 'image/png' })] })
@@ -97,7 +100,7 @@ function storyText() {
   if (d.totals.averageRating) stats.push({ value: `${formatDecimal(d.totals.averageRating)}★`, label: t('year.averageRatingShort') })
 
   const user = currentUser.value
-  const site = window.location.host
+  const site = SITE_HOST
   return {
     kicker: 'LIBRISHELF',
     title: t('year.storyHeading'),
@@ -125,13 +128,7 @@ async function drawStory() {
 const fileName = () => `librishelf-${props.year}.png`
 
 function downloadStory() {
-  if (!storyUrl) return
-  const link = document.createElement('a')
-  link.href = storyUrl
-  link.download = fileName()
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
+  if (storyBlob) return saveFile(storyBlob, fileName())
 }
 
 // A imagem já está pronta: o share sai no mesmo clique (o navegador exige)

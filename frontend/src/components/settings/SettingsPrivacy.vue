@@ -145,6 +145,7 @@
 </template>
 
 <script setup>
+import { SITE_URL } from '../../config/app.js'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import SettingsGroup from './SettingsGroup.vue'
@@ -166,7 +167,7 @@ const isPublic = computed(() => Boolean(user.value?.isPublic))
 const showInCommunity = computed(() => Boolean(user.value?.showInCommunity))
 const showActivity = computed(() => Boolean(user.value?.showActivity))
 const allowIndexing = computed(() => Boolean(user.value?.allowIndexing))
-const publicUrl = computed(() => `${window.location.origin}/u/${encodeURIComponent(user.value?.name || '')}`)
+const publicUrl = computed(() => `${SITE_URL}/u/${encodeURIComponent(user.value?.name || '')}`)
 
 const saving = ref(false)
 const copied = ref(false)

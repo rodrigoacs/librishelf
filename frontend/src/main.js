@@ -22,6 +22,9 @@ import { installPress } from './services/press.js'
 import { installInputModality } from './services/inputModality.js'
 import { installErrorReporter } from './services/errorReporter.js'
 
+// O token da sessão precisa estar na memória antes da primeira navegação
+if (import.meta.env.MODE === 'app') await (await import('./services/native/boot.js')).prepare()
+
 initTheme()
 installPress()
 installInputModality()
@@ -35,9 +38,12 @@ const app = createApp(App)
 // Erros do navegador vão para o Admin (pacote 37)
 installErrorReporter(app)
 
-app.use(router)
 app.use(i18n)
 app.directive('tooltip', tooltip)
 
 // Monta com o idioma já carregado (sem piscar as chaves na tela)
-i18nReady.finally(() => app.mount('#app'))
+i18nReady.finally(async () => {
+  app.use(router)
+  app.mount('#app')
+  if (import.meta.env.MODE === 'app') (await import('./services/native/boot.js')).ready(router)
+})

@@ -1,5 +1,7 @@
 <template>
+  <UpdateRequired v-if="updateRequired" />
   <div
+    v-else
     class="app-layout"
     :class="{ 'is-standalone': !showNavigation }"
   >
@@ -43,6 +45,8 @@ import { isAuthenticated, currentUser } from './services/session.js'
 import { refreshPendingRequests } from './services/social.js'
 import EmailBanner from './components/EmailBanner.vue'
 import OfflineBanner from './components/OfflineBanner.vue'
+import UpdateRequired from './components/UpdateRequired.vue'
+import { updateRequired } from './services/appUpdate.js'
 import TabBar from './components/TabBar.vue'
 import TermsUpdateDialog from './components/legal/TermsUpdateDialog.vue'
 import { useIsPhone } from './composables/useIsPhone.js'

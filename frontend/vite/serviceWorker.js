@@ -2,6 +2,7 @@ import { readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
+import { OFFLINE_BYPASS } from '../src/utils/offlineRules.js'
 
 /**
  * Gera o /sw.js no build a partir de sw/sw.js, com a lista de arquivos do
@@ -67,6 +68,7 @@ export default function serviceWorker() {
       const source = readFileSync(TEMPLATE, 'utf8')
         .replace("const BUILD_ID = '__BUILD_ID__'", `const BUILD_ID = ${JSON.stringify(buildId)}`)
         .replace('const PRECACHE = __PRECACHE__', `const PRECACHE = ${JSON.stringify(files, null, 2)}`)
+        .replace('const API_BYPASS = __API_BYPASS__', `const API_BYPASS = ${JSON.stringify(OFFLINE_BYPASS.map(path => `/api${path}`))}`)
       this.emitFile({ type: 'asset', fileName: 'sw.js', source })
     }
   }

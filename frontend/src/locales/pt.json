@@ -541,6 +541,16 @@
       "withdrawMessageMonthly": "Pedimos agora ao Mercado Pago o estorno de {amount}, a assinatura é cancelada e o Pro termina na hora. Seus livros e dados continuam na conta.",
       "withdrawConfirm": "Desistir e pedir estorno",
       "withdrawn": "Desistência confirmada. O estorno de {amount} foi pedido ao Mercado Pago, e a confirmação também vai por e-mail."
+    },
+    "push": {
+      "title": "Avisos no celular",
+      "enable": "Ativar avisos",
+      "enableHelp": "Pedidos para seguir e prazos de empréstimo.",
+      "denied": "Os avisos estão bloqueados. Libere o Librishelf nos ajustes do aparelho.",
+      "follows": "Seguidores",
+      "followsHelp": "Quando alguém pede para seguir você ou aceita o seu pedido.",
+      "loans": "Prazo de empréstimos",
+      "loansHelp": "No dia combinado, para os empréstimos com lembrete ligado."
     }
   },
   "discover": {
@@ -881,7 +891,8 @@
       "noCamera": "Nenhuma câmera encontrada neste aparelho.",
       "busy": "A câmera está sendo usada por outro app. Feche-o e tente de novo.",
       "reader": "Não foi possível carregar o leitor de código de barras. Confira sua conexão e tente de novo.",
-      "generic": "Não foi possível abrir a câmera."
+      "generic": "Não foi possível abrir a câmera.",
+      "app": "Não foi possível usar a câmera. Confira se o Librishelf tem permissão nos ajustes do aparelho."
     },
     "detected": "ISBN {isbn}"
   },
@@ -1444,7 +1455,11 @@
     "TERMS_OUTDATED": "Os termos mudaram desde que a página foi aberta. Leia a versão nova e aceite de novo.",
     "TERMS_VERSION_REQUIRED": "Não foi possível registrar o aceite. Recarregue a página e tente de novo.",
     "SUBSCRIPTION_CANCEL_FAILED": "Não foi possível cancelar sua assinatura mensal agora, então a conta não foi excluída. Tente de novo em instantes.",
-    "WITHDRAWAL_NOT_AVAILABLE": "O prazo de 7 dias para desistir desta compra acabou ou ela já foi reembolsada."
+    "WITHDRAWAL_NOT_AVAILABLE": "O prazo de 7 dias para desistir desta compra acabou ou ela já foi reembolsada.",
+    "APP_UPDATE_REQUIRED": "Atualize o aplicativo para continuar.",
+    "PUSH_TOKEN_INVALID": "Não foi possível registrar este aparelho para os avisos.",
+    "PUSH_PREFS_INVALID": "Opção de aviso inválida.",
+    "APP_ONLY": "Disponível só no aplicativo."
   },
   "block": {
     "block": "Bloquear {name}",
@@ -2422,7 +2437,9 @@
         "name": "Empréstimos",
         "desc": "Quem pegou cada livro, quando, e a devolução."
       }
-    }
+    },
+    "appTitle": "Pro no aplicativo",
+    "appNotSold": "O Pro não é vendido neste aplicativo. Se a sua conta já tem o Pro, ele vale aqui também."
   },
   "pro": {
     "trialStarted": "Teste grátis ativado.",
@@ -2431,7 +2448,8 @@
       "readonly": "O que você já guardou aqui continua visível. Para mudar, ative o Pro.",
       "ended": "Seu Pro acabou em {date}.",
       "trial": "Testar 14 dias grátis",
-      "plans": "Ver os planos"
+      "plans": "Ver os planos",
+      "about": "Conhecer o Pro"
     },
     "features": {
       "stats_advanced": {
@@ -3068,5 +3086,10 @@
     },
     "closing": "Comece pela sua estante",
     "instagram": "Instagram {handle}"
+  },
+  "appUpdate": {
+    "title": "Atualize o Librishelf",
+    "text": "Esta versão do aplicativo não funciona mais. Instale a nova para continuar; seus livros estão guardados na conta.",
+    "action": "Atualizar"
   }
 }

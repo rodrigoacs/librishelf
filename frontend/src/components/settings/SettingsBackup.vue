@@ -137,11 +137,12 @@
                 <span class="backup-meta">{{ t(`backup.trigger.${backup.trigger}`) }} · {{ t('backup.books', { n: backup.books }, backup.books) }} · {{ size(backup.bytes) }}</span>
               </span>
               <span class="backup-actions">
-                <a
-                  :href="`${API_URL}/backups/${backup.id}/download`"
-                  class="btn btn-sm btn-text"
-                  download
-                >{{ t('backup.download') }}</a>
+                <AppButton
+                  :label="t('backup.download')"
+                  class="btn-sm btn-text"
+                  :disabled="busy"
+                  @click="download(backup)"
+                />
                 <AppButton
                   :label="t('backup.remove')"
                   class="btn-sm btn-text btn-danger"
@@ -165,7 +166,7 @@ import api from '../../services/api.js'
 import { usePlan } from '../../services/plan.js'
 import { useToast } from '../../services/toast.js'
 import { useConfirm } from '../../services/confirm.js'
-import { API_URL } from '../../config/site.js'
+import { saveFile } from '../../services/saveFile.js'
 import AppButton from '../ui/AppButton.vue'
 import AppDialog from '../ui/AppDialog.vue'
 import AppSwitch from '../ui/AppSwitch.vue'
@@ -233,6 +234,18 @@ async function pickFrequency(value) {
   sheet.value = ''
 }
 const runNow = () => run(() => api.requestBackup(), 'backup.queued')
+
+async function download(backup) {
+  busy.value = true
+  try {
+    const { blob, filename } = await api.downloadBackup(backup.id)
+    await saveFile(blob, filename)
+  } catch (error) {
+    toast.add({ severity: 'error', detail: error.message })
+  } finally {
+    busy.value = false
+  }
+}
 
 function remove(backup) {
   confirm.require({

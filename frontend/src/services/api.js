@@ -1,5 +1,6 @@
-import client, { translateApiError } from './fetchClient.js'
+import client, { requestAuth, translateApiError } from './fetchClient.js'
 import i18n from '../i18n.js'
+import { withMedia } from './appSession.js'
 import { API_URL } from '../config/site.js'
 
 const enc = encodeURIComponent
@@ -72,6 +73,19 @@ export default {
     return client.patch('/auth/me/notifications', prefs)
   },
 
+  /** Avisos no celular (só no app): { follows, loans } */
+  getPushPreferences() {
+    return client.get('/push')
+  },
+
+  savePushPreferences(changes) {
+    return client.patch('/push', changes)
+  },
+
+  registerPushDevice(token, locale) {
+    return client.put('/push/device', { token, locale })
+  },
+
   /** Descadastro pelo link do e-mail (sem login). */
   unsubscribe(token) {
     return client.post(`/email/unsubscribe?token=${enc(token)}`, {})
@@ -90,9 +104,18 @@ export default {
     return client.patch('/auth/me/username', { username, password })
   },
 
-  /** Baixa a exportação ('json' ou 'csv') como Blob, com o nome de arquivo do servidor. */
-  async exportData(format = 'json') {
-    const response = await fetch(`${API_URL}/auth/me/export?format=${format}`, { credentials: 'include' })
+  /** Exportação ('json' ou 'csv') → { blob, filename } */
+  exportData(format = 'json') {
+    return this.download(`/auth/me/export?format=${format}`, `librishelf.${format}`)
+  },
+
+  downloadBackup(id) {
+    return this.download(`/backups/${id}/download`, `librishelf-backup-${id}.json.gz`)
+  },
+
+  /** Baixa um arquivo da API como Blob, com o nome que o servidor deu. */
+  async download(endpoint, fallbackName) {
+    const response = await fetch(`${API_URL}${endpoint}`, requestAuth())
     if (!response.ok) {
       let message = i18n.global.t('settings.exportFailed')
       try {
@@ -102,7 +125,7 @@ export default {
       throw new Error(message)
     }
     const disposition = response.headers.get('Content-Disposition') || ''
-    const filename = disposition.match(/filename="([^"]+)"/)?.[1] || `librishelf.${format}`
+    const filename = disposition.match(/filename="([^"]+)"/)?.[1] || fallbackName
     return { blob: await response.blob(), filename }
   },
 
@@ -359,7 +382,7 @@ export default {
 
   /** size 'M' = miniatura (lista da busca por título). */
   isbnCoverUrl(coverId, size) {
-    return `${API_URL}/isbn/cover/${coverId}${size === 'M' ? '?size=M' : ''}`
+    return withMedia(`${API_URL}/isbn/cover/${coverId}${size === 'M' ? '?size=M' : ''}`)
   },
 
   /** Busca por título/autor no Open Library → { results, total }. */

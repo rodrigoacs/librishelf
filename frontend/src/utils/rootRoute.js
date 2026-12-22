@@ -1,3 +1,4 @@
+import { IS_APP } from '../config/app.js'
 import { needsOnboarding } from './onboarding.js'
 
 /**
@@ -11,6 +12,8 @@ export function rootView(user) {
 }
 
 /** Para o router.beforeEach: o que fazer com a navegação para /. */
-export function rootRedirect(user) {
+export function rootRedirect(user, { app = IS_APP } = {}) {
+  // No app quem não entrou vai direto ao login: a landing é divulgação do site
+  if (app && !user) return { name: 'login' }
   return rootView(user) === 'onboarding' ? { name: 'onboarding' } : true
 }

@@ -1,6 +1,10 @@
 node_modules
 dist
 dist-ssr
+# Projetos nativos e build dos apps das lojas
+dist-app
+android
+ios
 npm-debug.log*
 .git
 Dockerfile

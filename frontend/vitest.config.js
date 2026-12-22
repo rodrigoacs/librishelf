@@ -5,6 +5,7 @@ import { defineConfig } from 'vitest/config'
  * Fuso fixo em São Paulo: é onde os bugs de "dia anterior" aparecem.
  */
 export default defineConfig({
+  define: { __APP_VERSION__: JSON.stringify('0.0.0') },
   test: {
     environment: 'node',
     include: ['src/**/*.test.js', 'vite/**/*.test.js'],

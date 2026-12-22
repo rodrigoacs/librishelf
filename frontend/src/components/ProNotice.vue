@@ -29,7 +29,7 @@
       <router-link
         :to="{ name: 'pricing', query: { feature } }"
         class="link-btn tall pro-notice-link"
-      >{{ t('pro.notice.plans') }}</router-link>
+      >{{ t(PRO_SALES === 'none' ? 'pro.notice.about' : 'pro.notice.plans') }}</router-link>
     </div>
   </section>
 </template>
@@ -42,6 +42,7 @@ import AppButton from './ui/AppButton.vue'
 import api from '../services/api.js'
 import { useToast } from '../services/toast.js'
 import { plan, refresh } from '../services/plan.js'
+import { PRO_SALES } from '../config/app.js'
 
 /**
  * Uso nos pacotes dos recursos Pro:

@@ -9,7 +9,7 @@
 
     <PageHeader
       :title="t('plan.title')"
-      :subtitle="t('plan.subtitle')"
+      :subtitle="selling ? t('plan.subtitle') : ''"
     />
 
     <p
@@ -24,10 +24,14 @@
       <h2
         id="pricing-offers-title"
         class="section-title"
-      >{{ t('plan.offersTitle') }}</h2>
+      >{{ selling ? t('plan.offersTitle') : t('plan.appTitle') }}</h2>
 
+      <p
+        v-if="!selling"
+        class="free-intro"
+      >{{ t('plan.appNotSold') }}</p>
       <AppSkeleton
-        v-if="loading"
+        v-else-if="loading"
         height="220px"
       />
       <EmptyState
@@ -120,6 +124,7 @@
         />
       </div>
       <LegalText
+        v-if="selling"
         tag="p"
         class="fine-print"
         :text="t('plan.finePrint', legalParams())"
@@ -200,6 +205,7 @@ import { useToast } from '../services/toast.js'
 import { isAuthenticated } from '../services/session.js'
 import { plan, isReady, refresh } from '../services/plan.js'
 import { PRO_FEATURES, FREE_FEATURES, FREE_FEATURES_READY } from '../config/plan.js'
+import { PRO_SALES } from '../config/app.js'
 import { FOUNDER_OFFERS, visibleOffers } from '../utils/offers.js'
 
 /**
@@ -297,7 +303,9 @@ async function startTrial() {
   }
 }
 
-onMounted(load)
+const selling = PRO_SALES !== 'none'
+
+onMounted(() => { if (selling) load() })
 </script>
 
 <style scoped>

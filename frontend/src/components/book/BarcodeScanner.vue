@@ -1,6 +1,9 @@
 <template>
   <!-- No body: fora do diálogo do Novo livro (não herda o tamanho dele) e do <form> -->
-  <Teleport to="body">
+  <Teleport
+    v-if="!IS_APP"
+    to="body"
+  >
     <AppDialog
       :visible="visible"
       size="sm"
@@ -106,6 +109,8 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppDialog from '../ui/AppDialog.vue'
 import AppButton from '../ui/AppButton.vue'
+import { IS_APP } from '../../config/app.js'
+import { useToast } from '../../services/toast.js'
 import { canAnimate } from '../../utils/motion.js'
 import {
   getBarcodeDetector,
@@ -120,6 +125,9 @@ import {
  * Lido o ISBN, emite "detected" e fecha. A câmera desliga ao fechar, ao
  * desmontar e quando a aba sai de vista.
  *
+ * No app das lojas, quem lê é a câmera do sistema (services/native/scanner.js)
+ * e este componente não desenha nada.
+ *
  *   <BarcodeScanner v-model:visible="open" @detected="isbn => …" />
  */
 const props = defineProps({
@@ -127,6 +135,8 @@ const props = defineProps({
 })
 const emit = defineEmits(['update:visible', 'detected'])
 const { t } = useI18n()
+
+const toast = useToast()
 
 const SCAN_INTERVAL_MS = 120
 const NOTICE_MS = 2500
@@ -268,7 +278,25 @@ function onHidden() {
   if (document.visibilityState === 'hidden' && props.visible) emit('update:visible', false)
 }
 
+async function scanNative() {
+  if (import.meta.env.MODE !== 'app') return
+  try {
+    const { scanIsbn } = await import('../../services/native/scanner.js')
+    const { isbn, notIsbn } = await scanIsbn(t('scanner.hint'))
+    if (isbn) emit('detected', isbn)
+    if (notIsbn) toast.add({ severity: 'warn', detail: t('scanner.notIsbn') })
+  } catch {
+    toast.add({ severity: 'error', detail: t('scanner.errors.app') })
+  } finally {
+    emit('update:visible', false)
+  }
+}
+
 watch(() => props.visible, open => {
+  if (IS_APP) {
+    if (open) scanNative()
+    return
+  }
   if (open) {
     notice.value = ''
     start()

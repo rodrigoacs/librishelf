@@ -37,9 +37,8 @@ const MAX_ASSETS = 300
 const MAX_API = 250
 const MAX_COVERS = 500
 
-// Nunca guardados: sessão/conta, buscas externas, prévia, descadastro e o
-// mosaico aleatório da tela de login
-const API_BYPASS = [/^\/api\/auth\//, /^\/api\/isbn\//, /^\/api\/meta\//, /^\/api\/email\//, /^\/api\/moderation\//, /^\/api\/admin\//, /^\/api\/ping$/, /^\/api\/library\/covers\/random/]
+// Nunca guardados (src/utils/offlineRules.js)
+const API_BYPASS = __API_BYPASS__
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -100,7 +99,7 @@ self.addEventListener('fetch', event => {
     return
   }
   if (url.pathname.startsWith('/api/')) {
-    if (API_BYPASS.some(pattern => pattern.test(url.pathname))) return
+    if (API_BYPASS.some(prefix => url.pathname.startsWith(prefix))) return
     if (url.pathname.startsWith('/api/uploads/')) {
       event.respondWith(staleWhileRevalidate(event, request, COVERS, MAX_COVERS))
       return

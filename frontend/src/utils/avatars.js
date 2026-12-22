@@ -1,4 +1,5 @@
 import { API_URL } from '../config/site.js'
+import { withMedia } from '../services/appSession.js'
 
 /**
  * URL da foto de perfil. `version` é o avatarVersion do payload: número = a
@@ -8,7 +9,7 @@ import { API_URL } from '../config/site.js'
  */
 export function avatarUrl(username, version, size = 'sm', ext = 'jpg') {
   if (!username || !Number.isFinite(version)) return null
-  return `${API_URL}/avatars/${encodeURIComponent(username)}/${size}.${ext}?v=${version}`
+  return withMedia(`${API_URL}/avatars/${encodeURIComponent(username)}/${size}.${ext}?v=${version}`)
 }
 
 /** Link de moderação: a foto mesmo oculta (vale só para a versão denunciada). */

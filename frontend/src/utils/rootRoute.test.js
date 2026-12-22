@@ -10,6 +10,11 @@ describe('rota / (landing ou Início)', () => {
     expect(rootRedirect(null)).toBe(true)
   })
 
+  it('no app, sem sessão vai ao login (a landing é divulgação do site)', () => {
+    expect(rootRedirect(null, { app: true })).toEqual({ name: 'login' })
+    expect(rootRedirect(user(), { app: true })).toBe(true)
+  })
+
   it('com sessão fica no Início, no mesmo endereço', () => {
     expect(rootView(user())).toBe('home')
     expect(rootRedirect(user())).toBe(true)
