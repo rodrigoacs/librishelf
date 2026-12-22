@@ -277,7 +277,8 @@ onMounted(async () => {
   }
 
   .visual-side {
-    flex: 0 0 140px;
+    flex: 0 0 calc(140px + var(--safe-top, 0px));
+    padding-top: var(--safe-top, 0px);
   }
 
   .mosaic-grid {

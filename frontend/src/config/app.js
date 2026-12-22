@@ -20,12 +20,14 @@ export const PLATFORM = IS_APP ? globalThis.Capacitor?.getPlatform() ?? null : n
 
 /**
  * Onde o Pro é vendido aqui:
- *   'web'  → checkout do Mercado Pago (site)
- *   'none' → app que só reconhece o Pro que a conta já tem, sem preço nem
- *            caminho para pagar fora, como pede o Google Play para esse tipo de app
- *            https://support.google.com/googleplay/android-developer/answer/10281818
+ *   'web'   → checkout do Mercado Pago (site)
+ *   'apple' → compra da App Store (iPhone)
+ *   'none'  → Android: só reconhece o Pro que a conta já tem, sem preço nem
+ *             caminho para pagar fora, como pede o Google Play para esse tipo de app
+ *             https://support.google.com/googleplay/android-developer/answer/10281818
  */
-export const PRO_SALES = IS_APP ? 'none' : 'web'
+const APP_SALES = PLATFORM === 'ios' ? 'apple' : 'none'
+export const PRO_SALES = IS_APP ? APP_SALES : 'web'
 
 /** Avisos no celular: no Android dependem do google-services.json (docs/apps.md); sem ele o registro fecha o app. */
 export const PUSH_AVAILABLE = PLATFORM === 'ios' || (PLATFORM === 'android' && import.meta.env.VITE_ANDROID_PUSH === 'true')

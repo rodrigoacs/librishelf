@@ -2,7 +2,7 @@ import { SystemBars, SystemBarsStyle } from '@capacitor/core'
 import { App } from '@capacitor/app'
 import { SplashScreen } from '@capacitor/splash-screen'
 import { SecureStorage } from '@aparajita/capacitor-secure-storage'
-import { APP_VERSION, PLATFORM, PUSH_AVAILABLE, SITE_HOST } from '../../config/app.js'
+import { APP_VERSION, PLATFORM, PRO_SALES, PUSH_AVAILABLE, SITE_HOST } from '../../config/app.js'
 import { startAppSession } from '../appSession.js'
 import { overlayDepth } from '../backStack.js'
 import { inAppPath } from '../../utils/appLinks.js'
@@ -10,6 +10,8 @@ import { startPush } from './push.js'
 
 /** Antes do router: a primeira navegação já precisa do token. */
 export async function prepare() {
+  // Aberto por um link, ainda sem nenhum toque: o foco posto no título não acende o anel
+  document.documentElement.dataset.input ??= 'touch'
   await startAppSession({
     platform: PLATFORM,
     version: APP_VERSION,
@@ -56,6 +58,9 @@ export async function ready(router) {
   handleLinks(router)
   followTheme()
   if (PUSH_AVAILABLE) startPush(router).catch(() => { /* sem avisos o app funciona igual */ })
+  if (PRO_SALES === 'apple') {
+    import('./purchases.js').then(({ startPurchases }) => startPurchases()).catch(() => { /* a tela de planos mostra o erro */ })
+  }
   await router.isReady().catch(() => {})
   await SplashScreen.hide()
 }

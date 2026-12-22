@@ -621,6 +621,15 @@ export default {
     return client.post('/plan/checkout', { offer })
   },
 
+  /** Compra no iPhone: { accountToken } ou o motivo de não poder comprar agora */
+  startApplePurchase() {
+    return client.post('/plan/apple/start')
+  },
+
+  confirmApplePurchase(transactionId) {
+    return client.post('/plan/apple/sync', { transactionId })
+  },
+
   checkoutStatus(reference) {
     return client.get(`/plan/checkout/${encodeURIComponent(reference)}`)
   },

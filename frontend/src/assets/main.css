@@ -1138,6 +1138,25 @@ html {
     --tab-bar-height: calc(64px + var(--tab-dock-bottom) + var(--space-4));
   }
 
+  /* O primeiro bloco da tela desce até o fim do recorte; o que vem depois
+     dele já está abaixo e não reserva o espaço de novo */
+  .main-content > :is(.offline-banner, .email-banner) {
+    padding-top: calc(var(--space-2) + var(--safe-top));
+  }
+
+  .page > .public-bar {
+    padding-top: calc(var(--space-3) + var(--safe-top));
+  }
+
+  html:not(.has-tab-bar) .page > .page-header {
+    padding-top: calc(var(--space-4) + var(--safe-top));
+  }
+
+  .main-content > :is(.offline-banner, .email-banner) ~ *,
+  .page > .public-bar ~ * {
+    --safe-top: 0px;
+  }
+
   /* Afundar ao tocar: services/press.js marca [data-pressed] no pointerdown
      (sem esperar o :active, que no iOS só vem depois) e tira ao soltar,
      cancelar ou começar a rolar. */

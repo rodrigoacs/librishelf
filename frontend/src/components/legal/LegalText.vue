@@ -10,13 +10,17 @@
         :to="{ name: part.link }"
         :target="newTab ? '_blank' : undefined"
         :rel="newTab ? 'noopener' : undefined"
+        @click.capture="newTab && openTab($event, siteUrl(part.link))"
       >{{ t(LINK_LABELS[part.link]) }}</router-link><template v-else>{{ part.text }}</template></template></component>
 </template>
 
 <script setup>
 import { computed } from 'vue'
+import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { CONTACT_EMAIL } from '../../config/site.js'
+import { SITE_URL } from '../../config/app.js'
+import { openTab } from '../../services/newTab.js'
 import { splitLinks } from '../../utils/legalText.js'
 
 /**
@@ -31,8 +35,11 @@ const props = defineProps({
 })
 
 const { t } = useI18n()
+const router = useRouter()
 
 const LINK_LABELS = { terms: 'legal.links.termsInline', privacy: 'legal.links.privacyInline' }
 
 const parts = computed(() => splitLinks(props.text))
+
+const siteUrl = name => `${SITE_URL}${router.resolve({ name }).fullPath}`
 </script>

@@ -65,6 +65,16 @@
       @click="askCancel"
     />
 
+    <SettingsRow
+      v-if="current?.source === 'apple'"
+      :label="t('settings.plan.appStore')"
+      :help="t(PRO_SALES === 'apple' ? 'settings.plan.appStoreHelp' : 'settings.plan.appStoreElsewhere')"
+      icon="pi pi-apple"
+      tone="gray"
+      :interactive="PRO_SALES === 'apple'"
+      @click="manageAppStore"
+    />
+
     <template #after>
       <!-- Único aviso do Pro na Conta (Personalização e Backup não repetem) -->
       <p
@@ -141,6 +151,7 @@ import api from '../../services/api.js'
 import { useToast } from '../../services/toast.js'
 import { useConfirm } from '../../services/confirm.js'
 import { plan, refresh } from '../../services/plan.js'
+import { PRO_SALES } from '../../config/app.js'
 
 const { t, locale } = useI18n()
 const router = useRouter()
@@ -166,7 +177,7 @@ const validity = computed(() => {
   if (!item) return t('settings.plan.freeHelp')
   if (item.lifetime) return t('settings.plan.lifetime')
   const date = longDate(item.endsAt)
-  if (item.kind === 'monthly' && item.autoRenew) return t('settings.plan.renews', { date })
+  if (item.autoRenew) return t('settings.plan.renews', { date })
   if (item.canceledAt) return t('settings.plan.canceledUntil', { date })
   return t('settings.plan.until', { date })
 })
@@ -198,6 +209,13 @@ async function startTrial() {
   } finally {
     busy.value = ''
   }
+}
+
+async function manageAppStore() {
+  if (import.meta.env.MODE !== 'app' || PRO_SALES !== 'apple') return
+  const { manage } = await import('../../services/native/purchases.js')
+  await manage().catch(error => toast.add({ severity: 'error', detail: error.message }))
+  await refresh().catch(() => { /* a Conta atualiza na próxima abertura */ })
 }
 
 function askCancel() {

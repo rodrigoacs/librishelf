@@ -433,7 +433,8 @@
       "confirmMsg": "Enter your password to confirm. All your data will be deleted now.",
       "password": "Your password",
       "confirmButton": "Delete everything",
-      "success": "Your account has been deleted."
+      "success": "Your account has been deleted.",
+      "appStore": "Deleting your account does not cancel the App Store subscription. Cancel it first in iPhone Settings, under Subscriptions, to avoid being charged again."
     },
     "community": {
       "title": "Community",
@@ -540,7 +541,10 @@
       "withdrawMessage": "We ask Mercado Pago right now to refund {amount}, and the Pro from this purchase ends immediately. Your books and data stay in your account.",
       "withdrawMessageMonthly": "We ask Mercado Pago right now to refund {amount}, the subscription is canceled and Pro ends immediately. Your books and data stay in your account.",
       "withdrawConfirm": "Withdraw and request refund",
-      "withdrawn": "Withdrawal confirmed. The refund of {amount} was requested from Mercado Pago, and the confirmation is also on its way by email."
+      "withdrawn": "Withdrawal confirmed. The refund of {amount} was requested from Mercado Pago, and the confirmation is also on its way by email.",
+      "appStore": "App Store subscription",
+      "appStoreHelp": "Change plan or cancel.",
+      "appStoreElsewhere": "To change plan or cancel, open Settings on your iPhone, tap your name and then Subscriptions."
     },
     "push": {
       "title": "Phone notifications",
@@ -843,7 +847,7 @@
     "update": {
       "title": "Updated terms",
       "text": "We updated the {terms} and the {privacy}. To keep using Librishelf, read and accept the new version.",
-      "hint": "The links open in a new tab. If you do not agree, in Account you can download your data and delete your account.",
+      "hint": "Read them before accepting. If you do not agree, in Account you can download your data and delete your account.",
       "accept": "Accept and continue",
       "account": "Go to Account",
       "logout": "Log out"
@@ -1459,7 +1463,13 @@
     "APP_UPDATE_REQUIRED": "Update the app to continue.",
     "PUSH_TOKEN_INVALID": "This device could not be registered for notifications.",
     "PUSH_PREFS_INVALID": "Invalid notification option.",
-    "APP_ONLY": "Available only in the app."
+    "APP_ONLY": "Available only in the app.",
+    "PRO_STILL_ACTIVE": "Your current Pro is still active. When it ends, you can subscribe here.",
+    "APPLE_PURCHASE_NOT_FOUND": "Purchase not found.",
+    "APPLE_UNAVAILABLE": "We could not confirm the purchase right now. Try again in a moment.",
+    "APPLE_OTHER_ACCOUNT": "This subscription belongs to another Librishelf account.",
+    "APPLE_SUBSCRIPTION_ACTIVE": "You already subscribe to Pro through the App Store. Cancel there before subscribing here.",
+    "PAYMENT_REFUND_AT_APPLE": "App Store purchase: the refund is requested from Apple and shows up here on its own."
   },
   "block": {
     "block": "Block {name}",
@@ -2439,7 +2449,19 @@
       }
     },
     "appTitle": "Pro in the app",
-    "appNotSold": "Pro is not sold in this app. If your account already has Pro, it works here too."
+    "appNotSold": "Pro is not sold in this app. If your account already has Pro, it works here too.",
+    "apple": {
+      "monthly": "{price} per month. Renews automatically.",
+      "annual": "{price} per year. Renews automatically.",
+      "restore": "Restore purchase",
+      "restored": "Purchase restored.",
+      "nothing": "No subscription found on this Apple account.",
+      "done": "Pro is active.",
+      "failed": "The App Store did not complete the purchase. Try again in a moment.",
+      "finePrint": "Charged to your Apple account when you confirm. The subscription renews automatically for the same period unless canceled at least 24 hours before it ends, in your Apple account settings. Refunds are requested from Apple. By subscribing, you accept the {terms} and the {privacy}.",
+      "pending": "Purchase awaiting approval. Pro turns on once it is approved.",
+      "elsewhere": "Your Pro already works on this device. There is no need to subscribe again."
+    }
   },
   "pro": {
     "trialStarted": "Free trial started.",

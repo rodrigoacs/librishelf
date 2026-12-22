@@ -260,6 +260,7 @@
                 :href="photoUrl(photo, 'lg')"
                 target="_blank"
                 rel="noopener"
+                @click.capture="openTab($event, photoUrl(photo, 'lg'))"
               >
                 <img
                   :src="photoUrl(photo, 'sm')"
@@ -314,6 +315,7 @@ import { useDateTag } from '../../composables/useDateTag.js'
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api from '../../services/api.js'
+import { openTab } from '../../services/newTab.js'
 import { usePlan } from '../../services/plan.js'
 import { useToast } from '../../services/toast.js'
 import { useConfirm } from '../../services/confirm.js'

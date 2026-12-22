@@ -433,7 +433,8 @@
       "confirmMsg": "Digite sua senha para confirmar. Todos os seus dados serão excluídos agora.",
       "password": "Sua senha",
       "confirmButton": "Excluir tudo",
-      "success": "Sua conta foi excluída."
+      "success": "Sua conta foi excluída.",
+      "appStore": "Excluir a conta não cancela a assinatura da App Store. Cancele antes nos Ajustes do iPhone, em Assinaturas, para não ser cobrado de novo."
     },
     "community": {
       "title": "Comunidade",
@@ -540,7 +541,10 @@
       "withdrawMessage": "Pedimos agora ao Mercado Pago o estorno de {amount} e o Pro desta compra termina na hora. Seus livros e dados continuam na conta.",
       "withdrawMessageMonthly": "Pedimos agora ao Mercado Pago o estorno de {amount}, a assinatura é cancelada e o Pro termina na hora. Seus livros e dados continuam na conta.",
       "withdrawConfirm": "Desistir e pedir estorno",
-      "withdrawn": "Desistência confirmada. O estorno de {amount} foi pedido ao Mercado Pago, e a confirmação também vai por e-mail."
+      "withdrawn": "Desistência confirmada. O estorno de {amount} foi pedido ao Mercado Pago, e a confirmação também vai por e-mail.",
+      "appStore": "Assinatura da App Store",
+      "appStoreHelp": "Trocar de plano ou cancelar.",
+      "appStoreElsewhere": "Para trocar de plano ou cancelar, abra os Ajustes do iPhone, toque no seu nome e em Assinaturas."
     },
     "push": {
       "title": "Avisos no celular",
@@ -843,7 +847,7 @@
     "update": {
       "title": "Termos atualizados",
       "text": "Atualizamos os {terms} e a {privacy}. Para continuar usando o Librishelf, leia e aceite a versão nova.",
-      "hint": "Os links abrem em outra aba. Se não concordar, em Conta você pode baixar seus dados e excluir a conta.",
+      "hint": "Leia antes de aceitar. Se não concordar, em Conta você pode baixar seus dados e excluir a conta.",
       "accept": "Aceitar e continuar",
       "account": "Ir para Conta",
       "logout": "Sair"
@@ -1459,7 +1463,13 @@
     "APP_UPDATE_REQUIRED": "Atualize o aplicativo para continuar.",
     "PUSH_TOKEN_INVALID": "Não foi possível registrar este aparelho para os avisos.",
     "PUSH_PREFS_INVALID": "Opção de aviso inválida.",
-    "APP_ONLY": "Disponível só no aplicativo."
+    "APP_ONLY": "Disponível só no aplicativo.",
+    "PRO_STILL_ACTIVE": "Seu Pro atual ainda está valendo. Quando ele acabar, dá para assinar por aqui.",
+    "APPLE_PURCHASE_NOT_FOUND": "Compra não encontrada.",
+    "APPLE_UNAVAILABLE": "Não foi possível confirmar a compra agora. Tente de novo em instantes.",
+    "APPLE_OTHER_ACCOUNT": "Esta assinatura está em outra conta do Librishelf.",
+    "APPLE_SUBSCRIPTION_ACTIVE": "Você já assina o Pro pela App Store. Cancele lá antes de assinar por aqui.",
+    "PAYMENT_REFUND_AT_APPLE": "Compra da App Store: o reembolso é pedido à Apple e chega aqui sozinho."
   },
   "block": {
     "block": "Bloquear {name}",
@@ -2439,7 +2449,19 @@
       }
     },
     "appTitle": "Pro no aplicativo",
-    "appNotSold": "O Pro não é vendido neste aplicativo. Se a sua conta já tem o Pro, ele vale aqui também."
+    "appNotSold": "O Pro não é vendido neste aplicativo. Se a sua conta já tem o Pro, ele vale aqui também.",
+    "apple": {
+      "monthly": "{price} por mês. Renova sozinho.",
+      "annual": "{price} por ano. Renova sozinho.",
+      "restore": "Restaurar compra",
+      "restored": "Compra restaurada.",
+      "nothing": "Nenhuma assinatura encontrada nesta conta da Apple.",
+      "done": "Pro ativado.",
+      "failed": "A App Store não concluiu a compra. Tente de novo em instantes.",
+      "finePrint": "Cobrança na sua conta da Apple ao confirmar. A assinatura renova sozinha pelo mesmo período, a menos que seja cancelada pelo menos 24 horas antes do fim, nos ajustes da conta da Apple. O reembolso é pedido à Apple. Ao assinar, você aceita os {terms} e a {privacy}.",
+      "pending": "Compra aguardando aprovação. O Pro é ativado quando ela for aprovada.",
+      "elsewhere": "Seu Pro já vale neste aparelho. Não é preciso assinar de novo."
+    }
   },
   "pro": {
     "trialStarted": "Teste grátis ativado.",

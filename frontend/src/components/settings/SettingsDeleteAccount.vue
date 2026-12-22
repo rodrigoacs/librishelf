@@ -29,6 +29,11 @@
           @submit.prevent="deleteAccount"
         >
           <p class="sheet-text">{{ t('settings.delete.confirmMsg') }}</p>
+          <!-- Só a pessoa consegue cancelar uma assinatura da Apple -->
+          <p
+            v-if="appleRenews"
+            class="sheet-note danger"
+          >{{ t('settings.delete.appStore') }}</p>
           <PasswordField
             id="settings-delete-password"
             ref="passwordField"
@@ -60,7 +65,7 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import SettingsGroup from './SettingsGroup.vue'
@@ -71,10 +76,13 @@ import AppDialog from '../ui/AppDialog.vue'
 import api from '../../services/api.js'
 import { useToast } from '../../services/toast.js'
 import { clearSession } from '../../services/session.js'
+import { plan } from '../../services/plan.js'
 
 const { t } = useI18n()
 const router = useRouter()
 const toast = useToast()
+
+const appleRenews = computed(() => plan.value?.current?.source === 'apple' && plan.value.current.autoRenew)
 
 const dialogVisible = ref(false)
 const password = ref('')

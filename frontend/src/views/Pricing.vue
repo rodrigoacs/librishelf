@@ -24,10 +24,17 @@
       <h2
         id="pricing-offers-title"
         class="section-title"
-      >{{ selling ? t('plan.offersTitle') : t('plan.appTitle') }}</h2>
+      >{{ PRO_SALES === 'none' ? t('plan.appTitle') : t('plan.offersTitle') }}</h2>
 
+      <template v-if="AppleOffers && PRO_SALES === 'apple'">
+        <p
+          v-if="proElsewhere"
+          class="free-intro"
+        >{{ t('plan.apple.elsewhere') }}</p>
+        <AppleOffers v-else-if="isAuthenticated" />
+      </template>
       <p
-        v-if="!selling"
+        v-else-if="!selling"
         class="free-intro"
       >{{ t('plan.appNotSold') }}</p>
       <AppSkeleton
@@ -190,7 +197,7 @@ import { formatMoney } from '../utils/money.js'
 import { formatLongDate } from '../utils/dates.js'
 import { useDateTag } from '../composables/useDateTag.js'
 import AppTag from '../components/ui/AppTag.vue'
-import { computed, onMounted, ref } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '../components/ui/PageHeader.vue'
@@ -207,6 +214,11 @@ import { plan, isReady, refresh } from '../services/plan.js'
 import { PRO_FEATURES, FREE_FEATURES, FREE_FEATURES_READY } from '../config/plan.js'
 import { PRO_SALES } from '../config/app.js'
 import { FOUNDER_OFFERS, visibleOffers } from '../utils/offers.js'
+
+// Só no app: o código da compra não entra no site (config/app.js)
+const AppleOffers = import.meta.env.MODE === 'app'
+  ? defineAsyncComponent(() => import('../components/AppleOffers.vue'))
+  : null
 
 /**
  * Preços e o que o Pro traz. Aberta para quem não entrou: o botão de assinar
@@ -229,6 +241,8 @@ const longDate = value => formatLongDate(value, tag.value)
 
 const current = computed(() => plan.value?.current ?? null)
 const lifetime = computed(() => Boolean(current.value?.lifetime))
+// Pro do site ou concedido: já vale no iPhone, não há o que assinar
+const proElsewhere = computed(() => Boolean(current.value) && !['apple', 'trial'].includes(current.value.source))
 const trialAvailable = computed(() => isAuthenticated.value && Boolean(plan.value?.trial?.available) && !plan.value?.pro)
 
 // Fundador anual pode ser renovado com a janela fechada por quem já tem um ativo
@@ -303,7 +317,7 @@ async function startTrial() {
   }
 }
 
-const selling = PRO_SALES !== 'none'
+const selling = PRO_SALES === 'web'
 
 onMounted(() => { if (selling) load() })
 </script>

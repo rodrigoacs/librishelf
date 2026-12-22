@@ -13,6 +13,21 @@
         "sound",
         "badge"
       ]
+    },
+    "NativePurchases": {
+      "autoFinishTransactions": false
     }
+  },
+  "android": {
+    "includePlugins": [
+      "@aparajita/capacitor-secure-storage",
+      "@capacitor/app",
+      "@capacitor/browser",
+      "@capacitor/barcode-scanner",
+      "@capacitor/filesystem",
+      "@capacitor/push-notifications",
+      "@capacitor/share",
+      "@capacitor/splash-screen"
+    ]
   }
 }

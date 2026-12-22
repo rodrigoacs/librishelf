@@ -245,7 +245,7 @@
 </template>
 
 <script setup>
-import { SITE_URL } from '../config/app.js'
+import { IS_APP, SITE_URL } from '../config/app.js'
 import PageHeader from '../components/ui/PageHeader.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -295,16 +295,19 @@ const bookDialogOpen = ref(false)
 
 const listId = computed(() => Number(route.params.id))
 const canShare = computed(() => list.value?.isPublic && currentUser.value?.isPublic && list.value.items.length > 0)
-const publicUrl = computed(() => {
+const publicPath = computed(() => {
   if (!list.value || !currentUser.value) return ''
   const slug = slugify(list.value.title)
-  return `${SITE_URL}/u/${encodeURIComponent(currentUser.value.name)}/lists/${list.value.id}${slug ? `/${slug}` : ''}`
+  return `/u/${encodeURIComponent(currentUser.value.name)}/lists/${list.value.id}${slug ? `/${slug}` : ''}`
 })
+
+const publicUrl = computed(() => publicPath.value && `${SITE_URL}${publicPath.value}`)
+const viewPublic = () => (IS_APP ? router.push(publicPath.value) : window.open(publicUrl.value, '_blank', 'noopener'))
 
 const moreItems = computed(() => [
   { label: t('lists.edit'), icon: 'pi pi-pencil', disabled: isOffline.value, command: () => { formOpen.value = true } },
   ...(list.value?.isPublic && currentUser.value?.isPublic
-    ? [{ label: t('lists.viewPublic'), icon: 'pi pi-external-link', command: () => window.open(publicUrl.value, '_blank', 'noopener') }]
+    ? [{ label: t('lists.viewPublic'), icon: 'pi pi-external-link', command: viewPublic }]
     : []),
   { separator: true },
   { label: t('lists.delete'), icon: 'pi pi-trash', disabled: isOffline.value, command: askDelete }
