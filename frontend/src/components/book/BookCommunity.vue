@@ -1,9 +1,15 @@
 <template>
   <section class="community-section">
-    <p
+    <div
       v-if="communityLoading"
-      class="muted-line"
-    >{{ t('common.loading') }}</p>
+      role="status"
+    >
+      <span class="sr-only">{{ t('common.loading') }}</span>
+      <AppSkeleton
+        height="82px"
+        border-radius="var(--card-radius)"
+      />
+    </div>
 
     <p
       v-else-if="communityError"
@@ -138,6 +144,7 @@ import { useI18n } from 'vue-i18n'
 import api from '../../services/api.js'
 import ReviewCard from '../review/ReviewCard.vue'
 import AppDialog from '../ui/AppDialog.vue'
+import AppSkeleton from '../ui/AppSkeleton.vue'
 import IconButton from '../form/IconButton.vue'
 import AvatarStack from '../ui/AvatarStack.vue'
 import BookCommunityReaders from './BookCommunityReaders.vue'

@@ -9,10 +9,17 @@
       class="sr-only"
     >{{ t('collection.title') }}</h3>
 
-    <p
+    <!-- Mesma altura das linhas que chegam (52 px cada) -->
+    <div
       v-if="loading && !data"
-      class="muted-line"
-    >{{ t('common.loading') }}</p>
+      role="status"
+    >
+      <span class="sr-only">{{ t('common.loading') }}</span>
+      <AppSkeleton
+        height="156px"
+        border-radius="var(--radius-group)"
+      />
+    </div>
     <p
       v-else-if="loadError"
       class="muted-line"
@@ -316,6 +323,7 @@ import { API_URL } from '../../config/site.js'
 import { PRO_SALES } from '../../config/app.js'
 import { withMedia } from '../../services/appSession.js'
 import AppButton from '../ui/AppButton.vue'
+import AppSkeleton from '../ui/AppSkeleton.vue'
 import GroupedList from '../ui/GroupedList.vue'
 import GroupedFold from '../ui/GroupedFold.vue'
 import AppSwitch from '../ui/AppSwitch.vue'

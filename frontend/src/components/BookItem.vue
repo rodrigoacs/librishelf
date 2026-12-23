@@ -116,6 +116,7 @@
       :bookId="bookId"
       :coverVersion="book.cover_version"
       :isReadOnly="readOnly"
+      :preview="book"
       :ownerUsername="ownerUsername"
       :modelValue="displayDialog"
       @update:modelValue="displayDialog = $event"
@@ -340,11 +341,18 @@ button.book-card {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.3s ease;
   position: relative;
   z-index: 1;
-  will-change: transform;
-  backface-visibility: hidden;
+}
+
+/* Só com mouse: no toque, uma camada gráfica por capa pesava na rolagem e na
+   troca de tela */
+@media (hover: hover) {
+  .cover-wrapper img {
+    transition: transform 0.3s ease;
+    will-change: transform;
+    backface-visibility: hidden;
+  }
 }
 
 .book-card:hover .cover-wrapper img {

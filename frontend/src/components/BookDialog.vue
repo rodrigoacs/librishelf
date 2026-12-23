@@ -241,6 +241,7 @@ import GroupedRow from './ui/GroupedRow.vue'
 import PopupMenu from './ui/PopupMenu.vue'
 import { statusOf } from '../utils/readingStatus.js'
 import { fromApiDate } from '../utils/dates.js'
+import { isFullPreview } from '../utils/bookPreview.js'
 import { routeTitle, setOverlayTitle } from '../services/pageTitle.js'
 import { useIsPhone } from '../composables/useIsPhone.js'
 import { useRoute } from 'vue-router'
@@ -260,8 +261,8 @@ const props = defineProps({
   coverVersion: { type: [Number, null], default: undefined },
   // Aberto pela URL (?book=): o voltar do navegador já fecha pelo router
   inUrl: { type: Boolean, default: false },
-  // Título e autores do card que abriu, mostrados enquanto o livro carrega
-  // (no celular a capa que viaja chega na capa certa, não numa genérica)
+  // O livro do card que abriu. Item completo (utils/bookPreview.js): a tela
+  // abre pronta e a API só confirma; senão, título e autores enquanto carrega
   preview: { type: Object, default: null }
 })
 
@@ -318,7 +319,7 @@ async function finishReading() {
 
 /** Abre a edição já no campo da anotação. */
 async function editNotes() {
-  editMode()
+  await editMode()
   await nextTick()
   editForm.value?.focusNotes()
 }
@@ -365,9 +366,12 @@ function deleteBook() {
   })
 }
 
-function editMode() {
+async function editMode() {
   if (loading.value || loadFailed.value) return
-  isEditing.value = true
+  // Aberto com os dados do card: a edição espera os do servidor (a anotação
+  // não vem na lista e salvar sem ela a apagaria)
+  if (!confirmed.value) await (pendingLoad ?? loadBookData())
+  if (confirmed.value && visible.value) isEditing.value = true
 }
 
 function closeDialog() {
@@ -444,20 +448,39 @@ function applyResponse(data) {
   }
 }
 
-async function loadBookData() {
+// O que está na tela já veio da API deste livro (não só do card)
+const confirmed = ref(false)
+let pendingLoad = null
+
+function loadBookData() {
+  pendingLoad = fetchBook().finally(() => { pendingLoad = null })
+  return pendingLoad
+}
+
+async function fetchBook() {
   if (!props.bookId) return
 
-  loading.value = true
+  const ready = !props.isReadOnly && isFullPreview(props.preview)
+  loading.value = !ready
   loadFailed.value = false
-  if (!book.value.title) book.value = previewBook()
+  if (ready && !book.value.title) applyResponse(props.preview)
+  else if (!book.value.title) book.value = previewBook()
 
   try {
     const response = props.isReadOnly
       ? await api.getPublicBook(props.ownerUsername, props.bookId)
       : await api.getBookById(props.bookId)
 
-    applyResponse(response)
+    // Status ou nota mudados enquanto carregava: valem os da pessoa
+    if (readSaving.value || ratingSaving.value) book.value.notes = response.notes || ''
+    else applyResponse(response)
+    confirmed.value = true
   } catch {
+    if (ready) {
+      // Fica o que o card já mostrava; a edição tenta carregar de novo
+      toast.add({ severity: 'warn', detail: t('bookDialog.couldNotLoad'), life: 3000 })
+      return
+    }
     // Sem os dados reais a edição fica bloqueada: antes dava para salvar
     // "Erro ao carregar" por cima do título verdadeiro.
     loadFailed.value = true
@@ -617,13 +640,18 @@ onBeforeUnmount(() => {
     background: color-mix(in srgb, color-mix(in srgb, var(--cover-color, var(--bg-hover)) 55%, #000) 20%, var(--bg-app));
   }
 
+  /* Desfoca a capa num quarto do tamanho e amplia: a mesma mancha de cor com
+     1/16 dos pixels para desfocar (32 px = 8 px × 4) */
   .cover-band img {
-    width: 100%;
-    height: 100%;
+    position: absolute;
+    top: 37.5%;
+    left: 37.5%;
+    width: 25%;
+    height: 25%;
     object-fit: cover;
     opacity: 0.45;
-    filter: blur(32px) saturate(1.4);
-    transform: scale(1.2);
+    filter: blur(8px) saturate(1.4);
+    transform: scale(4.8);
   }
 
   .mini-cover {

@@ -37,6 +37,7 @@
       v-model="dialogOpen"
       :book-id="book.book_id"
       :cover-version="book.cover_version"
+      :preview="book"
       @updated="onUpdated"
       @deleted="emit('updated')"
     />

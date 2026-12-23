@@ -62,6 +62,7 @@
       :model-value="dialogOpen"
       :book-id="book.book_id"
       :cover-version="book.cover_version"
+      :preview="book"
       @update:model-value="dialogOpen = $event"
       @updated="onUpdated"
       @deleted="emit('updated')"

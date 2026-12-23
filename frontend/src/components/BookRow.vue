@@ -92,6 +92,7 @@
       v-if="displayDialog"
       :bookId="bookId"
       :coverVersion="book.cover_version"
+      :preview="book"
       :modelValue="displayDialog"
       @update:modelValue="displayDialog = $event"
       @updated="payload => emit('updated', payload)"
