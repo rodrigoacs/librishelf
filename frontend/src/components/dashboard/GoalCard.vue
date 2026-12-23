@@ -3,31 +3,10 @@
     class="goal-card"
     aria-labelledby="goal-title"
   >
-    <div class="goal-head">
-      <h2
-        id="goal-title"
-        class="section-title"
-      >{{ t('goal.title', { year }) }}</h2>
-      <div
-        v-if="!editing"
-        class="goal-actions"
-      >
-        <AppButton
-          v-if="goal"
-          :label="t('goal.edit')"
-          icon="pi pi-pencil"
-          class="btn-text btn-sm"
-          @click="startEdit"
-        />
-        <AppButton
-          v-else
-          :label="t('goal.set')"
-          icon="pi pi-flag"
-          class="btn-sm btn-primary"
-          @click="startEdit"
-        />
-      </div>
-    </div>
+    <h2
+      id="goal-title"
+      class="goal-title"
+    >{{ t('goal.title', { year }) }}</h2>
 
     <form
       v-if="editing"
@@ -67,10 +46,17 @@
     </form>
 
     <template v-else-if="goal">
-      <p class="goal-numbers">
-        <strong>{{ read }}</strong>
-        <span>{{ t('goal.ofTarget', { goal }, goal) }}</span>
-      </p>
+      <div class="goal-head">
+        <p class="goal-numbers">
+          <strong>{{ read }}</strong>
+          <span>{{ t('goal.ofTarget', { goal }, goal) }}</span>
+        </p>
+        <button
+          type="button"
+          class="link-btn tall"
+          @click="startEdit"
+        >{{ t('goal.edit') }}</button>
+      </div>
       <div
         class="goal-bar"
         role="progressbar"
@@ -94,18 +80,43 @@
         class="goal-status"
         :class="progress.status.tone"
       >{{ statusText }}</p>
+      <button
+        v-if="next && read < goal"
+        type="button"
+        class="goal-next"
+        data-press
+        @click="emit('open-book', next.bookId)"
+      >
+        <BookCover
+          class="next-cover"
+          aria-hidden="true"
+          :book-id="next.bookId"
+          :version="next.coverVersion"
+          :title="next.title"
+        />
+        <span>{{ t('goal.next', { n: goal - read, title: next.title, pages: next.left }, next.left) }}</span>
+      </button>
     </template>
 
-    <p
+    <div
       v-else
-      class="goal-empty"
-    >{{ t('goal.empty', { n: read }, read) }}</p>
+      class="goal-head"
+    >
+      <p class="goal-empty">{{ t('goal.empty', { n: read }, read) }}</p>
+      <AppButton
+        :label="t('goal.set')"
+        icon="pi pi-flag"
+        class="btn-sm btn-primary"
+        @click="startEdit"
+      />
+    </div>
   </section>
 </template>
 
 <script setup>
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import BookCover from '../BookCover.vue'
 import AppButton from '../ui/AppButton.vue'
 import NumberField from '../ui/NumberField.vue'
 import api from '../../services/api.js'
@@ -121,8 +132,11 @@ import { goalProgress } from '../../utils/readingGoal.js'
 const props = defineProps({
   year: { type: Number, required: true },
   // Leituras no ano
-  read: { type: Number, required: true }
+  read: { type: Number, required: true },
+  // Livro em leitura mais perto do fim: { bookId, title, coverVersion, left }
+  next: { type: Object, default: null }
 })
+const emit = defineEmits(['open-book'])
 const goal = defineModel('goal', { type: Number, default: null })
 
 const { t } = useI18n()
@@ -174,7 +188,6 @@ function remove() {
 <style scoped>
 .goal-card {
   background: var(--bg-panel);
-  border: 1px solid var(--border-color);
   border-radius: var(--card-radius);
   padding: var(--card-pad);
 }
@@ -184,15 +197,44 @@ function remove() {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
-  margin-bottom: var(--space-3);
 }
 
-.goal-head h2 {
-  margin: 0;
+.goal-title {
+  margin: 0 0 var(--space-1);
+  color: var(--text-secondary);
+  font-size: var(--fs-subhead);
+  font-weight: 400;
+}
+
+.goal-next {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  margin-top: var(--space-3);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-subhead);
+  text-align: left;
+  cursor: pointer;
+}
+
+.goal-next:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+  border-radius: var(--radius-sm);
+}
+
+.next-cover {
+  flex: none;
+  width: 32px;
 }
 
 .goal-numbers {
-  margin: 0 0 var(--space-3);
+  margin: 0;
   display: flex;
   align-items: baseline;
   gap: var(--space-2);
@@ -208,6 +250,7 @@ function remove() {
 
 .goal-bar {
   position: relative;
+  margin-top: var(--space-2);
   height: 12px;
   border-radius: var(--radius-pill);
   background: var(--bg-hover);

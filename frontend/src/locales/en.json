@@ -311,16 +311,21 @@
     "month": "Month",
     "year": "Year",
     "yearSummary": "Readings per year: {list}",
-    "overviewLabel": "{year} at a glance",
-    "tileRead": "Books read",
-    "tilePages": "Pages",
     "tileRating": "Average rating",
     "myYear": "My year in books",
     "otherTags": "Others",
     "monthsCard": "Books read per month",
     "monthAverage": "average {n}",
     "invalidIsbnRow": "{n} book with an invalid ISBN does not show up in the community | {n} books with an invalid ISBN do not show up in the community",
-    "fix": "Fix"
+    "fix": "Fix",
+    "tab": {
+      "year": "This year",
+      "collection": "Collection",
+      "habits": "Habits"
+    },
+    "pagesRead": "Pages read",
+    "yearCategory": "Category of the year",
+    "bestMonth": "{month} was your best month"
   },
   "login": {
     "header": "Your personal library, everywhere.",
@@ -1137,7 +1142,8 @@
     "missed": "{n} book short | {n} books short",
     "future": "This year has not started yet",
     "empty": "No goal for this year. You have read no books so far. | No goal for this year. You have read {n} book so far. | No goal for this year. You have read {n} books so far.",
-    "paceMarker": "Where you need to be today"
+    "paceMarker": "Where you need to be today",
+    "next": "{n} to go. The closest to the end is {title}, with {pages} page left. | {n} to go. The closest to the end is {title}, with {pages} pages left."
   },
   "series": {
     "name": "Series",

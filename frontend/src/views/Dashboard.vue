@@ -25,14 +25,13 @@
         height="150px"
         class="chart-skeleton"
       />
-      <KpiGrid loading />
       <div class="charts-grid">
         <AppSkeleton
-          height="350px"
+          height="280px"
           class="chart-skeleton"
         />
         <AppSkeleton
-          height="350px"
+          height="280px"
           class="chart-skeleton"
         />
       </div>
@@ -49,98 +48,140 @@
       v-else
       class="dashboard-content"
     >
-      <YearOverview
-        :year="year"
-        :months="stats.readingByMonth.map(item => item.count)"
-        :read-in-year="readInYear"
-        :top-tags="stats.topTags"
-        :totals="yearTotals"
-        @open-month="month => openLibrary({ status: 'read', year: String(year), month: String(month) })"
-        @open-tag="name => openLibrary({ tags: name })"
+      <AppTabs
+        v-model="tab"
+        :tabs="tabs"
+        segmented
+        :label="t('dashboard.title')"
+        class="dashboard-tabs"
+      />
+
+      <section
+        v-if="tab === 'year'"
+        id="panel-year"
+        role="tabpanel"
+        aria-labelledby="tab-year"
+        class="panel"
       >
-        <template #after-months>
+        <GoalCard
+          v-model:goal="stats.goal"
+          :year="year"
+          :read="readInYear"
+          :next="nextToFinish"
+          @open-book="id => openLibrary({ book: id })"
+        />
+        <div class="year-grid">
+          <YearMonths
+            :year="year"
+            :months="stats.readingByMonth.map(item => item.count)"
+            @open-month="month => openLibrary({ status: 'read', year: String(year), month: String(month) })"
+          />
           <GroupedList>
             <GroupedRow
-              v-if="stats.invalidIsbn > 0"
-              :label="t('dashboard.invalidIsbnRow', { n: stats.invalidIsbn }, stats.invalidIsbn)"
-              icon="pi pi-exclamation-triangle"
-              tone="orange"
-              :to="{ name: 'library', query: { isbn: 'invalid' } }"
-            >
-              <template #trailing>
-                <span class="row-fix">{{ t('dashboard.fix') }}</span>
-              </template>
-            </GroupedRow>
+              class="number-row"
+              :label="t('dashboard.pagesRead')"
+              :value="story ? number(story.totals.pages) : '–'"
+            />
             <GroupedRow
-              :label="t('dashboard.myYear')"
-              icon="pi pi-sparkles"
-              tone="blue"
-              :to="{ name: 'year', params: { year } }"
+              class="number-row"
+              :label="t('dashboard.tileRating')"
+              :value="story?.totals.averageRating ? average(story.totals.averageRating) : '–'"
+            />
+            <GroupedRow
+              v-if="story?.tags.length"
+              :label="t('dashboard.yearCategory')"
+              :value="story.tags[0].name"
             />
             <GroupedRow
               :label="t('dashboard.showData')"
-              icon="pi pi-align-left"
-              tone="gray"
               interactive
               :trail-icon="numbersOpen ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
               :aria-expanded="numbersOpen ? 'true' : 'false'"
               aria-controls="dashboard-month-numbers"
               @click="numbersOpen = !numbersOpen"
             />
+            <GroupedRow
+              :label="t('dashboard.myYear')"
+              icon="pi pi-sparkles"
+              tone="blue"
+              :to="{ name: 'year', params: { year } }"
+            />
           </GroupedList>
-          <!-- Leituras de cada mês em tabela (leitor de tela e quem prefere
-               ler os valores), aberta pela linha "Ver os números" -->
-          <ChartDataTable
-            v-show="numbersOpen"
-            id="dashboard-month-numbers"
-            class="numbers-table"
-            :summary="false"
-            :caption="t('dashboard.readingByMonth', { year })"
-            :label-header="t('dashboard.month')"
-            :value-header="t('dashboard.readings')"
-            :rows="monthRows"
+        </div>
+        <!-- Leituras de cada mês em tabela (leitor de tela e quem prefere
+             ler os valores), aberta pela linha "Ver os números" -->
+        <ChartDataTable
+          v-show="numbersOpen"
+          id="dashboard-month-numbers"
+          class="numbers-table"
+          :summary="false"
+          :caption="t('dashboard.readingByMonth', { year })"
+          :label-header="t('dashboard.month')"
+          :value-header="t('dashboard.readings')"
+          :rows="monthRows"
+        />
+      </section>
+
+      <section
+        v-else-if="tab === 'collection'"
+        id="panel-collection"
+        role="tabpanel"
+        aria-labelledby="tab-collection"
+        class="panel"
+      >
+        <GroupedList v-if="stats.invalidIsbn > 0">
+          <GroupedRow
+            :label="t('dashboard.invalidIsbnRow', { n: stats.invalidIsbn }, stats.invalidIsbn)"
+            icon="pi pi-exclamation-triangle"
+            tone="orange"
+            :to="{ name: 'library', query: { isbn: 'invalid' } }"
+          >
+            <template #trailing>
+              <span class="row-fix">{{ t('dashboard.fix') }}</span>
+            </template>
+          </GroupedRow>
+        </GroupedList>
+        <KpiGrid :stats="stats" />
+        <TopCategories
+          :top-tags="stats.topTags"
+          @open-tag="name => openLibrary({ tags: name })"
+        />
+        <div class="charts-grid">
+          <RankingList
+            :title="t('dashboard.topAuthors')"
+            :empty="t('dashboard.noAuthorsData')"
+            :items="stats.topAuthors"
+            filter="author"
           />
-        </template>
-      </YearOverview>
+          <RankingList
+            :title="t('dashboard.topPublishers')"
+            :empty="t('dashboard.noPublishersData')"
+            :items="stats.topPublishers"
+            filter="publisher"
+          />
+        </div>
+      </section>
 
-      <GoalCard
-        v-model:goal="stats.goal"
-        :year="year"
-        :read="readInYear"
-      />
-
-      <KpiGrid :stats="stats" />
-
-      <div class="charts-grid">
+      <section
+        v-else
+        id="panel-habits"
+        role="tabpanel"
+        aria-labelledby="tab-habits"
+        class="panel"
+      >
         <YearChart
-          class="main-chart"
+          class="year-chart"
           :years="stats.readingByYear"
         />
-      </div>
-
-      <div class="charts-grid lower">
-        <RankingList
-          :title="t('dashboard.topAuthors')"
-          :empty="t('dashboard.noAuthorsData')"
-          :items="stats.topAuthors"
-          filter="author"
-        />
-        <RankingList
-          :title="t('dashboard.topPublishers')"
-          :empty="t('dashboard.noPublishersData')"
-          :items="stats.topPublishers"
-          filter="publisher"
-        />
-      </div>
-
-      <ProStats :year="year" />
+        <ProStats :year="year" />
+      </section>
     </div>
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '../components/ui/PageHeader.vue'
 import ChartDataTable from '../components/ui/ChartDataTable.vue'
@@ -149,7 +190,9 @@ import EmptyState from '../components/ui/EmptyState.vue'
 import MenuButton from '../components/ui/MenuButton.vue'
 import GroupedList from '../components/ui/GroupedList.vue'
 import GroupedRow from '../components/ui/GroupedRow.vue'
-import YearOverview from '../components/dashboard/YearOverview.vue'
+import AppTabs from '../components/ui/AppTabs.vue'
+import YearMonths from '../components/dashboard/YearMonths.vue'
+import TopCategories from '../components/dashboard/TopCategories.vue'
 import GoalCard from '../components/dashboard/GoalCard.vue'
 import KpiGrid from '../components/dashboard/KpiGrid.vue'
 import YearChart from '../components/dashboard/YearChart.vue'
@@ -158,8 +201,10 @@ import ProStats from '../components/dashboard/ProStats.vue'
 import api from '../services/api.js'
 import { useIsPhone } from '../composables/useIsPhone.js'
 import { dateTag, monthNames } from '../utils/dates.js'
+import { pagesLeft } from '../utils/readingProgress.js'
 
 const { t, locale } = useI18n()
+const route = useRoute()
 const router = useRouter()
 const phone = useIsPhone()
 
@@ -211,25 +256,57 @@ function openLibrary(query) {
   router.push({ name: 'library', query })
 }
 
-// Livros, páginas e nota média do ano (os mesmos da Retrospectiva)
-const yearTotals = ref(null)
+// Três perguntas, uma por aba; a aba fica na URL (?tab=)
+const TABS = ['year', 'collection', 'habits']
+const tabs = computed(() => TABS.map(key => ({
+  key,
+  label: key === 'year' && year.value !== CURRENT_YEAR ? String(year.value) : t(`dashboard.tab.${key}`)
+})))
+const tab = computed({
+  get: () => (TABS.includes(route.query.tab) ? route.query.tab : 'year'),
+  set: key => router.replace({ query: { ...route.query, tab: key === 'year' ? undefined : key } })
+})
 
-async function loadYearTotals() {
+const number = value => Number(value || 0).toLocaleString(dateTag(locale.value))
+const average = value => Number(value).toLocaleString(dateTag(locale.value), { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+
+// Livro em leitura com menos páginas pela frente: o próximo a contar na meta
+const nextToFinish = ref(null)
+async function loadNext() {
+  if (year.value !== CURRENT_YEAR) {
+    nextToFinish.value = null
+    return
+  }
+  try {
+    const { result } = await api.getBooks({ readState: 'reading', page: 1, limit: 20 })
+    nextToFinish.value = result
+      .map(book => ({ bookId: book.book_id, title: book.title, coverVersion: book.cover_version, left: pagesLeft({ page: book.current_page, total: book.page_count }) }))
+      .filter(book => book.left > 0)
+      .sort((a, b) => a.left - b.left)[0] ?? null
+  } catch {
+    nextToFinish.value = null
+  }
+}
+
+// Páginas, nota média e categorias do ano (os mesmos da Retrospectiva)
+const story = ref(null)
+
+async function loadStory() {
   const asked = year.value
   try {
-    const story = await api.getYearInBooks(asked)
-    if (asked === year.value) yearTotals.value = story.totals || null
+    const result = await api.getYearInBooks(asked)
+    if (asked === year.value) story.value = result
   } catch {
-    if (asked === year.value) yearTotals.value = null
+    if (asked === year.value) story.value = null
   }
 }
 
 async function loadStats() {
   loading.value = true
   loadError.value = false
-  yearTotals.value = null
+  story.value = null
   try {
-    const [result] = await Promise.all([api.getDashboardStats(year.value), loadYearTotals()])
+    const [result] = await Promise.all([api.getDashboardStats(year.value), loadStory(), loadNext()])
     stats.value = result
   } catch {
     loadError.value = true
@@ -270,20 +347,41 @@ onMounted(loadStats)
   gap: var(--space-6);
 }
 
-/* Grade dos cartões; --chart-height é a altura do gráfico em DashboardCard */
-.charts-grid {
-  --chart-height: 280px;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
+.panel {
+  display: flex;
+  flex-direction: column;
   gap: var(--space-6);
 }
 
-.main-chart {
-  grid-column: 1 / -1;
+.dashboard-tabs {
+  --tabs-margin: 0;
 }
 
-.charts-grid.lower {
+.year-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-4);
+}
+
+/* Números do ano em serifa, como na Retrospectiva */
+.number-row :deep(.row-value) {
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: var(--fs-title2);
+  font-weight: 700;
+}
+
+.year-chart {
+  --chart-height: 280px;
+}
+
+/* Grade dos cartões; --chart-height é a altura do gráfico em DashboardCard */
+.charts-grid {
   --chart-height: 300px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-6);
 }
 
 .chart-skeleton {
@@ -291,25 +389,21 @@ onMounted(loadStats)
   border-radius: var(--card-radius);
 }
 
-/* .charts-grid.lower segue com 300px (seletor mais específico) */
 @media (max-width: 1023.98px) {
-  .charts-grid {
-    --chart-height: 240px;
-  }
-
   .charts-grid,
-  .charts-grid.lower {
+  .year-grid {
     grid-template-columns: 1fr;
   }
 
-  .main-chart {
-    grid-column: auto;
+  .year-chart {
+    --chart-height: 240px;
   }
 }
 
 @media (max-width: 639.98px) {
   .loading-layout,
   .dashboard-content,
+  .panel,
   .charts-grid {
     gap: var(--space-4);
   }

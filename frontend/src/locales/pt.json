@@ -311,16 +311,21 @@
     "month": "Mês",
     "year": "Ano",
     "yearSummary": "Leituras por ano: {list}",
-    "overviewLabel": "Resumo de {year}",
-    "tileRead": "Livros lidos",
-    "tilePages": "Páginas",
     "tileRating": "Nota média",
     "myYear": "Meu ano em livros",
     "otherTags": "Outras",
     "monthsCard": "Leituras por mês",
     "monthAverage": "média de {n}",
     "invalidIsbnRow": "{n} livro com ISBN inválido não aparece na comunidade | {n} livros com ISBN inválido não aparecem na comunidade",
-    "fix": "Corrigir"
+    "fix": "Corrigir",
+    "tab": {
+      "year": "Este ano",
+      "collection": "Coleção",
+      "habits": "Hábitos"
+    },
+    "pagesRead": "Páginas lidas",
+    "yearCategory": "Categoria do ano",
+    "bestMonth": "{month} foi seu melhor mês"
   },
   "login": {
     "header": "Sua biblioteca pessoal, em todo lugar.",
@@ -1137,7 +1142,8 @@
     "missed": "Faltou {n} livro | Faltaram {n} livros",
     "future": "O ano ainda não começou",
     "empty": "Sem meta para este ano. Você ainda não leu nenhum livro. | Sem meta para este ano. Você leu {n} livro até agora. | Sem meta para este ano. Você leu {n} livros até agora.",
-    "paceMarker": "Onde você precisa estar hoje"
+    "paceMarker": "Onde você precisa estar hoje",
+    "next": "Faltam {n}. O mais perto do fim é {title}, com {pages} página. | Faltam {n}. O mais perto do fim é {title}, com {pages} páginas."
   },
   "series": {
     "name": "Série",
