@@ -3198,10 +3198,10 @@
       }
     },
     "shots": {
-      "add": "Add book window with the ISBN field and the camera button.",
+      "add": "Add book window with a book found by ISBN and the button to scan a barcode.",
       "library": "Library on a phone: search, shortcuts to lists and authors and a grid of covers.",
       "loans": "Loans on a phone: three lent books, one of them past its due date.",
-      "reading": "An open book with its status, rating and reading progress.",
+      "reading": "An open book with its status, the current page and the buttons to update and finish.",
       "year": "Year in review with books read, pages, average rating and the goal.",
       "import": "Import books screen with the steps to bring a Goodreads shelf."
     },

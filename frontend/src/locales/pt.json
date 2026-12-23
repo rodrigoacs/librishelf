@@ -3198,10 +3198,10 @@
       }
     },
     "shots": {
-      "add": "Janela Adicionar livro com o campo do ISBN e o botão da câmera.",
+      "add": "Janela Adicionar livro com um livro encontrado pelo ISBN e o botão de ler o código de barras.",
       "library": "Biblioteca no celular: busca, atalhos para listas e autores e a grade de capas.",
       "loans": "Empréstimos no celular: três livros emprestados, um deles com o prazo vencido.",
-      "reading": "Livro aberto com o status, a nota e o progresso da leitura.",
+      "reading": "Livro aberto com o status, a página atual e os botões de atualizar e terminar.",
       "year": "Retrospectiva do ano com livros lidos, páginas, nota média e a meta.",
       "import": "Tela Importar livros com os passos para trazer a estante do Goodreads."
     },

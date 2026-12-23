@@ -26,7 +26,7 @@ import { createRequire } from 'node:module'
 import { mkdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { chromium } from '@playwright/test'
-import { BASE, SHOTS, open, settle, signIn } from './screens.mjs'
+import { BASE, BROWSER, SHOTS, open, settle, signIn } from './screens.mjs'
 
 const sharp = createRequire(new URL('../../backend/package.json', import.meta.url))('sharp')
 
@@ -96,6 +96,8 @@ async function reviewShots(browser) {
       }
       window.scrollTo(0, 0)
     })
+    // As lazy escondidas nesta largura ou fora da estante não carregariam nunca
+    await page.evaluate(() => [...document.images].forEach(img => { img.loading = 'eager' }))
     await page.waitForFunction(() => [...document.images].every(img => img.complete), null, { timeout: 15000 })
     await settle(page)
     await page.screenshot({ path: fileURLToPath(new URL(`${size.name}.png`, REVIEW)), fullPage: true })
@@ -105,7 +107,7 @@ async function reviewShots(browser) {
 }
 
 const args = process.argv.slice(2)
-const browser = await chromium.launch()
+const browser = await chromium.launch(BROWSER)
 try {
   if (args.includes('--review')) {
     await reviewShots(browser)

@@ -10,13 +10,13 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { chromium } from '@playwright/test'
 import { fontFaces } from '../brand/fonts.mjs'
 import { sealSvg } from '../brand/seal.mjs'
-import { BASE, SHOTS, signIn } from '../landing/screens.mjs'
+import { BASE, BROWSER, SHOTS, signIn } from '../landing/screens.mjs'
 
 const OUT = new URL('../.tmp/store/', import.meta.url)
 
 const STORES = {
   appstore: { width: 440, height: 956, scale: 3, phone: { width: 440, height: 880 } },
-  play: { width: 360, height: 640, scale: 3, phone: { width: 412, height: 800 } }
+  play: { width: 360, height: 640, scale: 3, phone: { width: 412, height: 700 } }
 }
 
 const SCREENS = ['library', 'reading', 'add', 'dashboard', 'public', 'year']
@@ -89,7 +89,7 @@ async function capture(browser, language, viewport) {
   return shots
 }
 
-const browser = await chromium.launch()
+const browser = await chromium.launch(BROWSER)
 try {
   const fonts = await fontFaces()
   const icon = await sealSvg()

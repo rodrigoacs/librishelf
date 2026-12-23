@@ -8,6 +8,11 @@ const USER = process.env.SHOTS_USER || 'maria'
 const PASSWORD = process.env.SHOTS_PASSWORD || 'senha12345'
 const YEAR = new Date().getFullYear()
 const ADD_BOOK = /^(Adicionar livro|Add book)$/
+// Livro fora da estante da maria, com capa na Open Library (busca de verdade)
+const ADD_ISBN = process.env.SHOTS_ISBN || '978-85-7657-448-4'
+
+// Câmera falsa: sem ela o botão "Ler código de barras" não aparece
+export const BROWSER = { args: ['--use-fake-device-for-media-stream'] }
 
 // Espera as imagens que estão carregando (as lazy fora da tela nunca
 // terminam: o limite de 5 s evita travar)
@@ -39,8 +44,14 @@ export const SHOTS = {
   async add(page) {
     await open(page, '/')
     await page.getByRole('button', { name: ADD_BOOK }).locator('visible=true').first().click()
-    await page.getByRole('dialog', { name: ADD_BOOK }).waitFor()
-    await page.waitForTimeout(600)
+    const dialog = page.getByRole('dialog', { name: ADD_BOOK })
+    await dialog.getByRole('searchbox').fill(ADD_ISBN)
+    await dialog.locator('.result.picked').waitFor()
+    // A capa vem da Open Library e é lazy: o settle não espera por ela
+    await page.waitForFunction(() => document.querySelector('.result.picked img')?.naturalWidth > 0)
+    // Sem o cursor piscando no campo
+    await page.evaluate(() => document.activeElement?.blur())
+    await settle(page)
   },
   async reading(page) {
     await open(page, '/')
