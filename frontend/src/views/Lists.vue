@@ -4,7 +4,6 @@
       :title="t('lists.title')"
       :back="{ name: 'library' }"
       :back-label="t('menu.library')"
-      :subtitle="t('lists.subtitle')"
       divider
     >
       <template
@@ -29,15 +28,15 @@
 
       <div
         v-if="loading"
-        class="grid"
+        class="loading-grid"
         aria-busy="true"
         :aria-label="t('common.loading')"
       >
         <AppSkeleton
           v-for="n in 3"
           :key="n"
-          height="13rem"
-          border-radius="var(--radius-md)"
+          height="7.5rem"
+          border-radius="var(--card-radius)"
         />
       </div>
 
@@ -59,21 +58,12 @@
         @action="formOpen = true"
       />
 
-      <ul
+      <ListGrid
         v-else
-        class="grid"
-      >
-        <li
-          v-for="list in lists"
-          :key="list.id"
-        >
-          <ListCard
-            :list="list"
-            :to="{ name: 'list', params: { id: list.id } }"
-            show-visibility
-          />
-        </li>
-      </ul>
+        :lists="lists"
+        :link-of="list => ({ name: 'list', params: { id: list.id } })"
+        show-visibility
+      />
     </div>
 
     <ListFormDialog
@@ -91,7 +81,7 @@ import { useI18n } from 'vue-i18n'
 import PageAction from '../components/ui/PageAction.vue'
 import AppSkeleton from '../components/ui/AppSkeleton.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
-import ListCard from '../components/list/ListCard.vue'
+import ListGrid from '../components/list/ListGrid.vue'
 import ListFormDialog from '../components/list/ListFormDialog.vue'
 import api from '../services/api.js'
 import { isOffline } from '../services/network.js'
@@ -125,21 +115,9 @@ onMounted(load)
 </script>
 
 <style scoped>
-.grid {
+.loading-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
   gap: var(--space-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.grid > li {
-  display: flex;
-  min-width: 0;
-}
-
-.grid > li > * {
-  flex: 1;
 }
 </style>

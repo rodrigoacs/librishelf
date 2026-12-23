@@ -1623,7 +1623,6 @@
   "lists": {
     "total": "No lists | 1 list | {n} lists",
     "title": "Lists",
-    "subtitle": "Group books from your shelf into lists, in any order you like, and share the public ones.",
     "new": "New list",
     "createFirst": "Create my first list",
     "emptyTitle": "No lists yet",

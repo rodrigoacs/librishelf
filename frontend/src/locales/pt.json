@@ -1623,7 +1623,6 @@
   "lists": {
     "total": "Nenhuma lista | 1 lista | {n} listas",
     "title": "Listas",
-    "subtitle": "Separe livros da sua estante em listas, na ordem que quiser, e compartilhe as que forem públicas.",
     "new": "Nova lista",
     "createFirst": "Criar minha primeira lista",
     "emptyTitle": "Nenhuma lista ainda",

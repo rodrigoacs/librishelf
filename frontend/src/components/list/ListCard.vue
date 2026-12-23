@@ -2,17 +2,16 @@
   <router-link
     :to="to"
     class="list-card"
+    data-press
   >
     <span
       class="stack"
-      :class="`n-${Math.min(list.covers.length, 4)}`"
       aria-hidden="true"
     >
       <BookCover
-        v-for="(cover, index) in list.covers.slice(0, 4)"
+        v-for="cover in list.covers.slice(0, COVERS_SHOWN)"
         :key="cover.bookId"
         class="stack-cover"
-        :style="{ '--i': index }"
         :book-id="cover.bookId"
         :version="cover.coverVersion"
         :title="cover.title"
@@ -33,8 +32,8 @@
         <span
           v-if="showVisibility"
           class="visibility"
-          :class="{ public: list.isPublic }"
         >
+          <span aria-hidden="true">·</span>
           <i
             :class="list.isPublic ? 'pi pi-globe' : 'pi pi-lock'"
             aria-hidden="true"
@@ -42,11 +41,11 @@
           {{ list.isPublic ? t('lists.public') : t('lists.private') }}
         </span>
       </span>
-      <span
-        v-if="list.description"
-        class="description"
-      >{{ list.description }}</span>
     </span>
+    <i
+      class="pi pi-chevron-right chevron"
+      aria-hidden="true"
+    ></i>
   </router-link>
 </template>
 
@@ -54,33 +53,34 @@
 import { useI18n } from 'vue-i18n'
 import BookCover from '../BookCover.vue'
 
-/** Cartão de uma lista: capas empilhadas, nome, quantos livros e (do dono) se é pública. */
+/** Uma lista: três capas sobrepostas, nome, quantos livros e (do dono) se é pública. */
 defineProps({
   list: { type: Object, required: true },
   to: { type: [String, Object], required: true },
   showVisibility: { type: Boolean, default: false }
 })
+const COVERS_SHOWN = 3
 const { t } = useI18n()
 </script>
 
 <style scoped>
 .list-card {
+  --cover: 60px;
+  --overlap: 30px;
   display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+  flex: 1;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
   padding: var(--space-4);
-  border: 1px solid var(--border-color);
   border-radius: var(--card-radius);
   background: var(--bg-panel);
   color: var(--text-primary);
   text-decoration: none;
-  min-width: 0;
-  transition: border-color 0.15s ease, transform 0.15s ease;
 }
 
 .list-card:hover {
-  border-color: var(--border-hover);
-  transform: translateY(-2px);
+  background: var(--bg-hover);
 }
 
 .list-card:focus-visible {
@@ -88,45 +88,42 @@ const { t } = useI18n()
   outline-offset: var(--focus-offset);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .list-card,
-  .list-card:hover {
-    transition: none;
-    transform: none;
-  }
-}
-
-/* Capas em leque, da primeira (na frente) para a quarta */
+/* A largura é sempre a de três capas: os nomes ficam alinhados */
 .stack {
-  position: relative;
-  display: block;
-  height: 7.5rem;
-  border-radius: var(--radius-md);
-  background: rgba(var(--main-color-rgb), 0.06);
-  overflow: hidden;
+  display: flex;
+  flex: none;
+  width: calc(3 * var(--cover) - 2 * var(--overlap));
 }
 
 .stack-cover {
-  position: absolute;
-  bottom: -0.6rem;
-  width: 4.4rem;
-  left: calc(1rem + var(--i) * 3.1rem);
-  z-index: calc(10 - var(--i));
-  box-shadow: var(--shadow-2);
-  transform: rotate(calc((var(--i) - 1.5) * 3deg));
+  flex: none;
+  width: var(--cover);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 0 0 3px var(--bg-panel);
+}
+
+.stack-cover + .stack-cover {
+  margin-left: calc(-1 * var(--overlap));
+}
+
+.list-card:hover .stack-cover {
+  box-shadow: 0 0 0 3px var(--bg-hover);
 }
 
 .stack-empty {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 100%;
-  color: var(--text-muted);
-  font-size: var(--fs-xl);
+  width: var(--cover);
+  aspect-ratio: 2 / 3;
+  border-radius: var(--radius-sm);
+  background: var(--fill-control);
+  color: var(--text-secondary);
 }
 
 .info {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--space-1);
   min-width: 0;
@@ -143,10 +140,9 @@ const { t } = useI18n()
 .meta {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-3);
-  font-size: var(--fs-sm);
+  gap: 0 var(--space-1);
   color: var(--text-secondary);
+  font-size: var(--fs-subhead);
 }
 
 .visibility {
@@ -159,18 +155,28 @@ const { t } = useI18n()
   font-size: var(--fs-xs);
 }
 
-.visibility.public {
-  color: var(--main-color);
+.chevron {
+  flex: none;
+  color: var(--text-muted);
+  font-size: var(--fs-footnote);
 }
 
-.description {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-  font-size: var(--fs-sm);
-  color: var(--text-secondary);
-  line-height: 1.45;
+/* Celular: linhas de um cartão só (ListGrid) */
+@media (max-width: 639.98px) {
+  .list-card {
+    --cover: 45px;
+    --overlap: 22px;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-radius: 0;
+  }
+
+  .stack-cover {
+    box-shadow: 0 0 0 2px var(--bg-panel);
+  }
+
+  .title {
+    font-size: var(--fs-body);
+  }
 }
 </style>
