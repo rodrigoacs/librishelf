@@ -134,6 +134,7 @@ export const COLLECTION_QUERIES = {
     UPDATE librishelf.loans SET returned_on = $3, updated_at = now()
     WHERE id = $1 AND user_id = $2 AND returned_on IS NULL
   `,
+  REOPEN_LOAN: 'UPDATE librishelf.loans SET returned_on = NULL, updated_at = now() WHERE id = $1 AND user_id = $2',
   DELETE_LOAN: 'DELETE FROM librishelf.loans WHERE id = $1 AND user_id = $2',
   SET_REMIND: 'UPDATE librishelf.loans SET remind = $3, updated_at = now() WHERE id = $1 AND user_id = $2',
 

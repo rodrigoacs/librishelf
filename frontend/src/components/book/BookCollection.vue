@@ -20,7 +20,7 @@
 
     <GroupedList v-else-if="data">
       <!-- Emprestar: a linha já abre o formulário -->
-      <BookFold
+      <GroupedFold
         :open="loanOpen"
         :label="t(data.loan ? 'collection.loan.title' : 'collection.loan.lend')"
         :value="data.loan ? t('collection.loan.with', { name: data.loan.borrower }) : t('collection.loan.onShelf')"
@@ -149,10 +149,10 @@
             </li>
           </ul>
         </details>
-      </BookFold>
+      </GroupedFold>
 
       <!-- Exemplar (Pro) -->
-      <BookFold
+      <GroupedFold
         v-model:open="copyOpen"
         :label="t('collection.copy.title')"
         icon="pi pi-bookmark"
@@ -296,7 +296,7 @@
             >{{ data.quota.used >= data.quota.max ? t('collection.photos.accountFull', { max: data.quota.max }) : t('collection.photos.bookFull', { max: data.quota.perBook }) }}</p>
           </template>
         </div>
-      </BookFold>
+      </GroupedFold>
       <slot />
     </GroupedList>
   </section>
@@ -317,7 +317,7 @@ import { PRO_SALES } from '../../config/app.js'
 import { withMedia } from '../../services/appSession.js'
 import AppButton from '../ui/AppButton.vue'
 import GroupedList from '../ui/GroupedList.vue'
-import BookFold from './BookFold.vue'
+import GroupedFold from '../ui/GroupedFold.vue'
 import AppSwitch from '../ui/AppSwitch.vue'
 import TextField from '../form/TextField.vue'
 import DateField from '../form/DateField.vue'

@@ -9,7 +9,7 @@
     "emptyTitle": "Sua estante está vazia",
     "emptyText": "Comece pelo livro que está mais perto de você. Com o ISBN, título, autor, editora e capa vêm sozinhos.",
     "addFirst": "Adicionar o primeiro livro",
-    "tipIsbn": "Digite o ISBN (fica no verso, perto do código de barras) e clique em Buscar.",
+    "tipIsbn": "Digite o título, o autor ou o ISBN e escolha o livro na lista.",
     "tipRead": "Marque os livros que já leu e dê uma nota de 1 a 5 estrelas.",
     "tipShare": "Em Conta, torne a biblioteca pública para compartilhar o link e encontrar outros leitores.",
     "readingNow": "Continuar lendo",
@@ -2801,28 +2801,28 @@
   },
   "loans": {
     "title": "Empréstimos",
-    "subtitle": "Quem está com seus livros e quanto vale a coleção.",
-    "summaryLabel": "Resumo da coleção",
-    "open": "Emprestados agora",
     "overdue": "Com prazo vencido",
     "collectionValue": "Valor da coleção",
     "paid": "{amount} pagos em {n} livro | {amount} pagos em {n} livros",
-    "lists": {
-      "open": "Emprestados agora",
-      "returned": "Já devolvidos",
-      "all": "Todos os empréstimos"
-    },
     "empty": {
       "open": "Nenhum livro emprestado agora",
-      "returned": "Nenhuma devolução registrada",
-      "all": "Nenhum empréstimo registrado"
+      "returned": "Nenhuma devolução registrada"
     },
     "emptyHint": "Para registrar um empréstimo, abra o livro e use Emprestar na seção Coleção.",
     "reminderOn": "Lembrete por e-mail ligado",
-    "since": "Desde {from}",
-    "dueOn": "Desde {from} · prazo {due}",
-    "lateSince": "Desde {from} · prazo vencido em {due}",
-    "returnedOn": "De {from} a {to}"
+    "since": "desde {from}",
+    "returnedOn": "de {from} a {to}",
+    "out": "{n} livro fora de casa | {n} livros fora de casa",
+    "onTime": "No prazo",
+    "returned": "Já devolvidos",
+    "back": "Já voltou",
+    "markReturned": "Devolvido",
+    "returnedToast": "\"{title}\" voltou para a estante.",
+    "with": "com {name}",
+    "withSince": "com {name} desde {from}",
+    "noDue": "sem prazo",
+    "dueToday": "volta hoje",
+    "dueIn": "volta amanhã | volta em {n} dias"
   },
   "personalization": {
     "title": "Personalização",

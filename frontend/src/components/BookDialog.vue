@@ -180,7 +180,7 @@
             :book-title="book.title"
           >
             <!-- Editora, ano e ISBN: fechados, só para quem procura -->
-            <BookFold
+            <GroupedFold
               v-if="book.isbn || book.pubdate"
               v-model:open="editionOpen"
               :label="t('bookDialog.edition')"
@@ -189,7 +189,7 @@
               flush
             >
               <BookEditionRows :book="book" />
-            </BookFold>
+            </GroupedFold>
           </BookCollection>
 
           <BookCommunity
@@ -223,7 +223,7 @@ import GeneratedCover from './GeneratedCover.vue'
 import BookActions from './book/BookActions.vue'
 import BookCoverPanel from './book/BookCoverPanel.vue'
 import BookEditionRows from './book/BookEditionRows.vue'
-import BookFold from './book/BookFold.vue'
+import GroupedFold from './ui/GroupedFold.vue'
 import BookPageBar from './book/BookPageBar.vue'
 import BookPublicReview from './book/BookPublicReview.vue'
 import BookRateBlock from './book/BookRateBlock.vue'

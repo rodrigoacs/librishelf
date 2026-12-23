@@ -5,118 +5,107 @@
       :title="t('loans.title')"
       :back="{ name: 'library' }"
       :back-label="t('menu.library')"
-      :subtitle="t('loans.subtitle')"
+      :subtitle="open?.length ? t('loans.out', { n: open.length }, open.length) : ''"
     />
 
-    <section
-      v-if="summary"
-      class="loans-summary"
-      :aria-label="t('loans.summaryLabel')"
-    >
-      <div class="kpi">
-        <span class="stat-value">{{ summary.openLoans }}</span>
-        <span class="stat-label">{{ t('loans.open') }}</span>
-      </div>
-      <div class="kpi">
-        <span
-          class="stat-value"
-          :class="{ late: summary.overdueLoans }"
-        >{{ summary.overdueLoans }}</span>
-        <span class="stat-label">{{ t('loans.overdue') }}</span>
-      </div>
-      <div
-        v-for="total in summary.totals"
-        :key="total.currency"
-        class="kpi"
+    <div class="loans-content">
+      <AppSkeleton
+        v-if="loading && !open"
+        height="180px"
+      />
+      <EmptyState
+        v-else-if="loadError"
+        variant="error"
+        :title="loadError"
+        :action-label="t('common.retry')"
+        @action="load"
+      />
+      <EmptyState
+        v-else-if="open && !open.length"
+        icon="pi pi-arrow-up-right"
+        :title="t('loans.empty.open')"
+        :text="t('loans.emptyHint')"
+      />
+
+      <ul
+        v-if="late.length"
+        class="late-list"
+        :aria-label="t('loans.overdue')"
       >
-        <span class="stat-value">{{ formatMoney(total.valueCents, dateLocale, total.currency) }}</span>
-        <span class="stat-label">{{ t('loans.collectionValue') }}</span>
-        <span class="stat-note">{{ t('loans.paid', { amount: formatMoney(total.paidCents, dateLocale, total.currency), n: total.books }, total.books) }}</span>
-      </div>
-    </section>
+        <LoanItem
+          v-for="loan in late"
+          :key="loan.id"
+          :loan="loan"
+          :busy="returning === loan.id"
+          @open="openBook(loan.bookId)"
+          @returned="markReturned(loan)"
+        />
+      </ul>
 
-    <ProNotice
-      v-if="plan && !canUse('collector')"
-      feature="collector"
-      :readonly="Boolean(summary?.totals.length)"
-      compact
-      class="loans-notice"
-    />
+      <section
+        v-if="onTime.length"
+        aria-labelledby="loans-on-time"
+      >
+        <h2
+          id="loans-on-time"
+          class="group-title"
+        >{{ t('loans.onTime') }}</h2>
+        <ul class="loan-list">
+          <LoanItem
+            v-for="loan in onTime"
+            :key="loan.id"
+            :loan="loan"
+            :busy="returning === loan.id"
+            @open="openBook(loan.bookId)"
+            @returned="markReturned(loan)"
+          />
+        </ul>
+      </section>
 
-    <div class="loans-toolbar">
-      <h2
-        id="loans-list-title"
-        class="section-title"
-      >{{ t(`loans.lists.${status}`) }}</h2>
-      <AppSelect
-        :modelValue="status"
-        :options="statusOptions"
-        ariaLabelledby="loans-list-title"
-        class="status-select"
-        @update:modelValue="changeStatus"
+      <GroupedList v-if="open">
+        <GroupedFold
+          v-model:open="returnedOpen"
+          :label="t('loans.returned')"
+          icon="pi pi-history"
+          flush
+        >
+          <p
+            v-if="returned && !returned.length"
+            class="returned-note"
+          >{{ t('loans.empty.returned') }}</p>
+          <p
+            v-else-if="!returned"
+            class="returned-note"
+          >{{ returnedError || t('common.loading') }}</p>
+          <ul
+            v-else
+            class="loan-list"
+          >
+            <LoanItem
+              v-for="loan in returned"
+              :key="loan.id"
+              :loan="loan"
+              @open="openBook(loan.bookId)"
+            />
+          </ul>
+        </GroupedFold>
+        <GroupedRow
+          v-for="total in summary?.totals"
+          :key="total.currency"
+          icon="pi pi-wallet"
+          :label="t('loans.collectionValue')"
+          :help="t('loans.paid', { amount: formatMoney(total.paidCents, dateTag, total.currency), n: total.books }, total.books)"
+          :value="formatMoney(total.valueCents, dateTag, total.currency)"
+        />
+      </GroupedList>
+
+      <ProNotice
+        v-if="plan && !canUse('collector')"
+        feature="collector"
+        :readonly="Boolean(summary?.totals.length)"
+        compact
       />
     </div>
-
-    <AppSkeleton
-      v-if="loading && !loans"
-      height="180px"
-    />
-    <EmptyState
-      v-else-if="loadError"
-      variant="error"
-      :title="loadError"
-      :action-label="t('common.retry')"
-      @action="load"
-    />
-    <EmptyState
-      v-else-if="loans && !loans.length"
-      icon="pi pi-arrow-up-right"
-      :title="t(`loans.empty.${status}`)"
-      :text="t('loans.emptyHint')"
-    />
-    <ul
-      v-else-if="loans"
-      class="loan-list"
-    >
-      <li
-        v-for="(loan, index) in loans"
-        :key="loan.id"
-        class="stagger-in"
-        :style="{ '--i': index }"
-      >
-        <button
-          type="button"
-          class="loan-row"
-          :class="{ overdue: loan.overdue }"
-          @click="openBook(loan.bookId)"
-        >
-          <BookCover
-            :book-id="loan.bookId"
-            :title="loan.title"
-            :author="loan.authors || ''"
-            :version="loan.coverVersion"
-            class="loan-cover"
-          />
-          <span class="loan-text">
-            <span class="loan-title">{{ loan.title }}</span>
-            <AppTag
-              v-if="loan.overdue && !loan.returnedOn"
-              class="late-tag"
-              tone="red"
-              caps
-            >{{ t('loans.overdue') }}</AppTag>
-            <span class="loan-who">{{ loan.borrower }}</span>
-            <span class="loan-when">{{ when(loan) }}</span>
-          </span>
-          <i
-            v-if="loan.remind && !loan.returnedOn"
-            class="pi pi-bell loan-bell"
-            :title="t('loans.reminderOn')"
-            :aria-label="t('loans.reminderOn')"
-          ></i>
-        </button>
-      </li>
-    </ul>
 
     <BookDialog
       v-if="openedBookId"
@@ -129,53 +118,48 @@
 </template>
 
 <script setup>
-import { localDate } from '../utils/dates.js'
-import { useDateTag } from '../composables/useDateTag.js'
-import AppTag from '../components/ui/AppTag.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api from '../services/api.js'
 import { usePlan } from '../services/plan.js'
+import { useToast } from '../services/toast.js'
 import PageHeader from '../components/ui/PageHeader.vue'
-import AppSelect from '../components/ui/AppSelect.vue'
 import AppSkeleton from '../components/ui/AppSkeleton.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
-import BookCover from '../components/BookCover.vue'
+import GroupedFold from '../components/ui/GroupedFold.vue'
+import GroupedList from '../components/ui/GroupedList.vue'
+import GroupedRow from '../components/ui/GroupedRow.vue'
+import LoanItem from '../components/loans/LoanItem.vue'
 import BookDialog from '../components/BookDialog.vue'
 import ProNotice from '../components/ProNotice.vue'
 import PullRefresh from '../components/ui/PullRefresh.vue'
+import { useDateTag } from '../composables/useDateTag.js'
 import { usePullToRefresh } from '../composables/usePullToRefresh.js'
 import { formatMoney } from '../utils/money.js'
 
+/**
+ * Livros emprestados: os vencidos em cima, em cartão; os outros em lista; os
+ * já devolvidos só quando a pessoa abre.
+ */
 const { t } = useI18n()
 const { plan, canUse } = usePlan()
-const dateLocale = useDateTag()
+const toast = useToast()
+const dateTag = useDateTag()
 
-const status = ref('open')
-const loans = ref(null)
+const open = ref(null)
 const summary = ref(null)
 const loading = ref(false)
 const loadError = ref('')
 
-const statusOptions = computed(() =>
-  ['open', 'returned', 'all'].map(value => ({ value, label: t(`loans.lists.${value}`) })))
-
-const date = text => localDate(text).toLocaleDateString(dateLocale.value, { day: 'numeric', month: 'short', year: 'numeric' })
-
-function when(loan) {
-  if (loan.returnedOn) return t('loans.returnedOn', { from: date(loan.lentOn), to: date(loan.returnedOn) })
-  if (loan.dueOn) return t(loan.overdue ? 'loans.lateSince' : 'loans.dueOn', { from: date(loan.lentOn), due: date(loan.dueOn) })
-  return t('loans.since', { from: date(loan.lentOn) })
-}
+const late = computed(() => (open.value ?? []).filter(loan => loan.overdue))
+const onTime = computed(() => (open.value ?? []).filter(loan => !loan.overdue))
 
 async function load() {
-  const asked = status.value
   loading.value = true
   loadError.value = ''
   try {
-    const [list, totals] = await Promise.all([api.getLoans(asked), api.getCollectionSummary()])
-    if (asked === status.value) loans.value = list
-    summary.value = totals
+    [open.value, summary.value] = await Promise.all([api.getLoans('open'), api.getCollectionSummary()])
+    if (returnedOpen.value) await loadReturned()
   } catch (error) {
     loadError.value = error.message
   } finally {
@@ -183,10 +167,47 @@ async function load() {
   }
 }
 
-function changeStatus(value) {
-  status.value = value
-  loans.value = null
-  load()
+// Já devolvidos: a lista só vem quando a dobra abre
+const returnedOpen = ref(false)
+const returned = ref(null)
+const returnedError = ref('')
+async function loadReturned() {
+  returnedError.value = ''
+  try {
+    returned.value = await api.getLoans('returned')
+  } catch (error) {
+    returnedError.value = error.message
+  }
+}
+watch(returnedOpen, value => { if (value) loadReturned() })
+
+const returning = ref(null)
+async function markReturned(loan) {
+  if (returning.value) return
+  returning.value = loan.id
+  try {
+    await api.returnLoan(loan.id)
+    toast.add({
+      severity: 'success',
+      detail: t('loans.returnedToast', { title: loan.title }),
+      life: 6000,
+      action: { label: t('common.undo'), onClick: () => undoReturn(loan) }
+    })
+    await load()
+  } catch (error) {
+    toast.add({ severity: 'error', detail: error.message, life: 4000 })
+  } finally {
+    returning.value = null
+  }
+}
+
+async function undoReturn(loan) {
+  try {
+    await api.reopenLoan(loan.id)
+    await load()
+  } catch (error) {
+    toast.add({ severity: 'error', detail: error.message, life: 4000 })
+  }
 }
 
 const openedBookId = ref(null)
@@ -195,7 +216,7 @@ function openBook(id) {
   openedBookId.value = id
   bookDialogOpen.value = true
 }
-watch(bookDialogOpen, open => { if (!open) load() })
+watch(bookDialogOpen, value => { if (!value) load() })
 
 // Puxar para atualizar (celular), como Biblioteca e Comunidade
 const pull = usePullToRefresh(load)
@@ -204,139 +225,39 @@ onMounted(load)
 </script>
 
 <style scoped>
-.loans-summary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4) var(--space-7);
-  margin-bottom: var(--space-6);
-}
-
-.kpi {
+.loans-content {
   display: flex;
   flex-direction: column;
+  gap: var(--space-5);
 }
 
-.stat-value.late {
-  color: var(--red);
-}
-
-.loans-notice {
-  margin-bottom: var(--space-6);
-}
-
-.loans-toolbar {
+.late-list {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-3);
-}
-
-.loans-toolbar h2 {
-  margin: 0;
-}
-
-.status-select {
-  min-width: 12rem;
-}
-
-.loan-list {
-  display: grid;
-  /* Desktop: cartões lado a lado em vez de linhas esticadas */
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  flex-direction: column;
   gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.loan-list li {
-  display: flex;
-}
-
-.loan-row {
-  display: grid;
-  grid-template-columns: 3rem minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-3);
-  width: 100%;
-  padding: var(--space-3);
-  border: 1px solid var(--border-color);
-  border-radius: var(--card-radius);
-  background: var(--bg-panel);
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.loan-row.overdue {
-  border-color: rgba(var(--red-rgb), 0.45);
-}
-
-.late-tag {
-  align-self: flex-start;
-  margin: var(--space-1) 0;
-}
-
-@media (hover: hover) {
-  .loan-row:hover {
-    border-color: rgba(var(--main-color-rgb), 0.5);
-  }
-}
-
-.loan-row:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-offset);
-}
-
-.loan-cover {
-  width: 3rem;
-}
-
-.loan-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.loan-title {
-  overflow: hidden;
-  color: var(--text-primary);
+.group-title {
+  margin: 0 0 var(--space-3);
+  font-size: var(--fs-body);
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-.loan-who {
-  color: var(--text-primary);
+.loan-list {
+  margin: 0;
+  padding: 0;
+  border-radius: var(--radius-group);
+  background: var(--bg-panel);
+  list-style: none;
+}
+
+.returned-note {
+  margin: 0;
+  padding: var(--space-2) var(--space-4) var(--space-4);
+  color: var(--text-secondary);
   font-size: var(--fs-sm);
-}
-
-.loan-when {
-  color: var(--text-secondary);
-  font-size: var(--fs-xs);
-}
-
-.loan-row.overdue .loan-when {
-  color: var(--red);
-}
-
-.loan-bell {
-  color: var(--text-secondary);
-}
-
-@media (max-width: 639.98px) {
-  .status-select {
-    min-width: 0;
-    width: 100%;
-  }
-
-  .loans-summary {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-4);
-  }
 }
 </style>

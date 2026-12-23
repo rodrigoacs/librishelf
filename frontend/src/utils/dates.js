@@ -55,6 +55,13 @@ export function formatLongDate(value, tag) {
   return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString(tag, { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
+/** 'YYYY-MM-DD' → "8 de novembro"; o ano só aparece quando não é o atual. */
+export function formatDay(text, tag, now = new Date()) {
+  const date = localDate(text)
+  if (!date) return ''
+  return date.toLocaleDateString(tag, { day: 'numeric', month: 'long', ...(date.getFullYear() !== now.getFullYear() && { year: 'numeric' }) })
+}
+
 /** Os 12 meses no idioma: style 'long' | 'short' | 'narrow' (sem o ponto de "jan."). */
 export function monthNames(tag, style = 'long') {
   return Array.from({ length: 12 }, (_, i) =>

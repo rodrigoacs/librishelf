@@ -73,6 +73,8 @@ router.patch('/loans/:loanId', loanId, handle('Erro ao mudar o empréstimo',
   req => collectionService.updateLoan(req.user.id, num(req.params.loanId), req.body)))
 router.post('/loans/:loanId/return', loanId, handle('Erro ao registrar a devolução',
   req => collectionService.returnLoan(req.user.id, num(req.params.loanId), req.body)))
+router.delete('/loans/:loanId/return', loanId, handle('Erro ao desfazer a devolução',
+  req => collectionService.reopenLoan(req.user.id, num(req.params.loanId))))
 router.delete('/loans/:loanId', loanId, handle('Erro ao excluir o empréstimo',
   req => collectionService.deleteLoan(req.user.id, num(req.params.loanId)), STATUS.NO_CONTENT))
 

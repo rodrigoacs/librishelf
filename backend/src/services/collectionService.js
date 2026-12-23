@@ -169,10 +169,14 @@ export async function lend(userId, bookId, body) {
     const { rows: [row] } = await db.query(q.INSERT_LOAN, [userId, bookId, input.borrower, input.lentOn, input.dueOn, input.notes])
     return loanOut(await ownedLoan(row.id, userId))
   } catch (err) {
-    if (err.code === '23505') throw httpError('Este livro já está emprestado. Marque a devolução antes.', STATUS.CONFLICT, 'LOAN_ALREADY_OPEN')
-    throw err
+    throw openLoanError(err)
   }
 }
+
+/** Um livro só tem um empréstimo em aberto (idx_loans_one_open). */
+const openLoanError = err => (err.code === '23505'
+  ? httpError('Este livro já está emprestado. Marque a devolução antes.', STATUS.CONFLICT, 'LOAN_ALREADY_OPEN')
+  : err)
 
 export async function updateLoan(userId, loanId, body) {
   const current = await ownedLoan(loanId, userId)
@@ -192,6 +196,17 @@ export async function returnLoan(userId, loanId, body = {}) {
   const returnedOn = date(body.returnedOn, 'returnedOn') ?? new Date().toISOString().slice(0, 10)
   if (returnedOn < loan.lent_on) throw bad('A devolução precisa ser depois do empréstimo.', 'LOAN_RETURN_BEFORE_LENT')
   await db.query(q.RETURN_LOAN, [loanId, userId, returnedOn])
+  return loanOut(await ownedLoan(loanId, userId))
+}
+
+/** Desfaz a devolução (o "Desfazer" do aviso). Já em aberto: não muda nada. */
+export async function reopenLoan(userId, loanId) {
+  await ownedLoan(loanId, userId)
+  try {
+    await db.query(q.REOPEN_LOAN, [loanId, userId])
+  } catch (err) {
+    throw openLoanError(err)
+  }
   return loanOut(await ownedLoan(loanId, userId))
 }
 

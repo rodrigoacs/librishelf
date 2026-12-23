@@ -551,6 +551,11 @@ export default {
     return client.post(`/collection/loans/${loanId}/return`, returnedOn ? { returnedOn } : {})
   },
 
+  /** Desfaz a devolução. */
+  reopenLoan(loanId) {
+    return client.delete(`/collection/loans/${loanId}/return`)
+  },
+
   deleteLoan(loanId) {
     return client.delete(`/collection/loans/${loanId}`)
   },

@@ -66,7 +66,14 @@ test('empréstimo vencido aparece no início e aberto no livro', async ({ page }
   await page.getByRole('link', { name: /Macunaíma está com Pedro Venceu há 15 dias/ }).click()
   await expect(page).toHaveURL(/\/books\/loans$/)
 
-  await page.getByRole('button', { name: /^Macunaíma/ }).click()
+  // Devolver pela própria tela, e desfazer
+  await expect(page.getByText('1 livro fora de casa')).toBeVisible()
+  await page.getByRole('button', { name: 'Já voltou: Macunaíma' }).click()
+  await expect(page.getByText('Nenhum livro emprestado agora')).toBeVisible()
+  await page.getByRole('button', { name: 'Desfazer' }).click()
+  await expect(page.getByRole('list', { name: 'Com prazo vencido' }).getByRole('listitem')).toHaveCount(1)
+
+  await page.getByRole('button', { name: /Macunaíma com Pedro/ }).click()
   const book = page.getByRole('dialog', { name: 'Macunaíma' })
   await expect(book.getByRole('button', { name: /^Empréstimo/ })).toHaveAttribute('aria-expanded', 'true')
   await book.getByRole('button', { name: 'Marcar devolução' }).click()

@@ -311,6 +311,20 @@ describe('lembrete de empréstimo por e-mail (Pro)', () => {
     expect(reminders()).toHaveLength(1)
   })
 
+  test('desfazer a devolução reabre o empréstimo, menos se o livro já saiu de novo', async () => {
+    const bookId = await book('dona', 'Vai e volta')
+    const lend = borrower => request(app).post(`/collection/books/${bookId}/loan`).set(auth('dona')).send({ borrower, lentOn: '2026-10-01' })
+    const { id } = (await lend('Marina')).body
+    const undo = who => request(app).delete(`/collection/loans/${id}/return`).set(auth(who))
+    await request(app).post(`/collection/loans/${id}/return`).set(auth('dona')).send({}).expect(200)
+    await undo('livre').expect(404)
+    expect((await undo('dona').expect(200)).body.returnedOn).toBeNull()
+
+    await request(app).post(`/collection/loans/${id}/return`).set(auth('dona')).send({}).expect(200)
+    expect((await lend('Pedro')).status).toBeLessThan(300)
+    expect((await undo('dona').expect(409)).body.code).toBe('LOAN_ALREADY_OPEN')
+  })
+
   test('devolvido ou sem Pro na hora de enviar: não sai', async () => {
     testOutbox().length = 0
     await request(app).patch(`/collection/loans/${loanId}`).set(auth('dona')).send({ borrower: 'Marina', dueOn: iso(12) })

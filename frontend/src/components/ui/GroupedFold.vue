@@ -1,6 +1,6 @@
 <template>
   <!-- Linha da lista agrupada que abre o conteúdo logo embaixo, no mesmo card -->
-  <div class="book-fold">
+  <div class="grouped-fold">
     <GroupedRow
       :label="label"
       :value="value"
@@ -25,9 +25,9 @@
 
 <script setup>
 import { useId } from 'vue'
-import GroupedRow from '../ui/GroupedRow.vue'
+import GroupedRow from './GroupedRow.vue'
 
-/** Uso, dentro de um GroupedList: <BookFold v-model:open="open" :label="…" icon="pi pi-bookmark">…</BookFold> */
+/** Uso, dentro de um GroupedList: <GroupedFold v-model:open="open" :label="…" icon="pi pi-bookmark">…</GroupedFold> */
 defineProps({
   label: { type: String, required: true },
   value: { type: String, default: '' },
@@ -43,7 +43,7 @@ const contentId = `fold-${useId()}`
 
 <style scoped>
 /* Separador entre dobras (a regra da GroupedRow só vale entre linhas irmãs) */
-.book-fold + .book-fold > :deep(.grouped-row > .row-body) {
+.grouped-fold + .grouped-fold > :deep(.grouped-row > .row-body) {
   border-top: 0.5px solid var(--separator);
 }
 

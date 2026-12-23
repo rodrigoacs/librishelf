@@ -60,7 +60,7 @@
     "emptyTitle": "Your shelf is empty",
     "emptyText": "Start with the book closest to you. With the ISBN, title, author, publisher and cover fill in on their own.",
     "addFirst": "Add your first book",
-    "tipIsbn": "Type the ISBN (on the back, near the barcode) and click Look up.",
+    "tipIsbn": "Type the title, the author or the ISBN and pick the book from the list.",
     "tipRead": "Mark the books you have read and give them 1 to 5 stars.",
     "tipShare": "In Account, make your library public to share the link and find other readers.",
     "readingNow": "Continue reading",
@@ -2801,28 +2801,28 @@
   },
   "loans": {
     "title": "Loans",
-    "subtitle": "Who has your books and what the collection is worth.",
-    "summaryLabel": "Collection summary",
-    "open": "On loan now",
     "overdue": "Past due",
     "collectionValue": "Collection value",
     "paid": "{amount} paid for {n} book | {amount} paid for {n} books",
-    "lists": {
-      "open": "On loan now",
-      "returned": "Already returned",
-      "all": "All loans"
-    },
     "empty": {
       "open": "No books on loan right now",
-      "returned": "No returns yet",
-      "all": "No loans yet"
+      "returned": "No returns yet"
     },
     "emptyHint": "To record a loan, open the book and use Lend in the Collection section.",
     "reminderOn": "Email reminder on",
-    "since": "Since {from}",
-    "dueOn": "Since {from} · due {due}",
-    "lateSince": "Since {from} · overdue since {due}",
-    "returnedOn": "From {from} to {to}"
+    "since": "since {from}",
+    "returnedOn": "from {from} to {to}",
+    "out": "{n} book away from home | {n} books away from home",
+    "onTime": "On time",
+    "returned": "Already returned",
+    "back": "It's back",
+    "markReturned": "Returned",
+    "returnedToast": "\"{title}\" is back on the shelf.",
+    "with": "with {name}",
+    "withSince": "with {name} since {from}",
+    "noDue": "no due date",
+    "dueToday": "due today",
+    "dueIn": "due tomorrow | due in {n} days"
   },
   "personalization": {
     "title": "Personalization",
