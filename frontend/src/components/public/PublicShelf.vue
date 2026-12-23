@@ -6,19 +6,13 @@
   />
 
   <div class="shelf-toolbar">
-    <div
-      class="status-pills h-scroll-phone"
-      role="group"
-      :aria-label="t('publicPage.statusLabel')"
-    >
-      <PillButton
-        v-for="option in statusOptions"
-        :key="option.value"
-        :label="option.label"
-        :active="shelf.status === option.value"
-        @click="emit('change', { status: option.value })"
-      />
-    </div>
+    <FilterPills
+      class="status-pills"
+      :model-value="shelf.status"
+      :options="statusOptions"
+      :label="t('publicPage.statusLabel')"
+      @update:model-value="value => emit('change', { status: value })"
+    />
     <div class="shelf-search">
       <SearchField
         id="public-shelf-search"
@@ -131,7 +125,7 @@ import AppSelect from '../ui/AppSelect.vue'
 import AppSkeleton from '../ui/AppSkeleton.vue'
 import EmptyState from '../ui/EmptyState.vue'
 import SearchField from '../ui/SearchField.vue'
-import PillButton from '../form/PillButton.vue'
+import FilterPills from '../ui/FilterPills.vue'
 import BookItem from '../BookItem.vue'
 import FavoriteBooks from './FavoriteBooks.vue'
 import { SHELF_SORTS, SHELF_STATUSES } from '../../utils/publicShelf.js'
@@ -209,12 +203,6 @@ onBeforeUnmount(() => {
   gap: var(--space-3);
 }
 
-.status-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
 .shelf-search {
   display: flex;
   flex: 1 1 22rem;
@@ -278,10 +266,7 @@ onBeforeUnmount(() => {
 
   /* Status rolam na horizontal; busca e ordem embaixo, na largura toda */
   .status-pills {
-    flex-wrap: nowrap;
     width: calc(100% + 2 * var(--page-pad-x));
-    margin: 0 calc(-1 * var(--page-pad-x));
-    padding: 0 var(--page-pad-x);
   }
 
   .shelf-search {

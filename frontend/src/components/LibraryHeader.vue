@@ -1,7 +1,7 @@
 <template>
   <!-- Faixa de cima (título, busca e ações; presa no topo a partir de
-       640 px) e, embaixo, o mesmo bloco em toda largura: atalhos das
-       subtelas, "N livros · Recentes ⌄" e os filtros ativos. No celular a
+       640 px) e, embaixo, o mesmo bloco em toda largura: status com a
+       quantidade, subtelas, ordem e os outros filtros ativos. No celular a
        faixa vira o título grande com ⋯ e rola com a página. -->
   <div
     class="library-top"
@@ -26,7 +26,7 @@
     />
 
     <!-- Celular: ⋯ com seleção e grade/lista (adicionar fica no "+" da
-         barra de abas e os filtros no "Recentes ⌄") -->
+         barra de abas e os filtros no menu de ordenar) -->
     <div
       v-if="phone"
       class="actions"
@@ -85,30 +85,33 @@
   </div>
 
   <div class="library-subhead">
-    <LibraryShortcuts
-      :lists="counts.lists"
-      :authors="authorsList.length || null"
-      :publishers="publishersList.length || null"
-      :tags="tagsList.length || null"
-      :loans="counts.loans"
-    />
+    <h2
+      v-if="booksQuantity !== undefined"
+      class="sr-only"
+      aria-live="polite"
+    >{{ t('library.countBooks', { n: booksQuantity }, booksQuantity) }}</h2>
 
-    <div class="grid-head">
-      <h2
-        v-if="booksQuantity !== undefined"
-        class="section-title grid-count"
-        aria-live="polite"
-      >{{ countLabelLong }}</h2>
-      <MenuButton
-        menu-id="library-sort-menu"
-        :label="t(`library.sortShort.${filters.sortField}`)"
-        :aria-label="t('library.sortMenu', { current: currentSortLabel })"
-        :items="sortMenuItems"
-      />
-    </div>
+    <FilterPills
+      class="state-pills"
+      :model-value="filters.readState"
+      :options="stateOptions"
+      :label="t('library.read_status')"
+      @update:model-value="value => emitFilter('readState', value)"
+    />
+    <LibraryShortcuts class="pages" />
+    <MenuButton
+      class="sort"
+      menu-id="library-sort-menu"
+      :variant="phone ? 'icon' : 'fill'"
+      :icon="phone ? 'pi pi-sort-alt' : ''"
+      :label="t(`library.sortShort.${filters.sortField}`)"
+      :aria-label="t('library.sortMenu', { current: currentSortLabel })"
+      :items="sortMenuItems"
+    />
 
     <LibraryActiveFilters
       v-if="hasActiveFilters"
+      class="active"
       :filters="filters"
       :other-chips="otherChips"
       @remove="removeFromList"
@@ -144,6 +147,7 @@ import AddBookDialog from './AddBookDialog.vue'
 import LibraryViewToggle from './library/LibraryViewToggle.vue'
 import LibraryShortcuts from './library/LibraryShortcuts.vue'
 import GlassButton from './ui/GlassButton.vue'
+import FilterPills from './ui/FilterPills.vue'
 import MenuButton from './ui/MenuButton.vue'
 import PopupMenu from './ui/PopupMenu.vue'
 import LibraryActiveFilters from './library/LibraryActiveFilters.vue'
@@ -160,9 +164,10 @@ const { t, locale } = useI18n()
 // mudanças. Assim filtros vindos da URL, do "Limpar" do estado vazio etc.
 // aparecem aqui como chips.
 const props = defineProps({
-  // undefined = ainda sem contagem (o selo não aparece)
+  // undefined = ainda sem contagem
   booksQuantity: { type: Number, default: undefined },
-  libraryTotal: { type: Number, default: null },
+  // Livros por status com os outros filtros: { all, reading, want, read }
+  stateCounts: { type: Object, default: null },
   filters: { type: Object, required: true },
   view: { type: String, default: 'grid' },
   selecting: { type: Boolean, default: false },
@@ -175,7 +180,7 @@ const emit = defineEmits(['filter-change', 'reset', 'book-created', 'view-change
 const visibleFilters = ref(false)
 const addBookDialogVisible = ref(false)
 const phone = useIsPhone()
-const { sortOptions, readStateOptions, readStateLabel, readPeriodLabel } = useLibraryFilterOptions()
+const { sortOptions, readStateLabel, readPeriodLabel } = useLibraryFilterOptions()
 const moreMenu = ref(null)
 
 // ⋯ do celular: o que no largo fica em botões ao lado da busca
@@ -187,39 +192,30 @@ const moreItems = computed(() => [
   { label: t('library.view_list'), icon: 'pi pi-list', checked: props.view === 'list', command: () => emit('view-change', 'list') }
 ])
 
-// "Recentes ⌄": ordenar e o estado de leitura juntos; o resto na gaveta
+// Status à vista, com a quantidade; "Não lido" continua na gaveta de filtros
+const STATE_LABELS = { all: 'library.all', reading: 'status.reading', want: 'status.want', read: 'library.readMany' }
+const stateOptions = computed(() => Object.entries(STATE_LABELS)
+  .map(([value, key]) => ({ value, label: t(key), count: props.stateCounts?.[value] })))
+
+// "Recentes ⌄": a ordem; o resto na gaveta
 const sortMenuItems = computed(() => [
   { heading: t('library.sort_by') },
   ...sortOptions.value.map(option => ({ label: option.label, checked: props.filters.sortField === option.value, command: () => emitFilter('sortField', option.value) })),
   { separator: true },
-  { heading: t('library.read_status') },
-  ...readStateOptions.value.map(option => ({ label: option.label, checked: props.filters.readState === option.value, command: () => emitFilter('readState', option.value) })),
-  { separator: true },
   { label: t('library.moreFilters'), icon: 'pi pi-sliders-h', command: () => { visibleFilters.value = true } }
 ])
 
-// Contagens dos atalhos que não vêm com os filtros
-const counts = ref({ lists: null, loans: null })
-async function loadCounts() {
-  try {
-    const [lists, summary] = await Promise.all([api.getLists(), api.getCollectionSummary()])
-    counts.value = { lists: lists.lists?.length ?? null, loans: summary.openLoans ?? null }
-  } catch {
-    // sem contagem: os atalhos aparecem só com o nome
-  }
-}
-onMounted(loadCounts)
-
 const currentSortLabel = computed(() => sortOptions.value.find(option => option.value === props.filters.sortField)?.label ?? '')
 
-// A ordenação e a busca não contam como filtro aqui (a busca tem o campo)
-const hasActiveFilters = computed(() => isFiltered({ ...props.filters, search: '' }))
+// A ordem, a busca e o status não contam como filtro aqui (já estão à vista)
+const hiddenState = computed(() => !(props.filters.readState in STATE_LABELS))
+const hasActiveFilters = computed(() => hiddenState.value || isFiltered({ ...props.filters, search: '', readState: 'all' }))
 
-// Os outros filtros ativos (status, período, série, ISBN) também viram chip
+// Os outros filtros ativos ("Não lido", período, série, ISBN) também viram chip
 const otherChips = computed(() => {
   const f = props.filters
   const chips = []
-  if (f.readState !== 'all') chips.push({ key: 'state', label: readStateLabel(f.readState), remove: () => emitFilter('readState', 'all') })
+  if (hiddenState.value) chips.push({ key: 'state', label: readStateLabel(f.readState), remove: () => emitFilter('readState', 'all') })
   if (hasReadYear(f)) chips.push({ key: 'year', label: readPeriodLabel(f), remove: clearReadPeriod })
   if (f.series) chips.push({ key: 'series', label: t('series.chip', { series: f.series }), remove: () => emitFilter('series', '') })
   if (f.isbnStatus === 'invalid') chips.push({ key: 'isbn', label: t('library.invalid_isbn_chip'), remove: () => emitFilter('isbnStatus', 'all') })
@@ -257,20 +253,6 @@ watch(locale, () => nextTick(measurePlaceholder))
 const searchText = ref(props.filters.search || '')
 watch(() => props.filters.search, (value) => {
   if (value !== searchText.value) searchText.value = value || ''
-})
-
-// "152 livros"; com filtro ou busca, "12 de 150"
-const countLabelLong = computed(() => {
-  const label = countLabel.value
-  return label === String(props.booksQuantity) ? t('library.countBooks', { n: props.booksQuantity }, props.booksQuantity) : label
-})
-
-// Com filtro ou busca: "12 de 150"; sem filtro, só o total
-const countLabel = computed(() => {
-  const shown = props.booksQuantity
-  const total = props.libraryTotal
-  if (isFiltered(props.filters) && total !== null && total !== shown) return t('library.count_of', { shown, total })
-  return String(shown)
 })
 
 function emitFilter(key, value) {
@@ -437,24 +419,34 @@ defineExpose({ reloadOptions: loadOptions, openAddBook: () => { addBookDialogVis
   }
 }
 
-/* Embaixo da faixa, igual em toda largura */
+/* Embaixo da faixa: status e ordem numa linha, subtelas na outra (no
+   celular a ordem desce para a linha das subtelas) */
 .library-subhead {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "states sort"
+    "pages pages"
+    "active active";
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
   padding: var(--space-5) var(--page-pad-x) 0;
 }
 
-.grid-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-top: var(--space-3);
+.state-pills {
+  grid-area: states;
 }
 
-.grid-count {
-  margin: 0;
+.pages {
+  grid-area: pages;
+}
+
+.sort {
+  grid-area: sort;
+}
+
+.active {
+  grid-area: active;
 }
 
 /* Tablet: cada pixel da faixa presa é um pixel a menos de estante */
@@ -501,7 +493,11 @@ defineExpose({ reloadOptions: loadOptions, openAddBook: () => { addBookDialogVis
   }
 
   .library-subhead {
-    padding: var(--space-3) var(--page-pad-x) var(--space-2);
+    grid-template-areas:
+      "states states"
+      "pages sort"
+      "active active";
+    padding: var(--space-3) var(--page-pad-x) 0;
   }
 }
 </style>

@@ -1,91 +1,54 @@
 <template>
-  <!-- Celular: atalhos para as subtelas da Biblioteca, numa fileira que rola
-       para o lado. Cápsula branca de 44 px, ícone na cor de destaque e a
-       contagem em cinza. -->
+  <!-- Subtelas da Biblioteca: as três mais usadas à vista, o resto em "Mais" -->
   <nav
-    class="library-shortcuts h-scroll"
+    class="library-shortcuts"
     :aria-label="t('library.shortcuts')"
   >
     <router-link
-      v-for="item in items"
+      v-for="item in main"
       :key="item.id"
       :to="{ name: item.id }"
-      class="shortcut"
-      data-press
-    >
-      <i
-        :class="item.icon"
-        aria-hidden="true"
-      ></i>
-      <span class="shortcut-label">{{ item.label }}</span>
-      <span
-        v-if="item.count != null"
-        class="shortcut-count"
-      >{{ item.count }}</span>
-    </router-link>
+      class="link-btn tall shortcut"
+    >{{ item.label }}</router-link>
+    <MenuButton
+      variant="link"
+      menu-id="library-pages-menu"
+      :label="t('library.morePages')"
+      :items="more"
+    />
   </nav>
 </template>
 
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { LIBRARY_PAGES, destinations } from '../../utils/navigation.js'
-
-/** Contagens: null ainda não chegou (o número não aparece). */
-const props = defineProps({
-  lists: { type: Number, default: null },
-  authors: { type: Number, default: null },
-  publishers: { type: Number, default: null },
-  tags: { type: Number, default: null },
-  loans: { type: Number, default: null }
-})
+import { useRouter } from 'vue-router'
+import MenuButton from '../ui/MenuButton.vue'
+import { LIBRARY_MORE_PAGES, LIBRARY_PAGES, destinations } from '../../utils/navigation.js'
 
 const { t } = useI18n()
+const router = useRouter()
 
-const items = computed(() => destinations(
-  LIBRARY_PAGES,
-  t,
-  Object.fromEntries(LIBRARY_PAGES.map(id => [id, { count: props[id] }]))
-))
+const main = computed(() => destinations(LIBRARY_PAGES.filter(id => !LIBRARY_MORE_PAGES.includes(id)), t))
+const more = computed(() => destinations(LIBRARY_MORE_PAGES, t)
+  .map(({ id, label, icon }) => ({ label, icon, command: () => router.push({ name: id }) })))
 </script>
 
 <style scoped>
 .library-shortcuts {
-  contain: inline-size;
   display: flex;
-  gap: var(--space-2);
-  margin: 0 calc(-1 * var(--page-pad-x));
-  padding: var(--space-1) var(--page-pad-x);
-  scroll-padding-inline: var(--page-pad-x);
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-6);
 }
 
 .shortcut {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 44px;
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-pill);
-  background: var(--bg-panel);
-  color: var(--text-primary);
-  font-size: var(--fs-body);
   text-decoration: none;
-  white-space: nowrap;
 }
 
-.shortcut .pi {
-  color: var(--main-color);
-  font-size: 1rem;
-}
-
-.shortcut-count {
-  color: var(--text-secondary);
-  font-variant-numeric: tabular-nums;
-}
-
-.shortcut:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: -2px;
+@media (max-width: 639.98px) {
+  .library-shortcuts {
+    column-gap: 18px;
+  }
 }
 </style>

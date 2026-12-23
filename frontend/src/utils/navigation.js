@@ -18,7 +18,9 @@ export const DESTINATIONS = {
 }
 
 /** Subtelas da Biblioteca (/books/*). */
-export const LIBRARY_PAGES = ['lists', 'authors', 'publishers', 'tags', 'loans']
+export const LIBRARY_PAGES = ['lists', 'authors', 'loans', 'publishers', 'tags']
+/** Destas, as que ficam no "Mais" dos atalhos. */
+export const LIBRARY_MORE_PAGES = ['publishers', 'tags']
 
 /** Abas do celular. */
 export const TABS = ['home', 'library', 'community', 'dashboard']

@@ -80,21 +80,16 @@ export function useLibrary() {
   const error = ref(null)
 
   const totalRecords = ref(0)
-  // Total da biblioteca sem filtro, para o "12 de 150". Vem de graça quando a
-  // lista está sem filtro; com filtro, uma consulta de 1 item busca o número.
-  const libraryTotal = ref(null)
-  let countingTotal = false
+  // Livros por status com os outros filtros: { all, reading, want, read }.
+  // Vem com a primeira página; livro mudado na lista pede de novo.
+  const stateCounts = ref(null)
 
-  async function fetchLibraryTotal() {
-    if (countingTotal) return
-    countingTotal = true
+  async function refreshCounts() {
     try {
-      const response = await api.getBooks({ page: 1, limit: 1 })
-      libraryTotal.value = response.total ?? null
+      const { counts } = await api.getBooks({ ...buildParams({ ...filters.value, page: 1, limit: 1 }), counts: 1 })
+      stateCounts.value = counts ?? null
     } catch {
-      // Sem o total o selo mostra só o número filtrado
-    } finally {
-      countingTotal = false
+      // Ficam os números de antes
     }
   }
 
@@ -136,6 +131,7 @@ export function useLibrary() {
 
     try {
       const params = buildParams({ ...filters.value, page: nextPage, limit: pageSize * chunk })
+      if (!isLoadMore) params.counts = 1
       const response = await api.getBooks(params, { signal: controller.signal })
 
       if (currentRequest !== requestId) return
@@ -144,8 +140,7 @@ export function useLibrary() {
       filters.value.page = nextPage + chunk - 1
       totalRecords.value = response.total || 0
 
-      if (!isFiltered(filters.value)) libraryTotal.value = totalRecords.value
-      else if (libraryTotal.value === null) fetchLibraryTotal()
+      if (response.counts) stateCounts.value = response.counts
 
       if (isLoadMore) {
         if (response.result?.length > 0) {
@@ -174,7 +169,6 @@ export function useLibrary() {
 
   /** Recarrega a lista com as mesmas páginas que estavam carregadas (voltar). */
   async function restorePages(count) {
-    libraryTotal.value = null
     await fetchBooks(false, count)
     while (filters.value.page < count && books.value.length < totalRecords.value && !error.value) {
       const before = books.value.length
@@ -237,7 +231,7 @@ export function useLibrary() {
     if (index !== -1) {
       books.value[index] = { ...books.value[index], ...updated, book_id: id }
     }
-
+    refreshCounts()
   }
 
   function removeBookFromList(id) {
@@ -245,23 +239,20 @@ export function useLibrary() {
     books.value = books.value.filter(book => (book.book_id ?? book.id) !== id)
     if (books.value.length < before) {
       totalRecords.value = Math.max(0, totalRecords.value - 1)
-      if (libraryTotal.value !== null) libraryTotal.value = Math.max(0, libraryTotal.value - 1)
     }
+    refreshCounts()
   }
 
   return {
     books,
     totalRecords,
-    libraryTotal,
+    stateCounts,
     loading,
     loadingMore,
     error,
     filters,
-    // Recarga explícita (livro criado, ação em lote): o total geral pode ter mudado
-    fetchBooks: () => {
-      libraryTotal.value = null
-      fetchBooks(false)
-    },
+    // Recarga explícita (livro criado, ação em lote)
+    fetchBooks: () => fetchBooks(false),
     loadMore,
     restorePages,
     setFilter,

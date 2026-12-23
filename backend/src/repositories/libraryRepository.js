@@ -37,23 +37,14 @@ async function getAllBooksByUser(userId, filters = {}) {
     page = 1,
     limit = 20,
     sortField = 'recent',
-    sortOrder = 'desc'
+    sortOrder = 'desc',
+    withCounts = false
   } = filters
 
-  let query = q.BASE_SELECT.replace('SELECT', 'SELECT COUNT(*) OVER() AS total_count,') + ` WHERE b.user_id = $1`
+  let query = ' WHERE b.user_id = $1'
 
   const params = [userId]
   let paramIndex = 2
-
-  if (readState === 'read' || readState === 'true') {
-    query += ` AND b.read_date IS NOT NULL`
-  } else if (readState === 'unread' || readState === 'false') {
-    query += ` AND b.read_date IS NULL`
-  } else if (readState === 'reading' || readState === 'want') {
-    query += ` AND b.reading_status = $${paramIndex}`
-    params.push(readState)
-    paramIndex++
-  }
 
   if (readYear && readYear !== 'all') {
     // Lido no ano (e mês) em qualquer leitura — releituras incluídas.
@@ -130,6 +121,22 @@ async function getAllBooksByUser(userId, filters = {}) {
     query += ` AND b.isbn IS NOT NULL AND btrim(b.isbn) <> '' AND b.isbn13 IS NULL`
   }
 
+  // Quantos em cada status com os outros filtros e a busca (os botões de
+  // status da Biblioteca): antes de o próprio status entrar no filtro.
+  const counts = withCounts ? (await db.query(q.STATE_COUNTS + query, params)).rows[0] : undefined
+
+  query = q.BASE_SELECT.replace('SELECT', 'SELECT COUNT(*) OVER() AS total_count,') + query
+
+  if (readState === 'read' || readState === 'true') {
+    query += ` AND b.read_date IS NOT NULL`
+  } else if (readState === 'unread' || readState === 'false') {
+    query += ` AND b.read_date IS NULL`
+  } else if (readState === 'reading' || readState === 'want') {
+    query += ` AND b.reading_status = $${paramIndex}`
+    params.push(readState)
+    paramIndex++
+  }
+
   const sortMapping = {
     'title': 'b.title',
     'authors': 'authors',
@@ -163,7 +170,8 @@ async function getAllBooksByUser(userId, filters = {}) {
     limit: limitVal,
     total: total,
     size: result.rows.length,
-    result: result.rows
+    result: result.rows,
+    ...(counts && { counts })
   }
 }
 

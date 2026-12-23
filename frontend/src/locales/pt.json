@@ -104,7 +104,9 @@
     "quick_read_short": "Marcar como lido",
     "quick_unread_short": "Desmarcar como lido",
     "markedRead": "“{title}” marcado como lido hoje",
-    "markedUnread": "“{title}” desmarcado como lido"
+    "markedUnread": "“{title}” desmarcado como lido",
+    "readingPercent": "Lendo · {n}%",
+    "open": "Abrir livro"
   },
   "bookForm": {
     "editTitle": "Editar livro",
@@ -194,7 +196,6 @@
     "view_list": "Lista",
     "row_rating": "Nota {n} de 5",
     "read_month_chip": "Lidos em {period}",
-    "count_of": "{shown} de {total}",
     "col": {
       "title": "Título",
       "publisher": "Editora",
@@ -207,7 +208,7 @@
     "countBooks": "{n} livro | {n} livros",
     "shortcuts": "Seções da biblioteca",
     "moreActions": "Mais ações da biblioteca",
-    "sortMenu": "Ordenar e filtrar: {current}",
+    "sortMenu": "Ordenar: {current}",
     "moreFilters": "Mais filtros",
     "sortShort": {
       "recent": "Recentes",
@@ -217,7 +218,9 @@
       "pubDate": "Publicação",
       "rating": "Nota",
       "series": "Série"
-    }
+    },
+    "readMany": "Lidos",
+    "morePages": "Mais"
   },
   "bookDialog": {
     "bookCover": "Capa do livro",

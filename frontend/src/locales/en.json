@@ -104,7 +104,9 @@
     "quick_read_short": "Mark as read",
     "quick_unread_short": "Mark as unread",
     "markedRead": "“{title}” marked as read today",
-    "markedUnread": "“{title}” unmarked as read"
+    "markedUnread": "“{title}” unmarked as read",
+    "readingPercent": "Reading · {n}%",
+    "open": "Open book"
   },
   "bookForm": {
     "editTitle": "Edit book",
@@ -194,7 +196,6 @@
     "view_list": "List",
     "row_rating": "Rated {n} out of 5",
     "read_month_chip": "Read in {period}",
-    "count_of": "{shown} of {total}",
     "col": {
       "title": "Title",
       "publisher": "Publisher",
@@ -207,7 +208,7 @@
     "countBooks": "{n} book | {n} books",
     "shortcuts": "Library sections",
     "moreActions": "More library actions",
-    "sortMenu": "Sort and filter: {current}",
+    "sortMenu": "Sort: {current}",
     "moreFilters": "More filters",
     "sortShort": {
       "recent": "Recent",
@@ -217,7 +218,9 @@
       "pubDate": "Published",
       "rating": "Rating",
       "series": "Series"
-    }
+    },
+    "readMany": "Read",
+    "morePages": "More"
   },
   "bookDialog": {
     "bookCover": "Book cover",

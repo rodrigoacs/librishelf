@@ -4,7 +4,7 @@
     <LibraryHeader
       ref="header"
       :books-quantity="totalRecords"
-      :library-total="libraryTotal"
+      :state-counts="stateCounts"
       :filters="filters"
       :view="viewMode"
       :selecting="selecting"
@@ -197,7 +197,7 @@ const router = useRouter()
 const {
   books,
   totalRecords,
-  libraryTotal,
+  stateCounts,
   loading,
   loadingMore,
   error,

@@ -83,6 +83,8 @@ export const GESTURE = {
   edgeWidth: 24,
   // Movimento mínimo antes de decidir se é gesto ou rolagem
   slop: 8,
+  // Toque longo: abre o menu do cartão (composables/useLongPress.js)
+  longPress: 500,
   // Espera antes de "afundar" o que foi tocado (services/press.js): dá tempo
   // de ver se o toque é começo de rolagem
   pressDelay: 80,

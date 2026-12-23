@@ -62,6 +62,16 @@ export const LIBRARY_QUERIES = {
       LEFT JOIN librishelf.publishers AS p ON b.publisher_id = p.id
   `,
 
+  // Mesmos apelidos do BASE_SELECT: recebe o mesmo WHERE
+  STATE_COUNTS: `
+    SELECT count(*)::int AS all,
+      count(*) FILTER (WHERE b.reading_status = 'reading')::int AS reading,
+      count(*) FILTER (WHERE b.reading_status = 'want')::int AS want,
+      count(*) FILTER (WHERE b.read_date IS NOT NULL)::int AS read
+    FROM librishelf.books AS b
+      LEFT JOIN librishelf.publishers AS p ON b.publisher_id = p.id
+  `,
+
   GET_BOOK_BY_ID_FOR_USER: `
     SELECT
       b.id, -- Frontend aceita 'id' ou 'book_id', aqui retorna 'id'

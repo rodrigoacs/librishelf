@@ -8,6 +8,7 @@
       class="book-card"
       :class="{ 'is-selected': selectable && selected }"
       :aria-pressed="selectable ? selected : undefined"
+      v-on="showQuick ? longPress.on : {}"
       @click="onCardClick"
     >
       <span
@@ -42,13 +43,19 @@
         ><i class="pi pi-check"></i></span>
 
         <span
-          v-if="status === 'reading' || status === 'want'"
-          class="status-badge"
-          :class="status"
-        >{{ t(`status.${status}`) }}</span>
+          v-if="status === 'reading'"
+          class="reading-tag"
+        >
+          {{ percent === null ? t('status.reading') : t('book.readingPercent', { n: percent }) }}
+          <ProgressBar
+            v-if="percent !== null"
+            size="xs"
+            :value="percent"
+          />
+        </span>
 
         <span
-          v-if="isRead && !showQuick"
+          v-if="isRead"
           class="read-mark"
           :title="t('book.read_ribbon')"
           aria-hidden="true"
@@ -69,12 +76,12 @@
           class="book-series"
         >{{ seriesText(book, t, locale) }}</span>
         <!-- O nome do botão é o texto visível (status, título, autor, série);
-             "Lido" aparece só como o círculo com visto, então vai em texto
-             para leitor de tela -->
+             "Lido" aparece só como o círculo com visto e "Quero ler" não
+             aparece na capa: os dois vão em texto para leitor de tela -->
         <span
-          v-if="isRead"
+          v-if="isRead || status === 'want'"
           class="sr-only"
-        >, {{ t('status.read') }}</span>
+        >, {{ t(`status.${status}`) }}</span>
       </span>
     </button>
 
@@ -95,6 +102,15 @@
       ></i>
     </button>
 
+    <!-- Toque longo: o mesmo atalho do botão, que só existe com mouse -->
+    <PopupMenu
+      v-if="showQuick"
+      :id="`book-menu-${bookId}`"
+      ref="menu"
+      manual
+      :items="menuItems"
+    />
+
     <BookDialog
       v-if="displayDialog"
       :bookId="bookId"
@@ -113,7 +129,11 @@
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BookDialog from './BookDialog.vue'
+import PopupMenu from './ui/PopupMenu.vue'
+import ProgressBar from './ui/ProgressBar.vue'
+import { useLongPress } from '../composables/useLongPress.js'
 import { useReadToggle } from '../composables/useReadToggle.js'
+import { readingPercent } from '../utils/readingProgress.js'
 import { statusOf } from '../utils/readingStatus.js'
 import { seriesText } from '../utils/series.js'
 import { coverUrl, coverFallbackExhausted } from '../utils/covers.js'
@@ -126,7 +146,7 @@ const props = defineProps({
   book: { type: Object, required: true },
   readOnly: { type: Boolean, default: false },
   ownerUsername: { type: String, default: '' },
-  /** Botão de marcar como lido sobre a capa (só na biblioteca do dono). */
+  /** Atalho de marcar como lido (só na biblioteca do dono): botão ao passar o mouse, menu no toque longo. */
   quickActions: { type: Boolean, default: false },
   /** Modo seleção (ações em lote): clicar marca/desmarca em vez de abrir. */
   selectable: { type: Boolean, default: false },
@@ -141,6 +161,7 @@ const emit = defineEmits(['updated', 'deleted', 'toggle-select', 'open'])
 const coverEl = ref(null)
 
 function onCardClick() {
+  if (longPress.consumed()) return
   if (props.selectable) emit('toggle-select', bookId.value)
   else if (props.openInUrl) {
     shareCoverFrom(coverEl.value)
@@ -152,10 +173,18 @@ const displayDialog = ref(false)
 const bookId = computed(() => props.book.book_id ?? props.book.id)
 const status = computed(() => statusOf(props.book))
 const isRead = computed(() => status.value === 'read')
-// Na biblioteca do dono o círculo do canto da capa é o botão: lido = branco
-// com o visto (tocar desmarca); não lido = círculo vazado.
+// O progresso é do dono: na página pública aparece só "Lendo"
+const percent = computed(() => (props.readOnly
+  ? null
+  : readingPercent({ percent: props.book.progress_percent, page: props.book.current_page, total: props.book.page_count })))
 const showQuick = computed(() => props.quickActions && !props.readOnly && !props.selectable)
 const { saving, toggleRead } = useReadToggle(() => props.book, payload => emit('updated', payload))
+const menu = ref(null)
+const longPress = useLongPress(() => menu.value?.open(coverEl.value))
+const menuItems = computed(() => [
+  { label: t('book.open'), icon: 'pi pi-book', command: onCardClick },
+  { label: t(isRead.value ? 'book.quick_unread_short' : 'book.quick_read_short'), icon: isRead.value ? 'pi pi-undo' : 'pi pi-check', command: toggleRead }
+])
 // cover_version null = sem capa: desenha direto, sem pedir a imagem
 const bookCoverUrl = computed(() => coverUrl(bookId.value, props.book.cover_version))
 
@@ -182,10 +211,9 @@ function onCoverError(event) {
   container-type: inline-size;
 }
 
-/* Marcar como lido sem abrir o livro: o círculo de 22 px no canto de baixo
-   da capa é o botão. Lido = branco com o visto na cor de destaque; não lido
-   = vazado (anel branco sobre fundo escuro). No toque o ::after (main.css)
-   leva a área a 44 px. */
+/* Lido: um visto discreto no canto de baixo da capa. O botão de marcar e
+   desmarcar fica no mesmo lugar, maior, e só aparece com o mouse em cima ou
+   com o foco do teclado; no toque o atalho é o toque longo. */
 .quick-read,
 .read-mark {
   position: absolute;
@@ -200,9 +228,8 @@ function onCoverError(event) {
   padding: 0;
   border: none;
   border-radius: 50%;
-  background: #ffffff;
-  color: var(--main-solid);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  background: rgba(0, 0, 0, 0.55);
+  color: #ffffff;
 }
 
 .read-mark {
@@ -210,20 +237,36 @@ function onCoverError(event) {
 }
 
 .quick-read {
+  top: calc(150cqw - 32px - var(--space-2));
+  width: 32px;
+  height: 32px;
+  background: rgba(0, 0, 0, 0.75);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.9);
   cursor: pointer;
-  transition: transform var(--dur-short) var(--ease-standard), background-color var(--dur-short) linear;
+  opacity: 0;
+  transition: transform var(--dur-short) var(--ease-standard), opacity var(--dur-short) linear;
+}
+
+.quick-read.is-read {
+  background: #ffffff;
+  color: var(--main-solid);
+}
+
+.quick-read:focus-visible,
+.quick-read.busy {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .quick-read {
+    display: none;
+  }
 }
 
 .quick-read .pi,
 .read-mark .pi {
   font-size: 0.7rem;
   font-weight: 800;
-}
-
-.quick-read:not(.is-read) {
-  background: rgba(0, 0, 0, 0.35);
-  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.9);
-  color: transparent;
 }
 
 .quick-read:focus-visible {
@@ -238,13 +281,15 @@ function onCoverError(event) {
     transform: translateY(-5px);
   }
 
-  .quick-read:not(.is-read):hover {
-    color: rgba(255, 255, 255, 0.9);
+  .book-card-wrapper:hover .quick-read {
+    opacity: 1;
   }
 }
 
 button.book-card {
   flex: 1;
+  /* O toque longo é do menu daqui, não do iOS (salvar a imagem) */
+  -webkit-touch-callout: none;
   border: none;
   font: inherit;
   color: inherit;
@@ -350,29 +395,19 @@ button.book-card {
   outline-offset: var(--focus-offset);
 }
 
-.status-badge {
+.reading-tag {
   position: absolute;
-  left: 8px;
-  bottom: 8px;
+  inset: auto 0 0;
   z-index: 3;
-  padding: 0.2rem var(--space-2);
-  border-radius: var(--radius-pill);
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  letter-spacing: 0.2px;
-  line-height: 1.3;
-  box-shadow: var(--shadow-2);
-}
-
-.status-badge.reading {
-  background: var(--main-solid);
-  color: var(--on-main);
-}
-
-.status-badge.want {
-  background: rgba(0, 0, 0, 0.6);
+  display: grid;
+  gap: 5px;
+  padding: var(--space-5) var(--space-2) var(--space-2);
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.85));
   color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  --bar-fill: #3a86ff;
+  --bar-track: rgba(255, 255, 255, 0.3);
 }
 
 .book-details {
@@ -409,7 +444,7 @@ button.book-card {
   text-overflow: ellipsis;
 }
 /* Celular (redesign HIG): só a capa (raio 4, sombra leve) e o título em
-   uma linha embaixo, sem card. Autor, série e o selo de status continuam no
+   uma linha embaixo, sem card. Autor e série continuam no
    nome do botão (fora da vista), para leitor de tela e para os testes. */
 @media (max-width: 639.98px) {
   .book-card,
@@ -445,8 +480,7 @@ button.book-card {
   }
 
   .book-author,
-  .book-series,
-  .status-badge {
+  .book-series {
     position: absolute;
     width: 1px;
     height: 1px;

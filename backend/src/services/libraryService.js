@@ -150,7 +150,8 @@ async function getAllBooksByUser(userId, query) {
     page: query.page || 1,
     limit: query.limit || 20,
     sortField: query.sort || 'recent',
-    sortOrder: typeof query.order === 'string' ? query.order : 'desc'
+    sortOrder: typeof query.order === 'string' ? query.order : 'desc',
+    withCounts: query.counts === '1'
   }
 
   return await libraryRepository.getAllBooksByUser(userId, filters)

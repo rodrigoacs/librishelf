@@ -4,7 +4,7 @@
     ref="menuEl"
     class="popup-menu"
     role="menu"
-    popover="auto"
+    :popover="manual ? 'manual' : 'auto'"
     @toggle="onToggle"
     @keydown="onKeydown"
   >
@@ -50,7 +50,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
 
 /**
  * Menu suspenso (no lugar do Menu "popup" do PrimeVue). Usa a Popover API:
@@ -60,11 +60,17 @@ import { ref } from 'vue'
  *   <PopupMenu ref="menu" id="x" :items="[{ label, icon, command, danger? }, { separator: true }]" />
  * Opção de escolha única (ordenar, status): `checked: true|false` vira
  * menuitemradio com o visto; `{ heading: 'Ordenar' }` é um rótulo de grupo.
- *   menu.value.toggle(event)
+ *   menu.value.toggle(event), ou menu.value.open(elemento)
+ *
+ * manual: para abrir com o dedo ainda na tela (toque longo). No modo "auto"
+ * o navegador fecharia o menu ao soltar o dedo fora dele; aqui quem fecha é
+ * o próximo toque fora ou o Esc.
+ * https://html.spec.whatwg.org/multipage/popover.html#popover-light-dismiss
  */
-defineProps({
+const props = defineProps({
   id: { type: String, required: true },
-  items: { type: Array, default: () => [] }
+  items: { type: Array, default: () => [] },
+  manual: { type: Boolean, default: false }
 })
 
 const menuEl = ref(null)
@@ -94,15 +100,28 @@ function toggle(event) {
     el.hidePopover()
     return
   }
-  anchor = event?.currentTarget || event?.target || null
+  open(event?.currentTarget || event?.target || null)
+}
+
+function open(target) {
+  const el = menuEl.value
+  if (!el || el.matches(':popover-open')) return
+  anchor = target
   el.showPopover()
+  if (props.manual) document.addEventListener('pointerdown', closeOutside, true)
   place()
   anchor?.setAttribute('aria-expanded', 'true')
   itemsEls()[0]?.focus()
 }
 
+function closeOutside(event) {
+  if (!menuEl.value?.contains(event.target)) menuEl.value?.hidePopover()
+}
+onBeforeUnmount(() => document.removeEventListener('pointerdown', closeOutside, true))
+
 function onToggle(event) {
   if (event.newState === 'closed') {
+    document.removeEventListener('pointerdown', closeOutside, true)
     anchor?.setAttribute('aria-expanded', 'false')
     if (menuEl.value?.contains(document.activeElement) || document.activeElement === document.body) anchor?.focus()
   }
@@ -120,12 +139,12 @@ function onKeydown(event) {
   else if (event.key === 'ArrowUp') list[(index - 1 + list.length) % list.length]?.focus()
   else if (event.key === 'Home') list[0]?.focus()
   else if (event.key === 'End') list[list.length - 1]?.focus()
-  else if (event.key === 'Tab') menuEl.value?.hidePopover()
+  else if (event.key === 'Tab' || (props.manual && event.key === 'Escape')) menuEl.value?.hidePopover()
   else return
   if (event.key !== 'Tab') event.preventDefault()
 }
 
-defineExpose({ toggle })
+defineExpose({ toggle, open })
 </script>
 
 <style>

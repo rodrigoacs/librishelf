@@ -9,7 +9,7 @@
     aria-haspopup="menu"
     aria-expanded="false"
     :aria-controls="menuId"
-    :aria-label="ariaLabel || undefined"
+    :aria-label="ariaLabel || (variant === 'icon' ? label : undefined)"
     data-press
     @click="menu?.toggle($event)"
   >
@@ -19,8 +19,12 @@
       class="menu-button-icon"
       aria-hidden="true"
     ></i>
-    <span class="menu-button-label">{{ label }}</span>
+    <span
+      v-if="variant !== 'icon'"
+      class="menu-button-label"
+    >{{ label }}</span>
     <i
+      v-if="variant !== 'icon'"
       class="pi pi-chevron-down menu-button-chevron"
       aria-hidden="true"
     ></i>
@@ -40,7 +44,8 @@ import PopupMenu from './PopupMenu.vue'
  * Uso:
  *   <MenuButton menu-id="sort-menu" :label="t('library.sort.recent')" :items="sortItems" />
  * Variantes: fill (cinza de controle, padrão), accent (cheio na cor de
- * destaque: status do livro) e glass (vidro, no topo da tela: ano do Painel).
+ * destaque: status do livro), glass (vidro, no topo da tela: ano do Painel),
+ * link (só o texto, na cor de destaque) e icon (só o ícone; o texto vira nome).
  * Itens no formato do PopupMenu (checked marca a opção atual).
  */
 defineProps({
@@ -49,7 +54,7 @@ defineProps({
   menuId: { type: String, required: true },
   icon: { type: String, default: '' },
   ariaLabel: { type: String, default: '' },
-  variant: { type: String, default: 'fill', validator: v => ['fill', 'accent', 'glass'].includes(v) }
+  variant: { type: String, default: 'fill', validator: v => ['fill', 'accent', 'glass', 'link', 'icon'].includes(v) }
 })
 
 const menu = ref(null)
@@ -98,6 +103,26 @@ const menu = ref(null)
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
   box-shadow: var(--glass-shadow);
+  font-size: var(--fs-body);
+}
+
+.menu-button.is-link,
+.menu-button.is-icon {
+  padding: 0;
+  background: none;
+}
+
+/* Igual ao .link-btn, para ficar ao lado de links */
+.menu-button.is-link {
+  color: var(--main-color);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.menu-button.is-icon {
+  justify-content: center;
+  width: 44px;
+  margin-right: -12px;
   font-size: var(--fs-body);
 }
 

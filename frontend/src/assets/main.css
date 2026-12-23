@@ -1108,18 +1108,12 @@ html {
     align-items: center;
   }
 
-  /* Círculo de "lido" e chave liga/desliga: a área de toque cresce sem
+  /* Chave liga/desliga: a área de toque cresce sem
      mudar o desenho (o clique no ::after conta como clique no botão) */
-  .quick-read::after,
   .app-switch::after {
     content: '';
     position: absolute;
     inset: -9px -8px;
-  }
-
-  /* 22 px + 11 de cada lado = 44 */
-  .quick-read::after {
-    inset: -11px;
   }
 }
 

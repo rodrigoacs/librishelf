@@ -52,6 +52,18 @@ describe('Busca da biblioteca', () => {
     expect(await search('aleph')).toEqual(['Duna'])
   })
 
+  it('conta os livros por status com a busca e os outros filtros, não com o próprio status', async () => {
+    const ask = async query => (await request(app).get('/library').set(auth).query(query).expect(200)).body
+    const { result } = await ask({ search: 'robô' })
+    await request(app).patch(`/library/${result[0].book_id}/status`).set(auth).send({ status: 'want' }).expect(200)
+
+    expect((await ask({ counts: 1 })).counts).toEqual({ all: 5, reading: 0, want: 1, read: 0 })
+    const filtered = await ask({ counts: 1, search: 'asimov', readState: 'want' })
+    expect(filtered.total).toBe(1)
+    expect(filtered.counts).toEqual({ all: 2, reading: 0, want: 1, read: 0 })
+    expect(await ask({})).not.toHaveProperty('counts')
+  })
+
   it('% e _ digitados são texto, não curinga', async () => {
     expect(await search('100%')).toEqual(['100% Ficção'])
     expect(await search('%')).toEqual(['100% Ficção'])
