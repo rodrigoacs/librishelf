@@ -23,11 +23,11 @@
           <dl>
             <div>
               <dt>{{ t('landing.shelf.since') }}</dt>
-              <dd>{{ shortDate(lent.loan.since) }}</dd>
+              <dd>{{ dayMonth(lent.loan.since, 'short') }}</dd>
             </div>
             <div>
               <dt>{{ t('landing.shelf.until') }}</dt>
-              <dd>{{ shortDate(lent.loan.until) }}</dd>
+              <dd>{{ dayMonth(lent.loan.until, 'short') }}</dd>
             </div>
           </dl>
           <span
@@ -104,7 +104,7 @@ const current = ref(FIRST_LENT)
 const message = ref('')
 let turn = 1
 
-const shortDate = date => date.toLocaleDateString(tag.value, { day: 'numeric', month: 'short' })
+const dayMonth = (date, month) => date.toLocaleDateString(tag.value, { day: 'numeric', month })
 
 async function focusSlot(index, options) {
   current.value = index
@@ -120,7 +120,8 @@ function move(step) {
 function lend(index) {
   const loan = exampleLoan(turn++)
   lent.value = { index, loan }
-  message.value = t('landing.shelf.lentStatus', { title: SHELF_BOOKS[index].title, who: loan.who, date: shortDate(loan.until) })
+  // Mês por extenso: o abreviado em português termina em ponto, como a frase
+  message.value = t('landing.shelf.lentStatus', { title: SHELF_BOOKS[index].title, who: loan.who, date: dayMonth(loan.until, 'long') })
   return focusSlot(index, { preventScroll: true })
 }
 

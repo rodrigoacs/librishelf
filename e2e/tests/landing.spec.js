@@ -88,7 +88,7 @@ test('estante: emprestar mostra a ficha, devolver desfaz e as setas andam entre 
   await expect(shelf.getByText('Emprestado para Ana')).toBeVisible()
 
   await shelf.getByRole('button', { name: 'Emprestar A hora da estrela, de Clarice Lispector' }).click()
-  await expect(page.getByText(/^A hora da estrela emprestado para João até/)).toBeVisible()
+  await expect(page.getByText(/^A hora da estrela emprestado para João até \d+ de [a-zç]+\.$/)).toBeVisible()
   await expect(shelf.getByRole('button', { name: 'Devolver' })).toHaveCount(1)
   await expect(shelf.getByRole('button', { name: 'Devolver' })).toBeFocused()
 
