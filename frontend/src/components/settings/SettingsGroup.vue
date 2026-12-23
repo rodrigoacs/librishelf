@@ -7,7 +7,7 @@
     :title="title"
     :title-id="titleId"
     :anchor="anchor"
-    :hidden-title="hiddenTitle"
+    :hidden-title="hiddenTitle || title === sectionTitle"
     class="settings-group"
   >
     <template
@@ -27,6 +27,7 @@
 </template>
 
 <script setup>
+import { inject, ref } from 'vue'
 import GroupedList from '../ui/GroupedList.vue'
 
 defineProps({
@@ -38,4 +39,7 @@ defineProps({
   // Título só para leitor de tela (ex.: "Excluir conta", separado no fim)
   hiddenTitle: { type: Boolean, default: false }
 })
+
+// Grupo com o mesmo nome da seção aberta: o título já está em cima
+const sectionTitle = inject('settingsSectionTitle', ref(''))
 </script>

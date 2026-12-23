@@ -127,7 +127,7 @@
             tag="span"
           >
             <template #settings>
-              <router-link :to="{ name: 'settings' }">{{ t('review.settingsLink') }}</router-link>
+              <router-link :to="{ name: 'settings', query: { section: 'public' } }">{{ t('review.settingsLink') }}</router-link>
             </template>
           </i18n-t>
         </p>

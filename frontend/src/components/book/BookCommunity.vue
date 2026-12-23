@@ -124,7 +124,7 @@
           tag="span"
         >
           <template #settings>
-            <router-link :to="{ name: 'settings' }">{{ t('community.settings_link') }}</router-link>
+            <router-link :to="{ name: 'settings', query: { section: 'public' } }">{{ t('community.settings_link') }}</router-link>
           </template>
         </i18n-t>
       </p>

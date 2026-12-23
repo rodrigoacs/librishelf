@@ -30,7 +30,7 @@
         class="link-btn tall"
       >{{ t('planReturn.tryAgain') }}</router-link>
       <router-link
-        :to="{ name: 'settings' }"
+        :to="{ name: 'settings', query: { section: 'plan' } }"
         class="link-btn tall"
       >{{ t('planReturn.toAccount') }}</router-link>
     </div>

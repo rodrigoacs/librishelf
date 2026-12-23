@@ -568,6 +568,30 @@
       "followsHelp": "Quando alguém pede para seguir você ou aceita o seu pedido.",
       "loans": "Prazo de empréstimos",
       "loansHelp": "No dia combinado, para os empréstimos com lembrete ligado."
+    },
+    "search": "Buscar em Conta",
+    "results": "Resultados",
+    "noResults": "Nada encontrado para \"{text}\".",
+    "back": "Voltar para Conta",
+    "sections": {
+      "profile": "Perfil",
+      "public": "Página pública",
+      "appearance": "Aparência",
+      "notifications": "Avisos",
+      "plan": "Plano",
+      "security": "Segurança",
+      "data": "Seus dados"
+    },
+    "summary": {
+      "profile": "Foto, nome e e-mail",
+      "private": "Só você vê sua biblioteca",
+      "open": "Aberta",
+      "visits": "{n} visita em {days} dias | {n} visitas em {days} dias",
+      "appearance": "Tema {theme}, {color}",
+      "notifications": "Por e-mail",
+      "notificationsApp": "E-mail e celular",
+      "security": "Senha da conta",
+      "data": "Importar, exportar, backup e exclusão"
     }
   },
   "discover": {

@@ -7,7 +7,7 @@ test('desistir da compra em até 7 dias: estorno, fim do Pro e e-mail', async ({
   const user = await createAccount(page.request, { prefix: 'des' })
   const paymentId = await buyAnnual(page)
 
-  await page.goto('/settings')
+  await page.goto('/settings?section=plan')
   const plan = page.getByRole('region', { name: 'Plano' })
   await expect(plan.getByRole('button', { name: /^Plano atual .*Anual/ })).toBeVisible()
 

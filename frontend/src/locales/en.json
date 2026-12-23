@@ -568,6 +568,30 @@
       "followsHelp": "When someone asks to follow you or accepts your request.",
       "loans": "Loan due dates",
       "loansHelp": "On the due date, for loans with the reminder on."
+    },
+    "search": "Search in Account",
+    "results": "Results",
+    "noResults": "Nothing found for \"{text}\".",
+    "back": "Back to Account",
+    "sections": {
+      "profile": "Profile",
+      "public": "Public page",
+      "appearance": "Appearance",
+      "notifications": "Notifications",
+      "plan": "Plan",
+      "security": "Security",
+      "data": "Your data"
+    },
+    "summary": {
+      "profile": "Photo, name and email",
+      "private": "Only you see your library",
+      "open": "Open",
+      "visits": "{n} visit in {days} days | {n} visits in {days} days",
+      "appearance": "{theme} theme, {color}",
+      "notifications": "By email",
+      "notificationsApp": "Email and phone",
+      "security": "Account password",
+      "data": "Import, export, backup and deletion"
     }
   },
   "discover": {

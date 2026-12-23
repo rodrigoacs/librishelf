@@ -10,7 +10,7 @@
   <p class="hint">
     {{ query.trim() ? t('discover.results_hint') : t('discover.suggest_hint') }}
     <template v-if="!user?.showInCommunity">
-      <router-link :to="{ name: 'settings' }">{{ t('discover.join') }}</router-link>
+      <router-link :to="{ name: 'settings', query: { section: 'public' } }">{{ t('discover.join') }}</router-link>
     </template>
   </p>
 

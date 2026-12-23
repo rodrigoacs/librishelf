@@ -1,8 +1,8 @@
 <template>
-  <!-- Conta: cada grupo é um componente em components/settings/, com as
-       próprias folhas. A ordem aqui é a ordem na tela. No celular a tela abre
-       como folha (alça, X, título no centro; arrastar para baixo fecha) e a
-       barra de abas fica atrás. -->
+  <!-- Conta: o perfil em cima, a lista das seções e a seção aberta
+       (?section=). No largo as duas ficam lado a lado; no celular a tela é uma
+       folha (alça, X, arrastar para baixo fecha) e a seção entra no lugar da
+       lista, com o voltar. Cada grupo é um componente em components/settings/. -->
   <div
     class="settings-shell"
     :class="{ 'as-sheet': phone }"
@@ -27,67 +27,126 @@
           aria-hidden="true"
         ></span>
         <GlassButton
-          icon="pi pi-times"
+          :icon="section ? 'pi pi-chevron-left' : 'pi pi-times'"
           class="sheet-close"
-          :aria-label="t('common.close')"
-          @click="close"
+          :aria-label="section ? t('settings.back') : t('common.close')"
+          @click="section ? backToList() : close()"
         />
         <h1
+          ref="sheetTitle"
           class="sheet-title"
           tabindex="-1"
-        >{{ t('settings.title') }}</h1>
+        >{{ section ? sectionTitle : t('settings.title') }}</h1>
       </header>
       <PageHeader
         v-else
         :title="t('settings.title')"
       />
-      <div class="settings-content">
-        <SettingsAccount />
-        <SettingsAppearance />
-        <SettingsProfilePage />
-        <SettingsPlan />
-        <SettingsPersonalization />
-        <SettingsBackup />
-        <SettingsPrivacy />
-        <SettingsPush v-if="SettingsPush && PUSH_AVAILABLE" />
-        <SettingsNotifications />
-        <SettingsSecurity />
-        <SettingsData />
-        <SettingsDeleteAccount />
-        <!-- Administração (só admin) e Sair, no fim -->
-        <GroupedList
-          :title="t('menu.logout')"
-          hidden-title
+      <div
+        class="settings-content"
+        :class="{ split: !phone }"
+      >
+        <SettingsProfileCard
+          v-if="!phone || !section"
+          class="settings-profile"
+          @photo="changePhoto"
+        />
+        <div
+          v-if="!phone || !section"
+          class="settings-list"
         >
-          <GroupedRow
-            v-if="currentUser?.isAdmin"
-            :label="t('menu.admin')"
-            icon="pi pi-shield"
-            tone="gray"
-            :to="{ name: 'admin' }"
+          <SettingsMenu
+            :current="phone ? '' : openSection"
+            :single="!phone"
+            @open="openAt"
           />
-          <GroupedRow
-            :label="t('menu.logout')"
-            danger
-            interactive
-            @click="signOut"
+          <!-- Administração (só admin) e Sair, no fim -->
+          <GroupedList
+            :title="t('menu.logout')"
+            hidden-title
+          >
+            <GroupedRow
+              v-if="currentUser?.isAdmin"
+              :label="t('menu.admin')"
+              icon="pi pi-shield"
+              tone="gray"
+              :to="{ name: 'admin' }"
+            />
+            <GroupedRow
+              :label="t('menu.logout')"
+              danger
+              interactive
+              @click="signOut"
+            />
+          </GroupedList>
+          <LegalLinks class="legal-links-row" />
+        </div>
+        <div
+          v-if="openSection"
+          class="settings-panel"
+        >
+          <div
+            v-if="!phone || publicName"
+            class="panel-head"
+          >
+            <h2
+              v-if="!phone"
+              ref="panelTitle"
+              class="section-title"
+              tabindex="-1"
+            >{{ sectionTitle }}</h2>
+            <router-link
+              v-if="publicName"
+              :to="{ name: 'public-library', params: { username: publicName } }"
+              class="btn btn-secondary btn-sm"
+            >
+              {{ t('profilePage.view') }}
+              <i
+                class="pi pi-arrow-up-right"
+                aria-hidden="true"
+              ></i>
+            </router-link>
+          </div>
+          <SettingsAccount
+            v-if="openSection === 'profile'"
+            v-model:photo-open="photoOpen"
           />
-        </GroupedList>
-        <LegalLinks class="legal-links-row" />
+          <template v-else-if="openSection === 'public'">
+            <SettingsProfilePage />
+            <SettingsPrivacy />
+          </template>
+          <template v-else-if="openSection === 'appearance'">
+            <SettingsAppearance />
+            <SettingsPersonalization />
+          </template>
+          <template v-else-if="openSection === 'notifications'">
+            <SettingsPush v-if="SettingsPush && PUSH_AVAILABLE" />
+            <SettingsNotifications />
+          </template>
+          <SettingsPlan v-else-if="openSection === 'plan'" />
+          <SettingsSecurity v-else-if="openSection === 'security'" />
+          <template v-else>
+            <SettingsData />
+            <SettingsBackup />
+            <SettingsDeleteAccount />
+          </template>
+        </div>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { defineAsyncComponent, ref, watch, onBeforeUnmount, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, defineAsyncComponent, nextTick, provide, ref, watch, onBeforeUnmount, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '../components/ui/PageHeader.vue'
 import GlassButton from '../components/ui/GlassButton.vue'
 import GroupedList from '../components/ui/GroupedList.vue'
 import GroupedRow from '../components/ui/GroupedRow.vue'
 import LegalLinks from '../components/legal/LegalLinks.vue'
+import SettingsProfileCard from '../components/settings/SettingsProfileCard.vue'
+import SettingsMenu from '../components/settings/SettingsMenu.vue'
 import SettingsAccount from '../components/settings/SettingsAccount.vue'
 import SettingsAppearance from '../components/settings/SettingsAppearance.vue'
 import SettingsProfilePage from '../components/settings/SettingsProfilePage.vue'
@@ -106,6 +165,7 @@ import { useIsPhone } from '../composables/useIsPhone.js'
 import { useDrag } from '../composables/useDrag.js'
 import { useLogout } from '../composables/useLogout.js'
 import { shouldComplete } from '../utils/motion.js'
+import { sectionFromRoute } from '../utils/settingsSections.js'
 
 // Só no app: o código dos avisos não entra no site (config/app.js)
 const SettingsPush = import.meta.env.MODE === 'app'
@@ -113,9 +173,42 @@ const SettingsPush = import.meta.env.MODE === 'app'
   : null
 
 const { t } = useI18n()
+const route = useRoute()
 const router = useRouter()
 const phone = useIsPhone()
 const signOut = useLogout()
+
+// Seção do endereço; no largo, sem nenhuma, o Perfil já aparece ao lado
+const section = computed(() => sectionFromRoute(route))
+const openSection = computed(() => section.value ?? (phone.value ? '' : 'profile'))
+const sectionTitle = computed(() => (openSection.value ? t(`settings.sections.${openSection.value}`) : ''))
+provide('settingsSectionTitle', sectionTitle)
+const publicName = computed(() => (openSection.value === 'public' && currentUser.value?.isPublic ? currentUser.value.name : ''))
+
+const sheetTitle = ref(null)
+const panelTitle = ref(null)
+
+// No celular cada seção é uma tela (o voltar do aparelho traz a lista); no
+// largo só o painel ao lado muda
+async function openAt(id) {
+  const target = { name: 'settings', query: { section: id } }
+  await (phone.value ? router.push(target) : router.replace(target))
+  await nextTick()
+  if (phone.value) window.scrollTo(0, 0)
+  ;(phone.value ? sheetTitle : panelTitle).value?.focus({ preventScroll: true })
+}
+
+function backToList() {
+  const list = router.resolve({ name: 'settings' }).fullPath
+  if (router.options.history.state.back === list) router.back()
+  else router.replace(list)
+}
+
+const photoOpen = ref(false)
+function changePhoto() {
+  photoOpen.value = true
+  if (openSection.value !== 'profile') openAt('profile')
+}
 
 // Folha no celular: a barra de abas fica atrás dela
 watch(phone, value => setTabBarHidden('account-sheet', value), { immediate: true })
@@ -124,7 +217,8 @@ onBeforeUnmount(() => setTabBarHidden('account-sheet', false))
 // Fechar volta para a tela de onde veio (o Início, pelo avatar); aberta por
 // link direto, vai para o Início
 function close() {
-  if (router.options.history.state.back) router.back()
+  const { back } = router.options.history.state
+  if (back && !back.startsWith(route.path)) router.back()
   else router.push({ name: 'home' })
 }
 
@@ -149,8 +243,11 @@ const drag = useDrag({
   onEnd: ({ distance, velocity, cancelled }) => {
     dragging.value = false
     const done = !cancelled && distance > 0 && shouldComplete({ distance, velocity, size: window.innerHeight })
-    if (done) close()
-    else setOffset(0)
+    if (!done) setOffset(0)
+    else if (section.value) {
+      setOffset(0)
+      backToList()
+    } else close()
   }
 })
 
@@ -166,7 +263,44 @@ onBeforeUnmount(() => unbindTouch?.())
   gap: var(--space-5);
 }
 
-/* Termos de uso · Privacidade, no fim da Conta */
+.settings-list,
+.settings-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+/* Largo: perfil em cima, a lista e a seção aberta lado a lado */
+.split {
+  display: grid;
+  grid-template-columns: minmax(16rem, 21.25rem) minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--space-6);
+}
+
+.split .settings-profile {
+  grid-column: 1 / -1;
+}
+
+.panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 44px;
+}
+
+.panel-head h2 {
+  margin: 0;
+}
+
+.panel-head h2:focus {
+  outline: none;
+}
+
+/* Termos de uso · Privacidade, no fim da lista */
 .legal-links-row {
   min-height: 44px;
   padding: 0 var(--space-4);
@@ -175,7 +309,9 @@ onBeforeUnmount(() => unbindTouch?.())
 }
 
 @media (max-width: 639.98px) {
-  .settings-content {
+  .settings-content,
+  .settings-list,
+  .settings-panel {
     gap: var(--space-4);
   }
 }

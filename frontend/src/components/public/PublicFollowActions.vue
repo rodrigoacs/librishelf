@@ -3,7 +3,7 @@
     <template v-if="viewer?.isOwner">
       <span class="owner-note">{{ t('profile.own_page') }}</span>
       <router-link
-        :to="{ name: 'settings' }"
+        :to="{ name: 'settings', query: { section: 'public' } }"
         class="owner-link"
       >{{ t('profile.privacy_settings') }}</router-link>
       <AppButton

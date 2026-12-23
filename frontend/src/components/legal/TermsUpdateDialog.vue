@@ -31,7 +31,7 @@
             :label="t('legal.update.account')"
             class="btn-text"
             :disabled="busy"
-            @click="router.push({ name: 'settings' })"
+            @click="router.push({ name: 'settings', query: { section: 'data' } })"
           />
           <AppButton
             :label="t('legal.update.logout')"

@@ -109,6 +109,7 @@
 import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useFloatingPanel } from '../../composables/useFloatingPanel.js'
+import { normalizeText } from '../../utils/normalizeText.js'
 
 /**
  * Escolha de vários itens com busca (no lugar do MultiSelect do PrimeVue).
@@ -156,7 +157,7 @@ const labelOf = option => (option && typeof option === 'object' ? option[props.o
 const selectedSet = computed(() => new Set(props.modelValue))
 const isSelected = option => selectedSet.value.has(valueOf(option))
 
-const normalize = text => String(text).toLocaleLowerCase(locale.value).normalize('NFD').replace(/[̀-ͯ]/g, '')
+const normalize = text => normalizeText(text, locale.value)
 
 const matches = computed(() => {
   const term = normalize(query.value.trim())

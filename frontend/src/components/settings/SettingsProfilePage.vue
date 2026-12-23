@@ -23,17 +23,6 @@
       @click="openFavorites"
     />
     <ProfilePageVisits v-if="publicName" />
-    <router-link
-      v-if="publicName"
-      :to="{ name: 'public-library', params: { username: publicName } }"
-      class="view-link"
-    >
-      <span>{{ t('profilePage.view') }}</span>
-      <i
-        class="pi pi-arrow-up-right"
-        aria-hidden="true"
-      ></i>
-    </router-link>
 
     <template #after>
       <!-- Apresentação -->
@@ -204,7 +193,7 @@ const favorites = ref([])
 const sheet = ref('')
 const busy = ref(false)
 
-// Link "Ver minha página" só com a biblioteca pública ligada
+// Visitas só com a biblioteca pública ligada
 const publicName = computed(() => currentUser.value?.isPublic ? currentUser.value.name : '')
 
 const bioValue = computed(() => {
@@ -324,25 +313,6 @@ function move(index, step) {
 </script>
 
 <style scoped>
-.view-link {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  min-height: 3rem;
-  padding: var(--space-3) var(--space-4);
-  border-top: 1px solid var(--border-color);
-  color: var(--main-color);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.view-link:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: calc(-1 * var(--focus-offset));
-}
-
 .chosen-list,
 .result-list {
   display: flex;
