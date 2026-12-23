@@ -8,7 +8,7 @@ import * as publicMetricsService from '../services/publicMetricsService.js'
 import * as onboardingService from '../services/onboardingService.js'
 import STATUS from '../utils/statusCodes.js'
 import sendError from '../utils/sendError.js'
-import { loginLimiter, registerLimiter, sensitiveLimiter, mailLimiter, tokenLimiter } from '../middlewares/rateLimiter.js'
+import { loginLimiter, registerLimiter, usernameLimiter, sensitiveLimiter, mailLimiter, tokenLimiter } from '../middlewares/rateLimiter.js'
 import { authenticateToken, revokeSession } from '../middlewares/auth.js'
 import { AUTH_COOKIE_NAME, authCookieOptions } from '../config/cookieOptions.js'
 import { clearUnlockCookie } from '../middlewares/admin.js'
@@ -99,6 +99,15 @@ router.get('/me', authenticateToken, async (req, res) => {
     })
   } catch (error) {
     sendError(res, error, 'Erro ao buscar usuário')
+  }
+})
+
+// ?name=maria → { available } (e o motivo, quando não dá)
+router.get('/username-available', usernameLimiter, async (req, res) => {
+  try {
+    res.set('Cache-Control', 'no-store').status(STATUS.OK).json(await authService.usernameAvailability(req.query.name))
+  } catch (error) {
+    sendError(res, error, 'Erro ao conferir nome de usuário')
   }
 })
 

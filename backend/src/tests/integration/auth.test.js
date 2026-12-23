@@ -57,6 +57,18 @@ describe('Auth Endpoints', () => {
     expect(res.body.user.name).toBe(mockUser.username)
   })
 
+  it('diz se o nome de usuário está livre, com o motivo quando não está', async () => {
+    const check = async name => (await request(app).get('/auth/username-available').query({ name })).body
+
+    expect(await check('outronome')).toEqual({ available: true })
+    expect(await check(' TestUser ')).toMatchObject({ available: false, code: 'USERNAME_TAKEN' })
+    expect(await check('com espaço')).toMatchObject({ available: false, code: 'USERNAME_INVALID' })
+    expect(await check('admin')).toMatchObject({ available: false, code: 'USERNAME_RESERVED' })
+    expect(await check('x'.repeat(51))).toMatchObject({ available: false, code: 'USERNAME_TOO_LONG', params: { max: 50 } })
+    expect(await check(mockUser.email)).toMatchObject({ available: false, code: 'USERNAME_INVALID' })
+    expect((await request(app).get('/auth/username-available')).body.available).toBe(false)
+  })
+
   it('should reject login with missing credentials as 400', async () => {
     const res = await request(app)
       .post('/auth/login')

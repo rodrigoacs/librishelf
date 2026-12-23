@@ -6,6 +6,12 @@ test('cadastro com aceite dos termos e confirmação do e-mail', async ({ page }
   const user = newIdentity('cad')
 
   await page.goto('/register')
+
+  // O nome é conferido enquanto a pessoa digita
+  await page.getByLabel('Nome de usuário').fill('admin')
+  await expect(page.getByText(/nome de usuário é reservado/i)).toBeVisible()
+  await page.getByLabel('Nome de usuário').fill(user.username)
+  await expect(page.getByText(`Livre. Sua página: ${new URL(page.url()).host}/u/${user.username}`)).toBeVisible()
   await page.getByLabel('Nome de usuário').fill(user.username)
   await page.getByLabel('E-mail').fill(user.email)
   await page.getByLabel('Senha', { exact: true }).fill(user.password)

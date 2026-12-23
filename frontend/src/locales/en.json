@@ -355,7 +355,8 @@
     "invalidUsername": "Use only letters, numbers, dot, hyphen and underscore.",
     "accountCreatedVerify": "Account created. We sent you a link to confirm your email.",
     "acceptTerms": "I am 13 or older and accept the {terms} and the {privacy}.",
-    "acceptTermsRequired": "Accept the terms of use and the privacy policy to create your account."
+    "acceptTermsRequired": "Accept the terms of use and the privacy policy to create your account.",
+    "nameFree": "Available. Your page: {url}"
   },
   "publicLibrary": {
     "title": "{ ownerName }'s Library",

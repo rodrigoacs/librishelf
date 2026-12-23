@@ -38,6 +38,15 @@ const registerLimiter = buildLimiter({
   code: 'RATE_LIMIT_REGISTER'
 })
 
+// "Este nome está livre?" enquanto a pessoa digita no cadastro: folga para
+// quem experimenta nomes, pouco para quem quer levantar quem tem conta.
+const usernameLimiter = buildLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  message: 'Muitas consultas em pouco tempo. Tente novamente em alguns minutos.',
+  code: 'RATE_LIMIT_ATTEMPTS'
+})
+
 // Troca de senha e exclusão de conta pedem a senha atual: mesmo cuidado do login.
 const sensitiveLimiter = buildLimiter({
   windowMs: 15 * 60 * 1000,
@@ -153,4 +162,4 @@ const clientErrorLimiter = buildLimiter({
   code: 'RATE_LIMIT'
 })
 
-export { clientErrorLimiter, cspReportLimiter, mailLimiter, tokenLimiter, loginLimiter, registerLimiter, sensitiveLimiter, uploadLimiter, publicLimiter, metaLimiter, isbnLimiter, bookSearchLimiter, coverProxyLimiter, reportLimiter, socialLimiter }
+export { clientErrorLimiter, cspReportLimiter, mailLimiter, tokenLimiter, loginLimiter, registerLimiter, usernameLimiter, sensitiveLimiter, uploadLimiter, publicLimiter, metaLimiter, isbnLimiter, bookSearchLimiter, coverProxyLimiter, reportLimiter, socialLimiter }

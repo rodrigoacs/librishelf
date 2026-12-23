@@ -355,7 +355,8 @@
     "invalidUsername": "Use só letras, números, ponto, hífen e sublinhado.",
     "accountCreatedVerify": "Conta criada. Enviamos um link para confirmar seu e-mail.",
     "acceptTerms": "Tenho 13 anos ou mais e aceito os {terms} e a {privacy}.",
-    "acceptTermsRequired": "Aceite os termos de uso e a política de privacidade para criar a conta."
+    "acceptTermsRequired": "Aceite os termos de uso e a política de privacidade para criar a conta.",
+    "nameFree": "Livre. Sua página: {url}"
   },
   "publicLibrary": {
     "title": "Biblioteca de { ownerName }",

@@ -15,7 +15,7 @@ import * as tokenRepository from '../repositories/tokenRepository.js'
 import { sendMail } from './mailService.js'
 import { resetPasswordEmail, verifyEmailEmail, emailChangedEmail } from './emailTemplates.js'
 import * as followEmailService from './followEmailService.js'
-import { httpError } from '../utils/httpError.js'
+import { errorBody, httpError } from '../utils/httpError.js'
 import { isReservedUsername } from '../utils/reservedNames.js'
 import { isValidEmail, normalizeEmail } from '../utils/email.js'
 import { issueMediaToken, issueSessionToken, renewAppToken } from '../utils/sessionToken.js'
@@ -133,6 +133,46 @@ async function getUserProfile(id) {
   return user ? toProfile(user) : null
 }
 
+/** Formato do nome de usuário (sem conferir se está livre). */
+function assertUsername(name) {
+  if (name.length > MAX_USERNAME_LENGTH) {
+    throw httpError(`O usuário pode ter no máximo ${MAX_USERNAME_LENGTH} caracteres.`, STATUS.BAD_REQUEST, 'USERNAME_TOO_LONG', { max: MAX_USERNAME_LENGTH })
+  }
+
+  // Letras, números, ponto, hífen e sublinhado. Isso também impede "@" (o login
+  // aceita usuário OU e-mail no mesmo campo) e barras no link público.
+  if (!USERNAME_PATTERN.test(name)) {
+    throw httpError('O usuário só pode ter letras, números, ponto, hífen e sublinhado.', STATUS.BAD_REQUEST, 'USERNAME_INVALID')
+  }
+
+  if (isReservedUsername(name)) {
+    throw httpError('Este nome de usuário é reservado. Escolha outro.', STATUS.BAD_REQUEST, 'USERNAME_RESERVED')
+  }
+}
+
+/** "Demo" e "demo" são o mesmo nome (índice único em lower(name), migration 015). */
+async function assertNameFree(name, exceptId = 0) {
+  if (await authRepository.isNameTaken(name, exceptId)) {
+    throw httpError('Este nome de usuário já está em uso.', STATUS.CONFLICT, 'USERNAME_TAKEN')
+  }
+}
+
+/**
+ * Cadastro, enquanto a pessoa digita: { available: true } ou o motivo, com o
+ * mesmo código do cadastro. Só fala de nomes, nunca de e-mails.
+ */
+async function usernameAvailability(rawName) {
+  try {
+    const name = typeof rawName === 'string' ? rawName.trim() : ''
+    assertUsername(name)
+    await assertNameFree(name)
+    return { available: true }
+  } catch (error) {
+    if (!error.status) throw error
+    return { available: false, ...errorBody(error.message, error.errorCode, error.params) }
+  }
+}
+
 /** utm: o que o navegador guardou do link de divulgação; inválido vira null (utils/utm.js). */
 async function registerUser(username, password, email, locale, acceptTerms, utm) {
   if (!isNonEmptyString(username) || !isNonEmptyString(email)) {
@@ -146,20 +186,7 @@ async function registerUser(username, password, email, locale, acceptTerms, utm)
 
   const cleanUsername = username.trim()
   const cleanEmail = normalizeEmail(email)
-
-  if (cleanUsername.length > MAX_USERNAME_LENGTH) {
-    throw httpError(`O usuário pode ter no máximo ${MAX_USERNAME_LENGTH} caracteres.`, STATUS.BAD_REQUEST, 'USERNAME_TOO_LONG', { max: MAX_USERNAME_LENGTH })
-  }
-
-  // Letras, números, ponto, hífen e sublinhado. Isso também impede "@" (o login
-  // aceita usuário OU e-mail no mesmo campo) e barras no link público.
-  if (!USERNAME_PATTERN.test(cleanUsername)) {
-    throw httpError('O usuário só pode ter letras, números, ponto, hífen e sublinhado.', STATUS.BAD_REQUEST, 'USERNAME_INVALID')
-  }
-
-  if (isReservedUsername(cleanUsername)) {
-    throw httpError('Este nome de usuário é reservado. Escolha outro.', STATUS.BAD_REQUEST, 'USERNAME_RESERVED')
-  }
+  assertUsername(cleanUsername)
 
   if (!isValidEmail(cleanEmail)) {
     throw httpError('E-mail inválido.', STATUS.BAD_REQUEST, 'EMAIL_INVALID')
@@ -170,10 +197,7 @@ async function registerUser(username, password, email, locale, acceptTerms, utm)
     throw httpError(passwordCheck.reason, STATUS.BAD_REQUEST, passwordCheck.code, passwordCheck.params)
   }
 
-  // "Demo" e "demo" são o mesmo nome (índice único em lower(name), migration 015)
-  if (await authRepository.isNameTaken(cleanUsername, 0)) {
-    throw httpError('Este nome de usuário já está em uso.', STATUS.CONFLICT, 'USERNAME_TAKEN')
-  }
+  await assertNameFree(cleanUsername)
 
   const hashedPassword = await bcrypt.hash(password, BCRYPT_ROUNDS)
 
@@ -441,18 +465,8 @@ async function changeUsername(userId, password, newName, { app = false } = {}) {
 
   const name = typeof newName === 'string' ? newName.trim() : ''
   if (!name) throw httpError('Informe o novo nome de usuário.', STATUS.BAD_REQUEST, 'USERNAME_REQUIRED')
-  if (name.length > MAX_USERNAME_LENGTH) {
-    throw httpError(`O usuário pode ter no máximo ${MAX_USERNAME_LENGTH} caracteres.`, STATUS.BAD_REQUEST, 'USERNAME_TOO_LONG', { max: MAX_USERNAME_LENGTH })
-  }
-  if (!USERNAME_PATTERN.test(name)) {
-    throw httpError('O usuário só pode ter letras, números, ponto, hífen e sublinhado.', STATUS.BAD_REQUEST, 'USERNAME_INVALID')
-  }
-  if (isReservedUsername(name)) {
-    throw httpError('Este nome de usuário é reservado. Escolha outro.', STATUS.BAD_REQUEST, 'USERNAME_RESERVED')
-  }
-  if (await authRepository.isNameTaken(name, userId)) {
-    throw httpError('Este nome de usuário já está em uso.', STATUS.CONFLICT, 'USERNAME_TAKEN')
-  }
+  assertUsername(name)
+  await assertNameFree(name, userId)
 
   let updated
   try {
@@ -495,6 +509,7 @@ export {
   appSession,
   verifyCurrentPassword,
   loginUser,
+  usernameAvailability,
   registerUser,
   resendVerification,
   verifyEmail,

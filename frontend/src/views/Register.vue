@@ -33,9 +33,21 @@
           :label="t('register.user')"
           autocomplete="username"
           maxlength="50"
-          :hint="t('register.invalidUsername')"
+          :hint="freeName ? '' : t('register.invalidUsername')"
           :input-attrs="{ autocapitalize: 'none', spellcheck: 'false' }"
         />
+        <p
+          class="name-free"
+          role="status"
+        >
+          <template v-if="freeName">
+            <i
+              class="pi pi-check"
+              aria-hidden="true"
+            ></i>
+            <span>{{ t('register.nameFree', { url: `${SITE_HOST}/u/${freeName}` }) }}</span>
+          </template>
+        </p>
       </div>
 
       <div class="field">
@@ -93,6 +105,8 @@ import AppButton from '../components/ui/AppButton.vue'
 import { useI18n } from 'vue-i18n'
 import AuthLayout from '../components/AuthLayout.vue'
 import api from '../services/api.js'
+import { SITE_HOST } from '../config/app.js'
+import { useUsernameCheck } from '../composables/useUsernameCheck.js'
 import { USERNAME_PATTERN, EMAIL_PATTERN } from '../utils/accountRules.js'
 import { focusFirstError as focusFirstWith } from '../utils/formState.js'
 import { readUtm, clearUtm } from '../utils/utm.js'
@@ -117,6 +131,7 @@ const termsField = ref(null)
 const FIELDS = { email: emailField, name: nameField, password: passwordField, terms: termsField }
 
 watch(name, () => { errors.name = '' })
+const { free: freeName } = useUsernameCheck(name, message => { errors.name = message })
 watch(email, () => { errors.email = '' })
 watch(password, () => { errors.password = '' })
 watch(acceptTerms, () => { errors.terms = '' })
@@ -185,3 +200,23 @@ async function handleRegister() {
   }
 }
 </script>
+
+<style scoped>
+.name-free {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--green);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+
+.name-free:not(:empty) {
+  margin-top: var(--space-2);
+}
+
+.name-free .pi {
+  font-size: var(--fs-xs);
+}
+</style>
