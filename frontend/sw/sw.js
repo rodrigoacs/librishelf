@@ -12,7 +12,8 @@
  * Estratégias:
  *   páginas (navegação)  rede primeiro; sem rede, o index.html guardado
  *   /assets/*            cache primeiro (nomes com hash nunca mudam)
- *   /api/uploads/*       capas: mostra a guardada e atualiza por trás
+ *   /api/uploads/*?v=    capas: cache primeiro (o ?v= muda com a capa)
+ *   /api/uploads/*       sem versão: mostra a guardada e atualiza por trás
  *   /api/* (GET)         rede primeiro; sem rede, a última resposta guardada
  *                        (com o cabeçalho X-Librishelf-Offline: 1)
  *   https://web.dev/articles/offline-cookbook
@@ -101,7 +102,9 @@ self.addEventListener('fetch', event => {
   if (url.pathname.startsWith('/api/')) {
     if (API_BYPASS.some(prefix => url.pathname.startsWith(prefix))) return
     if (url.pathname.startsWith('/api/uploads/')) {
-      event.respondWith(staleWhileRevalidate(event, request, COVERS, MAX_COVERS))
+      event.respondWith(url.searchParams.has('v')
+        ? cacheFirst(request, COVERS, MAX_COVERS)
+        : staleWhileRevalidate(event, request, COVERS, MAX_COVERS))
       return
     }
     event.respondWith(networkFirst(request))
@@ -127,12 +130,16 @@ async function navigation(request) {
   }
 }
 
-async function cacheFirst(request, cacheName) {
+async function cacheFirst(request, cacheName, max) {
   const cache = await caches.open(cacheName)
   const cached = await cache.match(request)
   if (cached) return cached
   const response = await fetch(request)
-  if (response.ok) cache.put(request, response.clone()).catch(() => {})
+  if (response.ok) {
+    cache.put(request, response.clone())
+      .then(() => max && trim(cacheName, max))
+      .catch(() => {})
+  }
   return response
 }
 

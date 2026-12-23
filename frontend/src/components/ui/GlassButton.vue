@@ -63,8 +63,8 @@ defineProps({
   border: 0.5px solid var(--glass-border);
   border-radius: var(--radius-pill);
   background: var(--glass-bg);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(12px) saturate(180%);
+  backdrop-filter: blur(12px) saturate(180%);
   box-shadow: var(--glass-shadow);
   color: var(--text-primary);
   font: inherit;
