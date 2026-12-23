@@ -45,12 +45,12 @@
         <AppButton
           :label="t('progress.update')"
           :aria-label="t('progress.updateFor', { title: book.title })"
-          class="btn-sm btn-tonal"
+          class="btn-primary update-btn"
           @click="progressRef?.startEditing()"
         />
         <AppButton
           :label="t('home.finished')"
-          class="btn-sm btn-tonal"
+          class="btn-text"
           :loading="saving"
           @click="finish"
         />
@@ -63,7 +63,7 @@
       :book-id="book.book_id"
       :cover-version="book.cover_version"
       @update:model-value="dialogOpen = $event"
-      @updated="emit('updated')"
+      @updated="onUpdated"
       @deleted="emit('updated')"
     />
   </article>
@@ -78,9 +78,10 @@ import api from '../services/api.js'
 import BookCover from './BookCover.vue'
 import BookDialog from './BookDialog.vue'
 import ReadingProgress from './book/ReadingProgress.vue'
+import { useBookOverlay } from '../composables/useBookOverlay.js'
 import { toApiDate } from '../utils/dates.js'
 
-/** Livro em "Lendo agora" no Início: capa, progresso, "Atualizar" e "Terminei". */
+/** Livro em "Lendo agora" no Início: capa, progresso, "Atualizar página" e "Terminei". */
 const props = defineProps({
   book: { type: Object, required: true }
 })
@@ -89,7 +90,7 @@ const emit = defineEmits(['updated'])
 const { t } = useI18n()
 const toast = useToast()
 
-const dialogOpen = ref(false)
+const { dialogOpen, onUpdated } = useBookOverlay(() => emit('updated'))
 const progressRef = ref(null)
 const saving = ref(false)
 
@@ -122,19 +123,19 @@ async function finish() {
 </script>
 
 <style scoped>
-/* Card de 300 px (carrossel no celular, grade no largo): capa 84 × 126,
-   título em serifa 18, progresso e as duas ações em cápsula tonal */
+/* Capa, título em serifa, progresso e as ações: atualizar a página é a
+   principal (cheia, ocupa a sobra) e "Terminei" fica em texto */
 .reading-card {
   display: flex;
-  gap: var(--space-3);
+  gap: var(--space-4);
   min-width: 0;
-  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  padding: var(--space-4);
   border-radius: var(--card-radius);
   background: var(--bg-panel);
 }
 
 .cover-btn {
-  flex: 0 0 84px;
+  flex: 0 0 clamp(76px, 24%, 104px);
   align-self: flex-start;
   padding: 0;
   border: none;
@@ -213,8 +214,12 @@ async function finish() {
 }
 
 .reading-actions .btn {
+  min-height: 44px;
   padding-inline: var(--space-3);
-  font-size: var(--fs-sm);
   white-space: nowrap;
+}
+
+.reading-actions .update-btn {
+  flex: 1 1 auto;
 }
 </style>

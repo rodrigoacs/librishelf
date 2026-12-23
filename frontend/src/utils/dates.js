@@ -33,6 +33,12 @@ export function localDate(text) {
   return new Date(year, month - 1, day)
 }
 
+/** Dias desde 'YYYY-MM-DD' até hoje (0 = hoje, negativo = no futuro). */
+export function daysSince(text, now = new Date()) {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  return Math.round((today - localDate(text)) / 86400000)
+}
+
 /** Idioma do app ('pt' | 'en') → tag de data do Intl. */
 export function dateTag(locale) {
   return locale === 'en' ? 'en-US' : 'pt-BR'

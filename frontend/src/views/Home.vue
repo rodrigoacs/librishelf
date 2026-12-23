@@ -41,35 +41,6 @@
       </template>
     </PageHeader>
 
-    <!-- Atalhos (cada linha só quando faz sentido), juntos com o conteúdo -->
-    <GroupedList v-if="shortcuts">
-      <!-- Pulou os primeiros passos (pacote 42): retoma de onde parou -->
-      <GroupedRow
-        v-if="resumeOnboarding"
-        :label="t('home.resumeOnboarding')"
-        icon="pi pi-compass"
-        tone="green"
-        :to="{ name: 'onboarding' }"
-      />
-      <GroupedRow
-        v-if="showRequests"
-        :label="t('home.requestsRow')"
-        :aria-label="t('home.pendingRequests', { n: pendingRequests }, pendingRequests)"
-        icon="pi pi-user-plus"
-        tone="blue"
-        :badge="pendingRequests"
-        :to="{ name: 'community', query: { tab: 'requests' } }"
-      />
-      <GroupedRow
-        v-if="readThisYear > 0"
-        :label="t('home.yearRow')"
-        :value="t('home.yearValue', { n: readThisYear, year: currentYear })"
-        icon="pi pi-calendar"
-        tone="orange"
-        :to="{ name: 'year' }"
-      />
-    </GroupedList>
-
     <!-- Carregando: o mesmo desenho das seções (Lendo agora + estante) -->
     <div
       v-if="loading"
@@ -131,7 +102,7 @@
       @action="retry"
     />
 
-    <!-- Estante vazia: primeiro passo -->
+    <!-- Estante vazia: primeiro passo (os atalhos vêm depois, no fim) -->
     <EmptyState
       v-else-if="isEmpty"
       class="empty-start"
@@ -195,9 +166,10 @@
         </div>
 
         <template v-if="readingBooks.length">
-          <div class="reading-grid h-scroll-phone">
+          <!-- Celular: um cartão inteiro e as outras leituras em linhas -->
+          <div class="reading-grid">
             <ReadingNowCard
-              v-for="(book, index) in readingBooks"
+              v-for="(book, index) in readingCards"
               :key="book.book_id"
               :book="book"
               class="stagger-in"
@@ -205,10 +177,17 @@
               @updated="reload"
             />
           </div>
-          <p
-            v-if="readingBooks.length > 1"
-            class="reading-hint"
-          >{{ t('home.readingSwipe', { n: readingBooks.length }) }}</p>
+          <ul
+            v-if="readingRows.length"
+            class="reading-rows"
+          >
+            <ReadingNowRow
+              v-for="book in readingRows"
+              :key="book.book_id"
+              :book="book"
+              @updated="reload"
+            />
+          </ul>
         </template>
 
         <!-- Nada em "Lendo": um convite em vez da seção sumir -->
@@ -248,6 +227,15 @@
           </div>
         </form>
       </section>
+
+      <HomeHighlights
+        :goal="goal"
+        :read="readThisYear"
+        :year="currentYear"
+        :loans="loans"
+      />
+
+      <HomeShortcuts />
 
       <section
         class="shelf"
@@ -346,6 +334,8 @@
       </section>
     </template>
 
+    <HomeShortcuts v-if="isEmpty" />
+
     <AddBookDialog
       v-model:visible="addDialogVisible"
       @save="reload"
@@ -367,21 +357,20 @@ import api from '../services/api.js'
 import BookItem from '../components/BookItem.vue'
 import ReadingNowCard from '../components/ReadingNowCard.vue'
 import AddBookDialog from '../components/AddBookDialog.vue'
-import { canResumeOnboarding } from '../utils/onboarding.js'
 import ReaderName from '../components/ReaderName.vue'
 import ReaderAvatar from '../components/ReaderAvatar.vue'
 import { currentUser } from '../services/session.js'
-import { pendingRequests } from '../services/social.js'
 import { useToast } from '../services/toast.js'
 import { useRouter } from 'vue-router'
 import { holdScroll } from '../services/scrollRestore.js'
 import SearchField from '../components/ui/SearchField.vue'
-import GroupedList from '../components/ui/GroupedList.vue'
-import GroupedRow from '../components/ui/GroupedRow.vue'
 import { useIsPhone } from '../composables/useIsPhone.js'
+import HomeHighlights from '../components/home/HomeHighlights.vue'
+import HomeShortcuts from '../components/home/HomeShortcuts.vue'
+import ReadingNowRow from '../components/home/ReadingNowRow.vue'
 
 const SHELF_SIZE = 6
-// "Lendo agora": carrossel no celular, grade no largo; o resto pelo título
+// "Continuar lendo": o resto pelo título da seção
 const READING_SHOWN = 8
 const ACTIVITY_SIZE = 4
 
@@ -394,12 +383,12 @@ const recentBooks = ref([])
 const readingBooks = ref([])
 const inviteSearch = ref('')
 const goal = ref(null)
+const loans = ref([])
 const recommendations = ref([])
 const total = ref(0)
 const readThisYear = ref(0)
 const events = ref([])
 const addDialogVisible = ref(false)
-const resumeOnboarding = computed(() => !loading.value && canResumeOnboarding(currentUser.value))
 const loadError = ref(false)
 const retrying = ref(false)
 
@@ -408,20 +397,13 @@ const isEmpty = computed(() => !loading.value && !loadError.value && total.value
 
 const currentYear = new Date().getFullYear()
 const phone = useIsPhone()
-const showRequests = computed(() => !loading.value && pendingRequests.value > 0)
-const shortcuts = computed(() => resumeOnboarding.value || showRequests.value || readThisYear.value > 0)
 
-// "150 livros · 25 lidos em 2026 · meta de 12 cumprida"
-const summary = computed(() => {
-  if (loading.value || loadError.value || total.value === 0) return ''
-  const parts = [
-    t('home.totalBooks', { n: total.value }, total.value),
-    t('home.readThisYear', { n: readThisYear.value, year: currentYear }, readThisYear.value)
-  ]
-  if (goal.value && readThisYear.value >= goal.value) parts.push(t('home.goalDone', { goal: goal.value }))
-  else if (goal.value) parts.push(t('home.readOfGoal', { n: readThisYear.value, goal: goal.value }))
-  return parts.join(' · ')
-})
+// Celular: só a primeira leitura em cartão inteiro
+const readingCards = computed(() => (phone.value ? readingBooks.value.slice(0, 1) : readingBooks.value))
+const readingRows = computed(() => (phone.value ? readingBooks.value.slice(1) : []))
+
+const summary = computed(() =>
+  (loading.value || loadError.value || total.value === 0 ? '' : t('home.shelfTotal', { n: total.value }, total.value)))
 
 // Livro novo pelo "+" da barra de abas (celular)
 watch(bookCreatedTick, () => reload())
@@ -485,6 +467,15 @@ async function addRecommendation(rec) {
   }
 }
 
+// Só para o aviso de prazo vencido: sem ele, o Início segue igual
+async function loadLoans() {
+  try {
+    loans.value = await api.getLoans('open')
+  } catch {
+    loans.value = []
+  }
+}
+
 async function loadActivity() {
   try {
     const feed = await api.getFeed(1)
@@ -494,15 +485,17 @@ async function loadActivity() {
   }
 }
 
+const loadAll = () => Promise.all([reload(), loadLoans(), loadActivity(), loadRecommendations()])
+
 // Puxar para atualizar (celular)
-const pull = usePullToRefresh(() => Promise.all([reload(), loadActivity(), loadRecommendations()]))
+const pull = usePullToRefresh(loadAll)
 
 onMounted(async () => {
   // Voltar para o Início devolve a rolagem só depois de tudo carregar
   // (services/scrollRestore.js); antes parava perto do topo.
   const release = holdScroll()
   try {
-    await Promise.all([reload(), loadActivity(), loadRecommendations()])
+    await loadAll()
   } finally {
     release()
   }
@@ -560,13 +553,6 @@ onMounted(async () => {
   outline: var(--focus-ring);
   outline-offset: var(--focus-offset);
   border-radius: var(--radius-sm);
-}
-
-.reading-hint {
-  display: none;
-  margin: var(--space-2) 0 0;
-  color: var(--text-secondary);
-  font-size: var(--fs-footnote);
 }
 
 /* Avatar de 44 px que abre a Conta (celular) */
@@ -631,8 +617,16 @@ onMounted(async () => {
 
 .reading-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  gap: var(--space-3);
+}
+
+.reading-rows {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
 }
 
 .reading-invite {
@@ -801,28 +795,6 @@ onMounted(async () => {
 @media (max-width: 639.98px) {
   .home-container {
     gap: var(--space-5);
-  }
-
-  /* Carrossel: cards de 312 px (cabem "Atualizar" e "Terminei" lado a lado
-     com a Inter) que rolam para o lado, um encaixado por vez.
-     O contain impede que a largura dos cards estique a página inteira. */
-  .reading-grid {
-    contain: inline-size;
-    display: flex;
-    gap: var(--space-3);
-    margin: 0 calc(-1 * var(--page-pad-x));
-    padding: 0 var(--page-pad-x) var(--space-1);
-    scroll-padding-inline: var(--page-pad-x);
-    scroll-snap-type: x mandatory;
-  }
-
-  .reading-grid > * {
-    flex: 0 0 min(312px, 84%);
-    scroll-snap-align: start;
-  }
-
-  .reading-hint {
-    display: block;
   }
 
   .reading-invite {

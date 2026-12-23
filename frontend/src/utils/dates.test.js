@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dateTag, formatLongDate, fromApiDate, localDate, monthNames, toApiDate } from './dates.js'
+import { dateTag, daysSince, formatLongDate, fromApiDate, localDate, monthNames, toApiDate } from './dates.js'
 
 describe('fromApiDate', () => {
   it('lê o dia que veio da API, sem cair na véspera no fuso de Brasília', () => {
@@ -13,6 +13,15 @@ describe('fromApiDate', () => {
     expect(fromApiDate(null)).toBeNull()
     expect(fromApiDate('')).toBeNull()
     expect(fromApiDate('ontem')).toBeNull()
+  })
+})
+
+describe('daysSince', () => {
+  it('conta dias inteiros, a qualquer hora do dia', () => {
+    expect(daysSince('2026-12-08', new Date(2026, 11, 23, 0, 5))).toBe(15)
+    expect(daysSince('2026-12-08', new Date(2026, 11, 23, 23, 55))).toBe(15)
+    expect(daysSince('2026-12-23', new Date(2026, 11, 23, 12))).toBe(0)
+    expect(daysSince('2027-01-02', new Date(2026, 11, 23, 12))).toBe(-10)
   })
 })
 

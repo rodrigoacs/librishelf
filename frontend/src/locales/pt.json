@@ -1,7 +1,5 @@
 {
   "home": {
-    "totalBooks": "{n} livro | {n} livros",
-    "readThisYear": "nenhum lido em {year} | {n} lido em {year} | {n} lidos em {year}",
     "addBook": "Adicionar livro",
     "pendingRequests": "{n} pessoa quer seguir você | {n} pessoas querem seguir você",
     "recentlyAdded": "Adicionados recentemente",
@@ -14,15 +12,13 @@
     "tipIsbn": "Digite o ISBN (fica no verso, perto do código de barras) e clique em Buscar.",
     "tipRead": "Marque os livros que já leu e dê uma nota de 1 a 5 estrelas.",
     "tipShare": "Em Conta, torne a biblioteca pública para compartilhar o link e encontrar outros leitores.",
-    "readingNow": "Lendo agora",
-    "readOfGoal": "{n} de {goal} da meta",
+    "readingNow": "Continuar lendo",
     "recommended": "Recomendados para você",
     "findReaders": "Encontrar leitores",
     "recSimilar": "{n} leitor parecido com você tem | {n} leitores parecidos com você têm",
     "recPopular": "Na estante de {n} leitor | Na estante de {n} leitores",
     "recAdded": "Na sua lista",
     "recAddedToast": "\"{title}\" entrou em Quero ler.",
-    "goalDone": "meta de {goal} cumprida",
     "openBook": "Abrir \"{title}\"",
     "finished": "Terminei",
     "finishedToast": "\"{title}\" foi para Lidos.",
@@ -33,9 +29,15 @@
     "loadErrorTitle": "Não foi possível carregar sua estante",
     "resumeOnboarding": "Continuar os primeiros passos",
     "requestsRow": "Pedidos para seguir você",
-    "yearRow": "Seu ano em livros",
-    "yearValue": "{n} em {year}",
-    "readingSwipe": "{n} livros · deslize para ver o próximo"
+    "shelfTotal": "{n} livro na estante | {n} livros na estante",
+    "goalLeft": "Falta {n} livro para a meta | Faltam {n} livros para a meta",
+    "goalReached": "Meta de {year} cumprida",
+    "goalCount": "{n} de {goal}",
+    "yearCount": "{n} livro lido em {year} | {n} livros lidos em {year}",
+    "seeYear": "Ver seu ano em livros",
+    "lateWith": "{title} está com {name}",
+    "lateSince": "Venceu ontem | Venceu há {n} dias",
+    "lateMore": "e mais {n} com prazo vencido"
   },
   "menu": {
     "home": "Início",
