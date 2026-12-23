@@ -39,6 +39,11 @@ export default {
     return client.get('/auth/me')
   },
 
+  /** → { available, code?, params?, error? } */
+  checkUsername(name) {
+    return client.get(`/auth/username-available${toQuery({ name })}`)
+  },
+
   register(userData) {
     return client.post('/auth/register', userData)
   },
@@ -201,6 +206,11 @@ export default {
   },
 
   /** { title, description?, isPublic?, ranked?, bookId? } */
+  /** → { starters: [{ id: 'want' | 'year', count, year? }] } */
+  getListStarters() {
+    return client.get('/lists/starters')
+  },
+
   createList(list) {
     return client.post('/lists', list)
   },

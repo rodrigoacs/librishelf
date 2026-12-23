@@ -19,6 +19,23 @@ const LIST_SUMMARY = `
   ) AS covers
 `
 
+// Pontos de partida: livros que já entram numa lista nova, na ordem (ord)
+const STARTER_BOOKS = {
+  want: `
+    SELECT b.id, row_number() OVER (ORDER BY b.id DESC) AS ord
+    FROM librishelf.books b
+    WHERE b.user_id = $1 AND b.reading_status = 'want'
+    ORDER BY ord LIMIT $2`,
+  // Releitura no mesmo ano conta uma vez, pela primeira data
+  year: `
+    SELECT b.id, row_number() OVER (ORDER BY min(r.finished_on), b.id) AS ord
+    FROM librishelf.books b
+    JOIN librishelf.readings r ON r.book_id = b.id
+    WHERE b.user_id = $1 AND r.finished_on >= make_date($3, 1, 1) AND r.finished_on < make_date($3 + 1, 1, 1)
+    GROUP BY b.id
+    ORDER BY ord LIMIT $2`
+}
+
 export const LIST_QUERIES = {
   // Do dono; $2 (opcional) marca as listas que já têm aquele livro
   OF_OWNER: `
@@ -61,6 +78,19 @@ export const LIST_QUERIES = {
     SELECT $1, $2, COALESCE(max(position), 0) + 1 FROM librishelf.list_items WHERE list_id = $1
     ON CONFLICT (list_id, book_id) DO NOTHING
     RETURNING book_id
+  `,
+  STARTER_COUNTS: `
+    SELECT (SELECT count(*)::int FROM (${STARTER_BOOKS.want}) w) AS want,
+           (SELECT count(*)::int FROM (${STARTER_BOOKS.year}) y) AS year
+  `,
+  STARTER_IDS: {
+    want: `SELECT id FROM (${STARTER_BOOKS.want}) s ORDER BY ord`,
+    year: `SELECT id FROM (${STARTER_BOOKS.year}) s ORDER BY ord`
+  },
+  // $2 = ids na ordem
+  ADD_ITEMS: `
+    INSERT INTO librishelf.list_items (list_id, book_id, position)
+    SELECT $1, o.book_id, o.ord FROM unnest($2::int[]) WITH ORDINALITY AS o(book_id, ord)
   `,
   REMOVE_ITEM: 'DELETE FROM librishelf.list_items WHERE list_id = $1 AND book_id = $2 RETURNING book_id',
   // $2 = ids na ordem nova (1, 2, 3…)

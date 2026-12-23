@@ -1499,7 +1499,8 @@
     "APPLE_UNAVAILABLE": "Não foi possível confirmar a compra agora. Tente de novo em instantes.",
     "APPLE_OTHER_ACCOUNT": "Esta assinatura está em outra conta do Librishelf.",
     "APPLE_SUBSCRIPTION_ACTIVE": "Você já assina o Pro pela App Store. Cancele lá antes de assinar por aqui.",
-    "PAYMENT_REFUND_AT_APPLE": "Compra da App Store: o reembolso é pedido à Apple e chega aqui sozinho."
+    "PAYMENT_REFUND_AT_APPLE": "Compra da App Store: o reembolso é pedido à Apple e chega aqui sozinho.",
+    "LIST_STARTER_EMPTY": "Nenhum livro da sua estante entra nesta lista."
   },
   "block": {
     "block": "Bloquear {name}",
@@ -1686,7 +1687,15 @@
     "loadOneFailed": "Não foi possível carregar esta lista.",
     "rowActions": "Ações para {title}",
     "removeShort": "Tirar da lista",
-    "restored": "{title} voltou para a lista"
+    "restored": "{title} voltou para a lista",
+    "starters": {
+      "title": "Começar com um ponto de partida",
+      "want": "Próximas leituras",
+      "wantHint": "Seu livro em Quero ler | Seus {n} livros em Quero ler",
+      "year": "Lidos em {year}",
+      "yearHint": "Seu livro deste ano | Seus {n} livros deste ano",
+      "create": "Criar"
+    }
   },
   "year": {
     "kicker": "Retrospectiva",

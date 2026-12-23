@@ -64,6 +64,11 @@
         :link-of="list => ({ name: 'list', params: { id: list.id } })"
         show-visibility
       />
+      <ListStarters
+        v-if="!loading && !loadError"
+        :lists="lists"
+        @created="onStarted"
+      />
     </div>
 
     <ListFormDialog
@@ -82,6 +87,7 @@ import PageAction from '../components/ui/PageAction.vue'
 import AppSkeleton from '../components/ui/AppSkeleton.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
 import ListGrid from '../components/list/ListGrid.vue'
+import ListStarters from '../components/list/ListStarters.vue'
 import ListFormDialog from '../components/list/ListFormDialog.vue'
 import api from '../services/api.js'
 import { isOffline } from '../services/network.js'
@@ -111,10 +117,21 @@ function onCreated(list) {
   router.push({ name: 'list', params: { id: list.id }, query: { added: 'new' } })
 }
 
+// Já vem com os livros: abre a lista, sem a janela de adicionar
+function onStarted(list) {
+  router.push({ name: 'list', params: { id: list.id } })
+}
+
 onMounted(load)
 </script>
 
 <style scoped>
+.lists-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
 .loading-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));

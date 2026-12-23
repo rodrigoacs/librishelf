@@ -23,7 +23,16 @@ router.get('/', async (req, res) => {
   }
 })
 
-// { title, description?, isPublic?, ranked?, bookId? }
+// Pontos de partida ("Próximas leituras", "Lidos em 2026"), com a contagem
+router.get('/starters', async (req, res) => {
+  try {
+    res.status(STATUS.OK).json({ starters: await listService.starters(req.user.id) })
+  } catch (error) {
+    sendError(res, error, 'Erro ao buscar pontos de partida')
+  }
+})
+
+// { title, description?, isPublic?, ranked?, bookId?, starter? }
 router.post('/', async (req, res) => {
   try {
     res.status(STATUS.CREATED).json({ list: await listService.create(req.user.id, req.body ?? {}) })

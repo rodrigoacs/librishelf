@@ -3,6 +3,8 @@ import app from '../../app.js'
 import { confirmEmail } from '../helpers/confirmEmail.js'
 import { tokenFrom } from '../helpers/authToken.js'
 import { clearDatabase, closeDatabase } from '../../utils/db.js'
+import { db } from '../../database/connection.js'
+import { appYear } from '../../utils/appTime.js'
 import * as metaService from '../../services/metaService.js'
 
 const tokens = {}
@@ -39,6 +41,39 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await closeDatabase()
+})
+
+describe('Pontos de partida', () => {
+  const year = appYear()
+  const starters = async () => (await request(app).get('/lists/starters').set(auth('caio'))).body.starters
+
+  beforeAll(async () => { await signUp('caio') })
+
+  it('sem livro que sirva, conta zero e não cria', async () => {
+    expect(await starters()).toEqual([{ id: 'want', count: 0 }, { id: 'year', year, count: 0 }])
+    expect((await createList('caio', { title: 'Vazia', starter: 'want' })).body.code).toBe('LIST_STARTER_EMPTY')
+    expect((await createList('caio', { title: 'x', starter: 'toString' })).body).toMatchObject({ code: 'FIELD_INVALID', params: { field: 'starter' } })
+    expect((await request(app).get('/lists').set(auth('caio'))).body.lists).toEqual([])
+  })
+
+  it('"Próximas leituras" leva o Quero ler e "Lidos no ano" só o que terminou neste ano', async () => {
+    const ids = {}
+    for (const title of ['Quero A', 'Quero B', 'Março', 'Janeiro', 'Ano passado']) ids[title] = await addBook('caio', title)
+    await addBook('caio', 'Sem status')
+    await db.query("UPDATE librishelf.books SET reading_status = 'want' WHERE id = ANY($1)", [[ids['Quero A'], ids['Quero B']]])
+    for (const [title, date] of [['Março', `${year}-03-10`], ['Janeiro', `${year}-01-01`], ['Janeiro', `${year}-06-01`], ['Ano passado', `${year - 1}-12-31`]]) {
+      await db.query('INSERT INTO librishelf.readings (book_id, finished_on) VALUES ($1, $2)', [ids[title], date])
+    }
+
+    expect(await starters()).toEqual([{ id: 'want', count: 2 }, { id: 'year', year, count: 2 }])
+
+    const want = (await createList('caio', { title: 'Próximas leituras', starter: 'want' })).body.list
+    expect(titles(want)).toEqual(['Quero B', 'Quero A'])
+    expect(want).toMatchObject({ ranked: true, isPublic: false, itemCount: 2 })
+    const read = (await createList('caio', { title: `Lidos em ${year}`, starter: 'year' })).body.list
+    expect(titles(read)).toEqual(['Janeiro', 'Março'])
+    expect(read.ranked).toBe(false)
+  })
 })
 
 describe('Criar e editar', () => {

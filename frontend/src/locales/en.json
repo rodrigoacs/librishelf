@@ -1499,7 +1499,8 @@
     "APPLE_UNAVAILABLE": "We could not confirm the purchase right now. Try again in a moment.",
     "APPLE_OTHER_ACCOUNT": "This subscription belongs to another Librishelf account.",
     "APPLE_SUBSCRIPTION_ACTIVE": "You already subscribe to Pro through the App Store. Cancel there before subscribing here.",
-    "PAYMENT_REFUND_AT_APPLE": "App Store purchase: the refund is requested from Apple and shows up here on its own."
+    "PAYMENT_REFUND_AT_APPLE": "App Store purchase: the refund is requested from Apple and shows up here on its own.",
+    "LIST_STARTER_EMPTY": "No book on your shelf fits this list."
   },
   "block": {
     "block": "Block {name}",
@@ -1686,7 +1687,15 @@
     "loadOneFailed": "Couldn't load this list.",
     "rowActions": "Actions for {title}",
     "removeShort": "Remove from list",
-    "restored": "{title} is back on the list"
+    "restored": "{title} is back on the list",
+    "starters": {
+      "title": "Begin with a starting point",
+      "want": "Next reads",
+      "wantHint": "Your book in Want to read | Your {n} books in Want to read",
+      "year": "Read in {year}",
+      "yearHint": "Your book this year | Your {n} books this year",
+      "create": "Create"
+    }
   },
   "year": {
     "kicker": "Recap",

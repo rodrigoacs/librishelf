@@ -5,6 +5,8 @@ import * as libraryRepository from '../repositories/libraryRepository.js'
 import * as authRepository from '../repositories/authRepository.js'
 import STATUS from '../utils/statusCodes.js'
 import { httpError } from '../utils/httpError.js'
+import { appYear } from '../utils/appTime.js'
+import { transaction } from '../repositories/proGrantRepository.js'
 
 /**
  * Listas de livros do leitor ("Melhores de 2026"): só livros da própria
@@ -112,17 +114,42 @@ export async function listOwn(userId, bookId = null) {
   })
 }
 
+// Lista que já nasce com livros: { starter: 'want' | 'year' }. Numerada ou não por padrão
+const STARTERS = { want: { ranked: true }, year: { ranked: false } }
+const starterParams = (id, userId) => (id === 'year' ? [userId, MAX_ITEMS, appYear()] : [userId, MAX_ITEMS])
+
+/** GET /lists/starters — quantos livros cada ponto de partida traria. */
+export async function starters(userId) {
+  const { rows: [counts] } = await db.query(q.STARTER_COUNTS, starterParams('year', userId))
+  return [{ id: 'want', count: counts.want }, { id: 'year', year: appYear(), count: counts.year }]
+}
+
 export async function create(userId, body) {
-  const input = listInput(body)
+  const { starter } = body
+  if (starter !== undefined && !Object.hasOwn(STARTERS, String(starter))) throw invalid('starter')
+  const input = listInput({ ...STARTERS[starter], ...body })
   const { rows: [{ total }] } = await db.query(q.COUNT_OF_OWNER, [userId])
   if (total >= MAX_LISTS) {
     throw httpError(`Você pode ter no máximo ${MAX_LISTS} listas.`, STATUS.BAD_REQUEST, 'LIST_LIMIT', { max: MAX_LISTS })
   }
-  const { rows: [{ id }] } = await db.query(q.CREATE, [userId, input.title, input.description, input.isPublic, input.ranked])
+  const values = [userId, input.title, input.description, input.isPublic, input.ranked]
+  if (starter) return getOwn(await createFrom(starter, userId, values), userId)
+  const { rows: [{ id }] } = await db.query(q.CREATE, values)
 
   // Já com um livro (criar a lista a partir do livro aberto)
   if (body.bookId !== undefined) await addItem(id, userId, body.bookId)
   return getOwn(id, userId)
+}
+
+/** Lista e livros na mesma transação: ou nasce completa, ou não nasce. */
+function createFrom(starter, userId, values) {
+  return transaction(async client => {
+    const { rows } = await client.query(q.STARTER_IDS[starter], starterParams(starter, userId))
+    if (!rows.length) throw httpError('Nenhum livro da sua estante entra nesta lista.', STATUS.BAD_REQUEST, 'LIST_STARTER_EMPTY')
+    const { rows: [{ id }] } = await client.query(q.CREATE, values)
+    await client.query(q.ADD_ITEMS, [id, rows.map(row => row.id)])
+    return id
+  })
 }
 
 export async function getOwn(listId, userId) {
