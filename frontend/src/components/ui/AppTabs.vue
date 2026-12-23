@@ -181,7 +181,8 @@ onMounted(() => nextTick(() => {
   font-weight: 600;
 }
 
-:global([data-theme="dark"]) .segmented-control .app-tab.active {
+/* O seletor inteiro dentro do :global(): o que vem depois dele o Vue descarta */
+:global([data-theme="dark"] .segmented-control .app-tab.active) {
   background: #636366;
 }
 
