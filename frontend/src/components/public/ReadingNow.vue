@@ -6,7 +6,7 @@
   >
     <h2
       id="public-reading-title"
-      class="section-title"
+      class="section-title sub"
     >{{ t('publicPage.readingNow') }}</h2>
     <ul class="reading-list">
       <li
@@ -31,10 +31,6 @@
           <span class="reading-text">
             <span class="reading-title">{{ item.title }}</span>
             <span
-              v-if="item.authors"
-              class="reading-author"
-            >{{ item.authors }}</span>
-            <span
               v-if="percentOf(item) !== null"
               class="reading-progress"
             >
@@ -42,8 +38,12 @@
                 :value="percentOf(item)"
                 size="xs"
               />
-              <span class="progress-label">{{ progressLabel(item) }}</span>
+              <span class="sr-only">{{ progressLabel(item) }}</span>
             </span>
+            <span
+              v-if="item.authors"
+              class="reading-author"
+            >{{ item.authors }}</span>
           </span>
         </button>
       </li>
@@ -87,7 +87,7 @@ function progressLabel(item) {
 
 .reading-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 21rem));
   gap: var(--space-3);
   margin: 0;
   padding: 0;
@@ -96,12 +96,12 @@ function progressLabel(item) {
 
 .reading-item {
   display: grid;
-  grid-template-columns: 3.5rem minmax(0, 1fr);
+  grid-template-columns: 3rem minmax(0, 1fr);
   align-items: center;
   gap: var(--space-3);
   width: 100%;
   padding: var(--space-3);
-  border: 1px solid var(--border-color);
+  border: none;
   border-radius: var(--card-radius);
   background: var(--bg-panel);
   color: inherit;
@@ -115,14 +115,12 @@ function progressLabel(item) {
   outline-offset: var(--focus-offset);
 }
 
-@media (hover: hover) {
-  .reading-item:hover {
-    border-color: rgba(var(--main-color-rgb), 0.5);
-  }
+.reading-item:hover {
+  background: var(--bg-hover);
 }
 
 .reading-cover {
-  width: 3.5rem;
+  width: 3rem;
   border-radius: var(--radius-sm);
 }
 
@@ -161,8 +159,14 @@ function progressLabel(item) {
   --bar-fill: var(--main-color);
 }
 
-.progress-label {
-  color: var(--text-secondary);
-  font-size: var(--fs-xs);
+/* Celular: dois por linha, só capa, título e a barra */
+@media (max-width: 639.98px) {
+  .reading-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .reading-author {
+    display: none;
+  }
 }
 </style>

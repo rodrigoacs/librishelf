@@ -110,6 +110,8 @@ export async function publicProfile(username, viewerId) {
     stats: {
       totalBooks: stats.total_books,
       readBooks: stats.read_books,
+      readingBooks: stats.reading_books,
+      wantBooks: stats.want_books,
       averageRating: stats.avg_rating,
       ratedBooks: stats.rated_books,
       readingByYear: stats.reading_by_year,

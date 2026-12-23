@@ -6,11 +6,13 @@ import { AUTHORS_OF, AVATAR_FOR } from './fragments.js'
 export const PROFILE_QUERIES = {
   STATS: `
     WITH ub AS (
-      SELECT id, title, read_date, rating FROM librishelf.books WHERE user_id = $1
+      SELECT id, title, read_date, rating, reading_status FROM librishelf.books WHERE user_id = $1
     )
     SELECT
       (SELECT count(*)::int FROM ub) AS total_books,
       (SELECT count(*)::int FROM ub WHERE read_date IS NOT NULL) AS read_books,
+      (SELECT count(*)::int FROM ub WHERE reading_status = 'reading') AS reading_books,
+      (SELECT count(*)::int FROM ub WHERE reading_status = 'want') AS want_books,
       (SELECT round(avg(rating)::numeric, 1)::float FROM ub WHERE rating IS NOT NULL) AS avg_rating,
       (SELECT count(*)::int FROM ub WHERE rating IS NOT NULL) AS rated_books,
       COALESCE((

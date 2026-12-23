@@ -27,7 +27,7 @@ test('página pública sem sessão: filtros na URL, convite e compartilhar', asy
   // Link com filtros: só os lidos com "Dom"
   await page.goto(`${path}?status=read&q=Dom`)
   await expect(page.getByRole('heading', { level: 1, name: `Biblioteca de ${owner.username}` })).toBeVisible()
-  await expect(shelf.getByRole('button', { name: 'Lidos' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(shelf.getByRole('button', { name: 'Lidos 2' })).toHaveAttribute('aria-pressed', 'true')
   await expect(shelf.getByRole('searchbox', { name: 'Buscar por título ou autor' })).toHaveValue('Dom')
   await expect(book('Dom Casmurro')).toBeVisible()
   await expect(book('Dom Quixote')).toHaveCount(0)
@@ -45,6 +45,13 @@ test('página pública sem sessão: filtros na URL, convite e compartilhar', asy
   await shelf.getByRole('button', { name: 'Limpar busca' }).click()
   await expect(page).toHaveURL(new RegExp(`${path}$`))
   await expect(book('Grande Sertão')).toBeVisible()
+
+  // A lupa fecha e abre a busca
+  const search = shelf.getByRole('button', { name: 'Buscar', exact: true })
+  await search.click()
+  await expect(shelf.getByRole('searchbox')).toHaveCount(0)
+  await search.click()
+  await expect(shelf.getByRole('searchbox')).toBeFocused()
 
   // Compartilhar leva o link da página, sem os filtros
   await page.getByRole('button', { name: 'Compartilhar' }).first().click()

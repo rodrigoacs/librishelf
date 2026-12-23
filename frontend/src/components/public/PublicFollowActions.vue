@@ -1,17 +1,17 @@
 <template>
   <div class="follow-area">
     <template v-if="viewer?.isOwner">
-      <span class="owner-note">{{ t('profile.own_page') }}</span>
-      <router-link
-        :to="{ name: 'settings', query: { section: 'public' } }"
-        class="owner-link"
-      >{{ t('profile.privacy_settings') }}</router-link>
+      <!-- Dono: mandar o link é o que mais se faz aqui -->
       <AppButton
         :label="t('publicPage.share')"
         icon="pi pi-share-alt"
-        class="btn-outlined btn-secondary"
+        class="btn-primary"
         @click="share"
       />
+      <router-link
+        :to="{ name: 'settings', query: { section: 'public' } }"
+        class="btn btn-secondary"
+      >{{ t('publicPage.edit') }}</router-link>
     </template>
 
     <template v-else-if="viewer">
@@ -121,7 +121,7 @@ import { shareLink } from '../../utils/share.js'
 
 /**
  * Ações do topo da página pública: seguir (ou pedir), compartilhar e o menu
- * ⋯ com denunciar e bloquear. O dono vê o próprio aviso e o compartilhar;
+ * ⋯ com denunciar e bloquear. O dono vê o compartilhar e o editar;
  * sem sessão, o Seguir leva ao login e volta.
  *
  * O perfil é do pai: as mudanças voltam pelos eventos `viewer` (campos novos
@@ -239,16 +239,6 @@ async function unblock() {
   align-items: center;
   gap: var(--space-3);
   flex-wrap: wrap;
-}
-
-.owner-note {
-  color: var(--text-secondary);
-  font-size: var(--fs-md);
-}
-
-.owner-link {
-  color: var(--main-color);
-  font-size: var(--fs-md);
 }
 
 @media (max-width: 639.98px) {

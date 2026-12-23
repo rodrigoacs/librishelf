@@ -1049,8 +1049,6 @@
   },
   "profile": {
     "title": "Perfil",
-    "own_page": "Esta é a sua página pública.",
-    "privacy_settings": "Privacidade",
     "following": "Seguindo",
     "cancel_request": "Cancelar pedido",
     "follow": "Seguir",
@@ -2979,7 +2977,9 @@
       "books": "{n} livro | {n} livros",
       "read": "{n} lido | {n} lidos",
       "common": "{n} em comum | {n} em comum"
-    }
+    },
+    "edit": "Editar página",
+    "search": "Buscar"
   },
   "bio": {
     "reportTitle": "Denunciar apresentação",

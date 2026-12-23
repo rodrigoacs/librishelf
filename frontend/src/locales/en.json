@@ -1049,8 +1049,6 @@
   },
   "profile": {
     "title": "Profile",
-    "own_page": "This is your public page.",
-    "privacy_settings": "Privacy",
     "following": "Following",
     "cancel_request": "Cancel request",
     "follow": "Follow",
@@ -2979,7 +2977,9 @@
       "books": "{n} book | {n} books",
       "read": "{n} read | {n} read",
       "common": "{n} in common | {n} in common"
-    }
+    },
+    "edit": "Edit page",
+    "search": "Search"
   },
   "bio": {
     "reportTitle": "Report bio",

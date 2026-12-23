@@ -69,6 +69,7 @@
       <AppTabs
         :model-value="activeTab"
         :tabs="tabs"
+        segmented
         :label="t('publicLibrary.title', { ownerName: displayName })"
         id-prefix="public-"
         @update:model-value="setTab"
@@ -89,6 +90,7 @@
           :error="error"
           :favorites="profile?.favorites ?? []"
           :shelf="shelf"
+          :counts="shelfCounts"
           :default-shelf="defaultShelf"
           :username="username"
           @change="replaceQuery"
@@ -107,17 +109,10 @@
         aria-labelledby="public-tab-lists"
         class="tab-panel"
       >
-        <ul class="list-grid">
-          <li
-            v-for="list in lists"
-            :key="list.id"
-          >
-            <ListCard
-              :list="list"
-              :to="{ name: 'public-list', params: { username, id: list.id, slug: slugify(list.title) || undefined } }"
-            />
-          </li>
-        </ul>
+        <ListGrid
+          :lists="lists"
+          :link-of="list => ({ name: 'public-list', params: { username, id: list.id, slug: slugify(list.title) || undefined } })"
+        />
       </section>
 
       <!-- Resenhas -->
@@ -188,7 +183,7 @@
 
 <script setup>
 import ReviewCard from '../components/review/ReviewCard.vue'
-import ListCard from '../components/list/ListCard.vue'
+import ListGrid from '../components/list/ListGrid.vue'
 import { slugify } from '../utils/slug.js'
 import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -247,11 +242,15 @@ const shelf = computed(() => ({ status: urlState.value.status, search: urlState.
 const defaultShelf = computed(() => isDefaultShelf(shelf.value))
 
 const tabs = computed(() => [
-  { key: 'shelf', label: t('publicPage.tabs.shelf'), count: stats.value.totalBooks || 0 },
-  ...(lists.value.length ? [{ key: 'lists', label: t('publicPage.tabs.lists'), count: lists.value.length }] : []),
-  ...(reviews.value.total ? [{ key: 'reviews', label: t('publicPage.tabs.reviews'), count: reviews.value.total }] : []),
+  { key: 'shelf', label: t('publicPage.tabs.shelf') },
+  ...(lists.value.length ? [{ key: 'lists', label: t('publicPage.tabs.lists') }] : []),
+  ...(reviews.value.total ? [{ key: 'reviews', label: t('publicPage.tabs.reviews') }] : []),
   { key: 'stats', label: t('publicPage.tabs.stats') }
 ])
+// Quantidade ao lado de cada status da estante
+const shelfCounts = computed(() => ({
+  all: stats.value.totalBooks, read: stats.value.readBooks, reading: stats.value.readingBooks, want: stats.value.wantBooks
+}))
 // Aba da URL que não existe aqui (sem listas, por exemplo) cai na estante
 const activeTab = computed(() => tabs.value.some(tab => tab.key === urlState.value.tab) ? urlState.value.tab : 'shelf')
 
@@ -430,24 +429,6 @@ watch(username, () => {
 .public-bar + .page-header,
 .profile-cover + .page-header {
   margin-top: calc(-1 * var(--space-5));
-}
-
-.list-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.list-grid > li {
-  display: flex;
-  min-width: 0;
-}
-
-.list-grid > li > * {
-  flex: 1;
 }
 
 .review-grid {

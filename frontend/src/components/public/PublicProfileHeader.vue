@@ -83,6 +83,10 @@ function formatAverage(value) {
 }
 
 .owner-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
   margin: 0;
   color: var(--text-secondary);
 }

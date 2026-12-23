@@ -306,7 +306,7 @@ describe('Perfil público', () => {
   it('estatísticas para visitante anônimo', async () => {
     const res = await request(app).get('/library/public/u/bia/profile')
     expect(res.statusCode).toBe(200)
-    expect(res.body.stats).toMatchObject({ totalBooks: 5, averageRating: 5, ratedBooks: 1 })
+    expect(res.body.stats).toMatchObject({ totalBooks: 5, readingBooks: 0, wantBooks: 0, averageRating: 5, ratedBooks: 1 })
     expect(res.body.stats.topAuthors[0]).toHaveProperty('name')
     expect(res.body.viewer).toBeNull()
   })

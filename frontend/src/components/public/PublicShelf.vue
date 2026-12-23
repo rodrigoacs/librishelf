@@ -13,24 +13,40 @@
       :label="t('publicPage.statusLabel')"
       @update:model-value="value => emit('change', { status: value })"
     />
-    <div class="shelf-search">
-      <SearchField
-        id="public-shelf-search"
-        v-model="searchInput"
-        :placeholder="t('publicPage.searchPlaceholder')"
-        :maxlength="100"
-        size="sm"
-        @clear="emit('change', { search: '' })"
-      />
-      <AppSelect
-        :model-value="shelf.sort"
-        :options="sortOptions"
-        :aria-label="t('publicPage.sortLabel')"
-        class="shelf-sort"
-        @update:model-value="value => emit('change', { sort: value })"
+    <div class="shelf-tools">
+      <button
+        type="button"
+        class="tool"
+        :aria-expanded="searchOpen"
+        aria-controls="public-shelf-search-box"
+        @click="toggleSearch"
+      >
+        <i
+          class="pi pi-search"
+          aria-hidden="true"
+        ></i>
+        <span class="tool-label">{{ t('publicPage.search') }}</span>
+      </button>
+      <MenuButton
+        menu-id="public-shelf-sort"
+        :variant="phone ? 'icon' : 'fill'"
+        icon="pi pi-sort-alt"
+        :label="t(`publicPage.sort.${shelf.sort}`)"
+        :aria-label="`${t('publicPage.sortLabel')}: ${t(`publicPage.sort.${shelf.sort}`)}`"
+        :items="sortItems"
       />
     </div>
   </div>
+  <SearchField
+    v-if="searchOpen"
+    id="public-shelf-search"
+    ref="searchField"
+    v-model="searchInput"
+    class="shelf-search"
+    :placeholder="t('publicPage.searchPlaceholder')"
+    :maxlength="100"
+    @clear="emit('change', { search: '' })"
+  />
 
   <div
     v-if="loading && books.length === 0"
@@ -118,16 +134,17 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppButton from '../ui/AppButton.vue'
-import AppSelect from '../ui/AppSelect.vue'
+import MenuButton from '../ui/MenuButton.vue'
 import AppSkeleton from '../ui/AppSkeleton.vue'
 import EmptyState from '../ui/EmptyState.vue'
 import SearchField from '../ui/SearchField.vue'
 import FilterPills from '../ui/FilterPills.vue'
 import BookItem from '../BookItem.vue'
 import FavoriteBooks from './FavoriteBooks.vue'
+import { useIsPhone } from '../../composables/useIsPhone.js'
 import { SHELF_SORTS, SHELF_STATUSES } from '../../utils/publicShelf.js'
 
 /**
@@ -141,6 +158,8 @@ const props = defineProps({
   loading: { type: Boolean, default: false },
   error: { type: Boolean, default: false },
   favorites: { type: Array, default: () => [] },
+  // { all, read, reading, want }: quantidade ao lado de cada status
+  counts: { type: Object, default: () => ({}) },
   shelf: { type: Object, required: true },
   defaultShelf: { type: Boolean, default: true },
   username: { type: String, required: true }
@@ -150,9 +169,28 @@ const emit = defineEmits(['change', 'clear', 'more', 'retry', 'open'])
 const SEARCH_DEBOUNCE = 350
 
 const { t } = useI18n()
+const phone = useIsPhone()
 
-const statusOptions = computed(() => SHELF_STATUSES.map(value => ({ value, label: t(`publicPage.status.${value}`) })))
-const sortOptions = computed(() => Object.keys(SHELF_SORTS).map(value => ({ value, label: t(`publicPage.sort.${value}`) })))
+const statusOptions = computed(() => SHELF_STATUSES.map(value => ({ value, label: t(`publicPage.status.${value}`), count: props.counts[value] })))
+const sortItems = computed(() => Object.keys(SHELF_SORTS).map(value => ({
+  label: t(`publicPage.sort.${value}`),
+  checked: value === props.shelf.sort,
+  command: () => emit('change', { sort: value })
+})))
+
+// A busca abre pela lupa (já aberta quando o link traz um texto); fechar limpa
+const searchOpen = ref(Boolean(props.shelf.search))
+const searchField = ref(null)
+async function toggleSearch() {
+  searchOpen.value = !searchOpen.value
+  if (!searchOpen.value) {
+    if (searchInput.value) emit('change', { search: '' })
+    searchInput.value = ''
+    return
+  }
+  await nextTick()
+  searchField.value?.focus()
+}
 
 // Busca: digita à vontade, a URL (e a lista) muda depois de uma pausa
 const searchInput = ref(props.shelf.search)
@@ -197,26 +235,46 @@ onBeforeUnmount(() => {
 <style scoped>
 .shelf-toolbar {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
 }
 
-.shelf-search {
-  display: flex;
-  flex: 1 1 22rem;
-  gap: var(--space-2);
-  max-width: 34rem;
-}
-
-.shelf-search > :first-child {
+.status-pills {
   flex: 1;
   min-width: 0;
 }
 
-.shelf-sort {
-  flex: 0 0 11rem;
+.shelf-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--fill-control);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-subhead);
+  cursor: pointer;
+}
+
+.tool:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.shelf-search {
+  max-width: 34rem;
 }
 
 .shelf-count {
@@ -260,22 +318,33 @@ onBeforeUnmount(() => {
 
 @media (max-width: 639.98px) {
   .books-grid {
-    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-    gap: var(--space-4);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4) var(--space-3);
   }
 
-  /* Status rolam na horizontal; busca e ordem embaixo, na largura toda */
-  .status-pills {
-    width: calc(100% + 2 * var(--page-pad-x));
+  /* Os status rolam para o lado; a lupa e a ordem ficam paradas */
+  .shelf-toolbar > .status-pills {
+    margin-right: 0;
+    padding-right: 0;
+  }
+
+  .tool {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+
+  .tool-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .shelf-search {
-    flex-basis: 100%;
     max-width: none;
-  }
-
-  .shelf-sort {
-    flex-basis: 9.5rem;
   }
 }
 </style>
