@@ -219,7 +219,7 @@
   color: var(--text-primary);
 }
 
-.page > :not(.page-header, .public-bar) {
+.page > :not(.page-header, .public-bar, dialog) {
   max-width: var(--page-max);
 }
 

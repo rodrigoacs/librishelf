@@ -108,3 +108,15 @@ test('ISBN com hífens: acha, leva os dados ao formulário e volta; sem resultad
   await manual.click()
   await expect(dialog.getByLabel('ISBN')).toHaveValue('9780000000002')
 })
+
+test('tablet: a janela de adicionar cabe na tela', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'No celular é uma folha')
+  await createAccount(page.request, { prefix: 'tab' })
+  await addBook(page.request, { title: 'Um livro na estante', author: 'Ana Prado' })
+  await page.setViewportSize({ width: 820, height: 1100 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Adicionar livro' }).first().click()
+  const box = await page.getByRole('dialog', { name: 'Adicionar livro' }).boundingBox()
+  expect(box.x).toBeGreaterThan(0)
+  expect(box.x + box.width).toBeLessThan(820)
+})
