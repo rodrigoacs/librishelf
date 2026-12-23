@@ -69,13 +69,21 @@ function isShortLabel(text) {
 }
 
 function titleCaseWords(text) {
-  // Depois de "?" começa outra frase ("Não achou? Preencher à mão")
-  const words = text.replace(/\{[^}]*\}/g, '').split('?')
+  // Depois de "?" ou "." começa outra frase ("Não achou? Preencher à mão")
+  const words = text.replace(/\{[^}]*\}/g, '').split(/[?.]/)
     .flatMap(sentence => (sentence.match(/[\p{L}][\p{L}\p{N}'’_-]*/gu) || []).slice(1))
   return words.filter(word => /^\p{Lu}/u.test(word) && !PROPER.has(word) && word !== word.toUpperCase())
 }
 
 describe('vocabulário', () => {
+  // "@" solto é ligação para outra chave no vue-i18n: a tela inteira quebra
+  it('"@" sempre escapado ({\'@\'})', () => {
+    const bad = [...Object.entries(PT), ...Object.entries(EN)]
+      .filter(([, value]) => value.replaceAll("{'@'}", '').includes('@'))
+      .map(([key]) => key)
+    expect(bad).toEqual([])
+  })
+
   for (const [name, all] of [['pt', PT], ['en', EN]]) {
     it(`rótulos curtos só com a primeira maiúscula (${name})`, () => {
       const bad = Object.entries(all)

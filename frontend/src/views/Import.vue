@@ -2,7 +2,7 @@
   <div class="page import-container">
     <PageHeader
       :title="t('settings.data.importTitle')"
-      back="/settings"
+      back="/settings?section=data"
       :back-label="t('settings.title')"
     />
 
@@ -13,55 +13,11 @@
     >{{ t('common.loading') }}</p>
 
     <!-- 1. Arquivo -->
-    <section
+    <ImportSource
       v-else-if="step === 'pick'"
-      class="card"
-      aria-labelledby="import-pick-title"
-    >
-      <h2
-        id="import-pick-title"
-        class="section-title"
-      >{{ t('import.fromGoodreads') }}</h2>
-      <p class="text">{{ t('settings.data.importDesc') }}</p>
-      <ol class="steps">
-        <li>{{ t('settings.data.step1') }}</li>
-        <li>{{ t('settings.data.step2') }}</li>
-        <li>{{ t('settings.data.step3') }}</li>
-      </ol>
-      <p class="text">{{ t('import.otherCsv') }}</p>
-      <router-link
-        :to="{ name: 'import-skoob' }"
-        class="link"
-      >{{ t('import.skoobLink') }}</router-link>
-
-      <!-- Clique escolhe; no computador também dá para soltar o arquivo aqui -->
-      <label
-        class="file-drop"
-        :class="{ busy: uploading, dragging }"
-        @dragenter.prevent="dragging = !uploading"
-        @dragover.prevent="dragging = !uploading"
-        @dragleave.prevent="onDragLeave"
-        @drop.prevent="onDrop"
-      >
-        <input
-          ref="fileInput"
-          type="file"
-          accept=".csv,text/csv"
-          class="sr-only"
-          :disabled="uploading"
-          @change="upload"
-        />
-        <i
-          :class="uploading ? 'pi pi-spin pi-spinner' : 'pi pi-upload'"
-          aria-hidden="true"
-        ></i>
-        <span>{{ uploading ? t('import.reading') : t('settings.data.chooseFile') }}</span>
-        <span
-          v-if="!uploading"
-          class="drop-hint"
-        >{{ t('import.dropHint') }}</span>
-      </label>
-    </section>
+      :uploading="uploading"
+      @file="upload"
+    />
 
     <!-- 2. Prévia e mapeamento -->
     <template v-else-if="step === 'preview' && current">
@@ -118,6 +74,10 @@
           v-if="!preview.needsMapping"
           class="muted small"
         >{{ t('import.duplicatesHint') }}</p>
+        <p
+          v-if="current.format === 'goodreads'"
+          class="muted small"
+        >{{ t('import.goodreadsNote') }}</p>
       </section>
 
       <section
@@ -323,6 +283,7 @@ import ProgressBar from '../components/ui/ProgressBar.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '../components/ui/PageHeader.vue'
+import ImportSource from '../components/import/ImportSource.vue'
 import AppButton from '../components/ui/AppButton.vue'
 import AppSelect from '../components/ui/AppSelect.vue'
 import AppSwitch from '../components/ui/AppSwitch.vue'
@@ -350,7 +311,6 @@ const includeWant = ref(false)
 const uploading = ref(false)
 const refreshing = ref(false)
 const starting = ref(false)
-const fileInput = ref(null)
 let timer = null
 
 const columnOptions = computed(() => [
@@ -399,28 +359,7 @@ async function poll() {
   }
 }
 
-const dragging = ref(false)
-
-function onDragLeave(event) {
-  // Sair para um filho (ícone, texto) também dispara dragleave
-  if (!event.currentTarget.contains(event.relatedTarget)) dragging.value = false
-}
-
-function onDrop(event) {
-  dragging.value = false
-  if (uploading.value) return
-  const file = event.dataTransfer?.files?.[0]
-  if (!file) return
-  if (!/\.csv$/i.test(file.name) && file.type && !file.type.includes('csv')) {
-    toast.add({ severity: 'error', detail: t('import.csvOnly') })
-    return
-  }
-  upload({ target: { files: [file] } })
-}
-
-async function upload(event) {
-  const file = event.target.files?.[0]
-  if (!file) return
+async function upload(file) {
   uploading.value = true
   includeWant.value = false
   try {
@@ -429,7 +368,6 @@ async function upload(event) {
     toast.add({ severity: 'error', detail: error.message })
   } finally {
     uploading.value = false
-    if (fileInput.value) fileInput.value.value = ''
   }
 }
 
@@ -539,14 +477,6 @@ onBeforeUnmount(() => clearTimeout(timer))
   color: var(--text-primary);
 }
 
-.steps {
-  margin: 0;
-  padding-left: var(--space-5);
-  color: var(--text-secondary);
-  font-size: var(--fs-sm);
-  line-height: 1.6;
-}
-
 .link {
   display: inline-flex;
   align-items: center;
@@ -555,61 +485,6 @@ onBeforeUnmount(() => clearTimeout(timer))
   color: var(--main-color);
   font-weight: 600;
   font-size: var(--fs-sm);
-}
-
-.file-drop {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-1) var(--space-2);
-  min-height: 6rem;
-  padding: var(--space-4);
-  border: 2px dashed var(--border-color);
-  border-radius: var(--radius-md);
-  color: var(--text-secondary);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.file-drop:focus-within,
-.file-drop.dragging {
-  border-color: var(--main-color);
-  color: var(--text-primary);
-}
-
-.file-drop.dragging {
-  background: rgba(var(--main-color-rgb), 0.06);
-}
-
-@media (hover: hover) {
-  .file-drop:hover {
-    border-color: var(--main-color);
-    color: var(--text-primary);
-  }
-}
-
-.drop-hint {
-  flex-basis: 100%;
-  color: var(--text-secondary);
-  font-size: var(--fs-xs);
-  font-weight: 400;
-  text-align: center;
-}
-
-/* Celular não arrasta arquivo: só o "Escolher arquivo" */
-@media (pointer: coarse) {
-  .drop-hint {
-    display: none;
-  }
-
-  .file-drop {
-    min-height: 3.5rem;
-  }
-}
-
-.file-drop.busy {
-  cursor: progress;
 }
 
 .file-line {

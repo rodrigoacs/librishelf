@@ -483,10 +483,6 @@
       "exportJson": "Download everything (JSON)",
       "exportCsv": "Download books (CSV)",
       "importTitle": "Import books",
-      "importDesc": "Bring your shelf from Goodreads, a Librishelf CSV or any spreadsheet saved as CSV. Books already here are skipped.",
-      "step1": "On Goodreads, from a computer: My Books → Import and export → Export Library.",
-      "step2": "Download the .csv file when the link appears.",
-      "step3": "Choose the file below. Shelves become categories; \"read\", \"currently-reading\" and \"to-read\" become Read, Reading and Want to read.",
       "chooseFile": "Choose a .csv file",
       "importing": "Importing... this may take a few seconds.",
       "errorLine": "Line {line} ({title})",
@@ -2589,9 +2585,6 @@
     }
   },
   "import": {
-    "fromGoodreads": "From Goodreads",
-    "otherCsv": "Another CSV (spreadsheet, another app): you pick the columns in the next step. Semicolons work too.",
-    "skoobLink": "Coming from Skoob?",
     "reading": "Reading the file...",
     "previewTitle": "Preview",
     "noName": "unnamed file",
@@ -2670,8 +2663,34 @@
       "manual": "No tool: a spreadsheet with title and author, one row per book, saved as CSV, also works.",
       "toImport": "Go to the import"
     },
-    "dropHint": "or drop the file here",
-    "csvOnly": "Upload a CSV file."
+    "csvOnly": "Upload a CSV file.",
+    "sourceTitle": "Where are your books coming from?",
+    "sources": {
+      "goodreads": {
+        "name": "Goodreads",
+        "desc": ".csv file from the site",
+        "step1": "Open Goodreads on a computer",
+        "step1Help": "My Books, Import and export, Export Library",
+        "step2": "Download the .csv when the link appears"
+      },
+      "skoob": {
+        "name": "Skoob",
+        "desc": "Has its own steps"
+      },
+      "sheet": {
+        "name": "Spreadsheet or another app",
+        "desc": "Any .csv, you match the columns",
+        "step1": "Keep one book per row",
+        "step1Help": "With at least the title; a Librishelf CSV works too",
+        "step2": "Save or export it as .csv"
+      }
+    },
+    "step3": "Choose the file here",
+    "dropAnywhere": "Or drop it anywhere on this screen",
+    "dropNow": "Drop the .csv file",
+    "safeNote": "You review everything before saving. Books already on your shelf are skipped.",
+    "skoobSteps": "See the steps",
+    "goodreadsNote": "Shelves become categories; \"read\", \"currently-reading\" and \"to-read\" become Read, Reading and Want to read."
   },
   "proStats": {
     "title": "Advanced stats",
