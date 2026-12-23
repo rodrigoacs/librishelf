@@ -3050,7 +3050,8 @@
       }
     },
     "shelf": {
-      "label": "Estante de exemplo. Use as setas para andar entre os livros.",
+      "trending": "Livros do momento. Use as setas para andar entre eles.",
+      "classics": "Clássicos. Use as setas para andar entre eles.",
       "hint": "Toque em um livro para emprestar.",
       "lend": "Emprestar {title}, de {author}",
       "lentTo": "Emprestado para {who}",

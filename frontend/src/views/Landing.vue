@@ -45,7 +45,7 @@
           />
         </div>
       </div>
-      <LandingShelf />
+      <LandingShelves />
     </section>
 
     <section
@@ -167,7 +167,7 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PublicBar from '../components/PublicBar.vue'
 import LegalLinks from '../components/legal/LegalLinks.vue'
-import LandingShelf from '../components/landing/LandingShelf.vue'
+import LandingShelves from '../components/landing/LandingShelves.vue'
 import LandingWalk from '../components/landing/LandingWalk.vue'
 import LandingPublicPage from '../components/landing/LandingPublicPage.vue'
 import LandingFeature from '../components/landing/LandingFeature.vue'

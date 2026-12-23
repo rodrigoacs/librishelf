@@ -3050,7 +3050,8 @@
       }
     },
     "shelf": {
-      "label": "Sample shelf. Use the arrow keys to move between books.",
+      "trending": "Popular books. Use the arrow keys to move between them.",
+      "classics": "Classics. Use the arrow keys to move between them.",
       "hint": "Tap a book to lend it.",
       "lend": "Lend {title}, by {author}",
       "lentTo": "Lent to {who}",

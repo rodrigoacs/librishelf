@@ -99,7 +99,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { cleanUsername, USERNAME_MAX } from '../../utils/landingDemo.js'
 import ProgressBar from '../ui/ProgressBar.vue'
-import { SHELF_BOOKS } from './shelfBooks.js'
+import { LANDING_BOOKS } from './shelfBooks.js'
 import LandingChecks from './LandingChecks.vue'
 import LandingCover from './LandingCover.vue'
 import SignupLink from './SignupLink.vue'
@@ -108,12 +108,13 @@ import SignupLink from './SignupLink.vue'
 const POINTS = ['off', 'search', 'anytime']
 const ADDRESS = 'librishelf.com/u/'
 const EXAMPLE_NAME = 'maria'
-const titled = title => SHELF_BOOKS.find(book => book.title === title)
+const titled = title => LANDING_BOOKS.find(book => book.title === title)
 const READING = [
   { book: titled('Torto arado'), page: 148, pages: 264 },
   { book: titled('Duna'), page: 503, pages: 680 }
 ]
-const WALL = SHELF_BOOKS.filter(book => !READING.some(item => item.book === book))
+// Duas ou três fileiras cheias, conforme a largura
+const WALL = LANDING_BOOKS.filter(book => !READING.some(item => item.book === book)).slice(0, 12)
 
 const { t } = useI18n()
 const typed = ref('')

@@ -84,8 +84,8 @@ test('Vanguarda: o número vem do servidor e o bloco some sem vagas ou sem respo
 
 test('estante: emprestar mostra a ficha, devolver desfaz e as setas andam entre os livros', async ({ page }) => {
   await page.goto('/')
-  const shelf = page.getByRole('list', { name: /Estante de exemplo/ })
-  await expect(shelf.getByText('Emprestado para Ana')).toBeVisible()
+  await expect(page.getByRole('list', { name: /^Livros do momento/ }).getByText('Emprestado para Ana')).toBeVisible()
+  const shelf = page.getByRole('list', { name: /^Clássicos/ })
 
   await shelf.getByRole('button', { name: 'Emprestar A hora da estrela, de Clarice Lispector' }).click()
   await expect(page.getByText(/^A hora da estrela emprestado para João até \d+ de [a-zç]+\.$/)).toBeVisible()
@@ -96,7 +96,7 @@ test('estante: emprestar mostra a ficha, devolver desfaz e as setas andam entre 
   await expect(page.getByText('A hora da estrela voltou para a estante.')).toBeVisible()
   await expect(shelf.getByRole('button', { name: 'Devolver' })).toHaveCount(0)
   await page.keyboard.press('ArrowRight')
-  await expect(shelf.getByRole('button', { name: /Emprestar Grande sertão/ })).toBeFocused()
+  await expect(shelf.getByRole('button', { name: /Emprestar O Hobbit/ })).toBeFocused()
 })
 
 test('largo: a estante e o rodapé cabem na largura do conteúdo', async ({ page, isMobile }) => {

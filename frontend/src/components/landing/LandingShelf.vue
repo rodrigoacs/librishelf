@@ -3,12 +3,12 @@
     <ul
       ref="list"
       class="books h-scroll"
-      :aria-label="t('landing.shelf.label')"
+      :aria-label="label"
       @keydown.right.prevent="move(1)"
       @keydown.left.prevent="move(-1)"
     >
       <li
-        v-for="(book, index) in SHELF_BOOKS"
+        v-for="(book, index) in books"
         :key="book.cover"
         class="slot"
         :class="{ lent: index === lent?.index }"
@@ -65,7 +65,7 @@
         >
           <LandingCover
             :book="book"
-            :eager="index < 7"
+            :eager="eager"
           />
         </button>
       </li>
@@ -74,10 +74,6 @@
       class="plank"
       aria-hidden="true"
     ></div>
-    <p
-      class="hint"
-      role="status"
-    >{{ message || t('landing.shelf.hint') }}</p>
   </div>
 </template>
 
@@ -86,22 +82,27 @@ import { nextTick, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useDateTag } from '../../composables/useDateTag.js'
 import { exampleLoan } from '../../utils/landingDemo.js'
-import { SHELF_BOOKS } from './shelfBooks.js'
 import LandingCover from './LandingCover.vue'
 
 /**
- * Estante do herói: tocar num livro o empresta (sai da estante e fica a
- * ficha) e "Devolver" desfaz. Uma parada só no Tab; as setas andam entre os
- * livros. É um exemplo: nada é gravado.
+ * Uma prateleira do herói (LandingShelves): tocar num livro o empresta (sai
+ * da estante e fica a ficha) e "Devolver" desfaz. Uma parada só no Tab; as
+ * setas andam entre os livros. É um exemplo: nada é gravado.
+ * lentAt: índice do livro que já começa emprestado (-1 = nenhum).
  */
-const FIRST_LENT = 3
+const props = defineProps({
+  books: { type: Array, required: true },
+  label: { type: String, required: true },
+  lentAt: { type: Number, default: -1 },
+  eager: { type: Boolean, default: false }
+})
+const emit = defineEmits(['status'])
 
 const { t } = useI18n()
 const tag = useDateTag()
 const list = ref(null)
-const lent = ref({ index: FIRST_LENT, loan: exampleLoan(0) })
-const current = ref(FIRST_LENT)
-const message = ref('')
+const lent = ref(props.lentAt < 0 ? null : { index: props.lentAt, loan: exampleLoan(0) })
+const current = ref(Math.max(0, props.lentAt))
 let turn = 1
 
 const dayMonth = (date, month) => date.toLocaleDateString(tag.value, { day: 'numeric', month })
@@ -122,21 +123,22 @@ function lend(index) {
   const loan = exampleLoan(turn++)
   lent.value = { index, loan }
   // Mês por extenso: o abreviado em português termina em ponto, como a frase
-  message.value = t('landing.shelf.lentStatus', { title: SHELF_BOOKS[index].title, who: loan.who, date: dayMonth(loan.until, 'long') })
+  emit('status', t('landing.shelf.lentStatus', { title: props.books[index].title, who: loan.who, date: dayMonth(loan.until, 'long') }))
   return focusSlot(index, { preventScroll: true })
 }
 
 function giveBack() {
   const { index } = lent.value
   lent.value = null
-  message.value = t('landing.shelf.backStatus', { title: SHELF_BOOKS[index].title })
+  emit('status', t('landing.shelf.backStatus', { title: props.books[index].title }))
   return focusSlot(index, { preventScroll: true })
 }
 
 onMounted(() => {
+  if (props.lentAt < 0) return
   // No celular a ficha ficaria fora da vista: começa com ela no meio
   const { clientWidth, children } = list.value
-  const { offsetLeft, offsetWidth } = children[FIRST_LENT]
+  const { offsetLeft, offsetWidth } = children[props.lentAt]
   if (offsetLeft + offsetWidth > clientWidth) list.value.scrollLeft = offsetLeft - (clientWidth - offsetWidth) / 2
 })
 </script>
@@ -280,20 +282,9 @@ onMounted(() => {
   background: var(--bg-input);
 }
 
-.hint {
-  margin: var(--space-3) 0 0;
-  padding: 0 var(--edge, var(--page-pad-x));
-  color: var(--text-secondary);
-  font-size: var(--fs-subhead);
-}
-
 /* No largo a estante fica na largura do conteúdo, só com livros inteiros:
    6 a partir de 1024 px e 7 a partir de 1280 px (cabem com a ficha aberta) */
 @media (min-width: 1024px) {
-  .landing-shelf {
-    margin-inline: var(--edge, 0px);
-  }
-
   .books {
     justify-content: space-between;
     padding: 0;
@@ -312,10 +303,6 @@ onMounted(() => {
 
   .slot:nth-child(n + 7) {
     display: none;
-  }
-
-  .hint {
-    padding: 0;
   }
 }
 

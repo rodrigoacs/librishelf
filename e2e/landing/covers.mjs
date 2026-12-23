@@ -8,13 +8,13 @@
 import { createRequire } from 'node:module'
 import { mkdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
-import { SHELF_BOOKS } from '../../frontend/src/components/landing/shelfBooks.js'
+import { LANDING_BOOKS } from '../../frontend/src/components/landing/shelfBooks.js'
 
 const sharp = createRequire(new URL('../../backend/package.json', import.meta.url))('sharp')
 const OUT = new URL('../../frontend/src/assets/landing/covers/', import.meta.url)
 
 await mkdir(OUT, { recursive: true })
-for (const { cover, title } of SHELF_BOOKS) {
+for (const { cover, title } of LANDING_BOOKS) {
   const res = await fetch(`https://covers.openlibrary.org/b/id/${cover}-L.jpg?default=false`, { signal: AbortSignal.timeout(30000) })
   if (!res.ok) throw new Error(`capa de "${title}": ${res.status}`)
   const image = sharp(Buffer.from(await res.arrayBuffer())).resize({ height: 400, withoutEnlargement: true })
