@@ -369,8 +369,6 @@ function remove() {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  border-top: 1px solid var(--border-color);
-  padding-top: var(--space-4);
 }
 
 .section-head {

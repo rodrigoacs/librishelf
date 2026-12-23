@@ -6,7 +6,7 @@
   >
     <h3
       id="collection-title"
-      class="section-title"
+      class="sr-only"
     >{{ t('collection.title') }}</h3>
 
     <p
@@ -18,17 +18,20 @@
       class="muted-line"
     >{{ loadError }}</p>
 
-    <template v-else-if="data">
-      <!-- Empréstimo -->
-      <div class="block">
-        <h4 class="section-title block-title">{{ t('collection.loan.title') }}</h4>
-
+    <GroupedList v-else-if="data">
+      <!-- Emprestar: a linha já abre o formulário -->
+      <BookFold
+        :open="loanOpen"
+        :label="t(data.loan ? 'collection.loan.title' : 'collection.loan.lend')"
+        :value="data.loan ? t('collection.loan.with', { name: data.loan.borrower }) : t('collection.loan.onShelf')"
+        icon="pi pi-arrow-up-right"
+        @update:open="toggleLoan"
+      >
         <div
           v-if="data.loan && !editingLoan"
           class="loan-card"
           :class="{ overdue: isOverdue(data.loan) }"
         >
-          <p class="loan-who">{{ t('collection.loan.with', { name: data.loan.borrower }) }}</p>
           <p class="loan-dates">
             {{ t('collection.loan.since', { date: longDate(data.loan.lentOn) }) }}
             <template v-if="data.loan.dueOn"> · {{ t(isOverdue(data.loan) ? 'collection.loan.overdue' : 'collection.loan.due', { date: longDate(data.loan.dueOn) }) }}</template>
@@ -120,7 +123,7 @@
             <button
               type="button"
               class="link-btn"
-              @click="editingLoan = false"
+              @click="cancelLoan"
             >{{ t('common.cancel') }}</button>
             <button
               v-if="draft.id"
@@ -130,19 +133,6 @@
             >{{ t('collection.loan.remove') }}</button>
           </div>
         </form>
-
-        <div
-          v-else
-          class="actions"
-        >
-          <p class="muted-line">{{ t('collection.loan.none') }}</p>
-          <AppButton
-            :label="t('collection.loan.lend')"
-            icon="pi pi-arrow-up-right"
-            class="btn-sm"
-            @click="startEdit(null)"
-          />
-        </div>
 
         <details
           v-if="data.history.length"
@@ -159,12 +149,14 @@
             </li>
           </ul>
         </details>
-      </div>
+      </BookFold>
 
       <!-- Exemplar (Pro) -->
-      <div class="block">
-        <h4 class="section-title block-title">{{ t('collection.copy.title') }}</h4>
-
+      <BookFold
+        v-model:open="copyOpen"
+        :label="t('collection.copy.title')"
+        icon="pi pi-bookmark"
+      >
         <ProNotice
           v-if="!canUse('collector')"
           feature="collector"
@@ -245,7 +237,7 @@
           class="photos"
         >
           <div class="photos-head">
-            <span class="block-title">{{ t('collection.photos.title') }}</span>
+            <span>{{ t('collection.photos.title') }}</span>
             <span class="muted">{{ t('collection.photos.quota', { used: data.quota.used, max: data.quota.max }) }}</span>
           </div>
           <ul
@@ -304,8 +296,9 @@
             >{{ data.quota.used >= data.quota.max ? t('collection.photos.accountFull', { max: data.quota.max }) : t('collection.photos.bookFull', { max: data.quota.perBook }) }}</p>
           </template>
         </div>
-      </div>
-    </template>
+      </BookFold>
+      <slot />
+    </GroupedList>
   </section>
 </template>
 
@@ -323,6 +316,8 @@ import { API_URL } from '../../config/site.js'
 import { PRO_SALES } from '../../config/app.js'
 import { withMedia } from '../../services/appSession.js'
 import AppButton from '../ui/AppButton.vue'
+import GroupedList from '../ui/GroupedList.vue'
+import BookFold from './BookFold.vue'
 import AppSwitch from '../ui/AppSwitch.vue'
 import TextField from '../form/TextField.vue'
 import DateField from '../form/DateField.vue'
@@ -362,6 +357,8 @@ async function load() {
     if (asked === props.bookId) {
       data.value = result
       resetCopyDraft()
+      // Prazo vencido não fica escondido
+      if (result.loan && isOverdue(result.loan)) loanOpen.value = true
     }
   } catch (error) {
     loadError.value = error.message
@@ -398,6 +395,21 @@ function startEdit(loan) {
   editingLoan.value = true
 }
 
+// Livro na estante: abrir a linha já é começar a emprestar
+const loanOpen = ref(false)
+const copyOpen = ref(false)
+
+function toggleLoan(open) {
+  loanOpen.value = open
+  if (!open) editingLoan.value = false
+  else if (!data.value.loan) startEdit(null)
+}
+
+function cancelLoan() {
+  editingLoan.value = false
+  if (!data.value.loan) loanOpen.value = false
+}
+
 function saveLoan() {
   const body = {
     borrower: draft.borrower,
@@ -412,7 +424,10 @@ function saveLoan() {
   }, draft.id ? 'collection.loan.saved' : 'collection.loan.lent')
 }
 
-const markReturned = () => run(() => api.returnLoan(data.value.loan.id), 'collection.loan.returned')
+const markReturned = () => run(async () => {
+  await api.returnLoan(data.value.loan.id)
+  loanOpen.value = false
+}, 'collection.loan.returned')
 const toggleReminder = value => run(() => api.setLoanReminder(data.value.loan.id, value), value ? 'collection.loan.remindOn' : null)
 
 function removeLoan(id) {
@@ -427,6 +442,7 @@ function removeLoan(id) {
     accept: () => run(async () => {
       await api.deleteLoan(id)
       editingLoan.value = false
+      loanOpen.value = false
     })
   })
 }
@@ -504,6 +520,8 @@ function removePhoto(photo) {
 
 watch(() => props.bookId, () => {
   editingLoan.value = false
+  loanOpen.value = false
+  copyOpen.value = false
   data.value = null
   load()
 }, { immediate: true })
@@ -513,22 +531,6 @@ watch(() => props.bookId, () => {
 .collection-section {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
-  margin-top: var(--space-6);
-}
-
-.collection-section > h3 {
-  margin: 0;
-}
-
-/* Subtítulos: mesmo estilo de título de seção, um nível abaixo */
-.block-title {
-  margin: 0;
-}
-
-.block {
-  display: flex;
-  flex-direction: column;
   gap: var(--space-3);
 }
 
@@ -536,23 +538,10 @@ watch(() => props.bookId, () => {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border-color);
-  border-radius: var(--card-radius);
-  background: var(--bg-panel);
-}
-
-.loan-card.overdue {
-  border-color: rgba(var(--red-rgb), 0.45);
 }
 
 .loan-card p {
   margin: 0;
-}
-
-.loan-who {
-  color: var(--text-primary);
-  font-weight: 600;
 }
 
 .loan-dates,
@@ -599,10 +588,6 @@ watch(() => props.bookId, () => {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
-}
-
-.actions .muted-line {
-  flex: 1 1 12rem;
 }
 
 .link-btn {

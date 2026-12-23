@@ -3,15 +3,25 @@
     class="reading-progress"
     :class="{ compact }"
   >
+    <div
+      v-if="headline"
+      class="headline"
+    >
+      <h4>{{ headlineText }}</h4>
+      <span
+        v-if="headlineNote"
+        class="label"
+      >{{ headlineNote }}</span>
+    </div>
     <ProgressBar
       :value="percent ?? 0"
       :label="t('progress.label')"
       :value-text="label"
-      :size="compact ? 'sm' : 'md'"
+      :size="headline ? 'lg' : compact ? 'sm' : 'md'"
     />
 
     <div
-      v-if="!editing"
+      v-if="!editing && !headline"
       class="summary"
     >
       <span class="label">{{ compact && ownButton ? shortLabel : label }}</span>
@@ -33,7 +43,7 @@
     </div>
 
     <form
-      v-else
+      v-if="editing"
       class="editor"
       novalidate
       @submit.prevent="save"
@@ -140,9 +150,10 @@ import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppButton from '../ui/AppButton.vue'
 import api from '../../services/api.js'
+import { pagesLeft, readingPercent } from '../../utils/readingProgress.js'
 
 /**
- * Progresso da leitura em andamento: barra, "Página 150 de 600 · 25%" e
+ * Progresso da leitura em andamento: barra, "Página 150 de 600 · faltam 450" e
  * atualização rápida por página ou por %. Sem o total de páginas, dá para
  * informar junto. Emite "saved" com { reading, pageCount }.
  */
@@ -156,7 +167,9 @@ const props = defineProps({
   compact: { type: Boolean, default: false },
   // false: sem o lápis; quem usa põe o próprio "Atualizar" e chama
   // startEditing() pelo ref (card do Lendo agora). O rótulo fica por extenso.
-  ownButton: { type: Boolean, default: true }
+  ownButton: { type: Boolean, default: true },
+  // Livro aberto: "Página 150 de 600" como título, em cima da barra
+  headline: { type: Boolean, default: false }
 })
 const emit = defineEmits(['saved'])
 const { t } = useI18n()
@@ -172,11 +185,9 @@ const totalInput = ref(null)
 const percentInput = ref(null)
 const firstInput = ref(null)
 
-const percent = computed(() => {
-  if (props.progressPercent != null) return props.progressPercent
-  if (props.currentPage != null && props.pageCount) return Math.min(100, Math.round((props.currentPage / props.pageCount) * 100))
-  return null
-})
+const pages = computed(() => ({ page: props.currentPage, total: props.pageCount }))
+const percent = computed(() => readingPercent({ percent: props.progressPercent, ...pages.value }))
+const left = computed(() => pagesLeft(pages.value))
 
 // Card estreito do Início: "42 de 246 · 17%"
 const shortLabel = computed(() => {
@@ -188,12 +199,16 @@ const shortLabel = computed(() => {
 
 const label = computed(() => {
   if (props.currentPage != null && props.pageCount) {
-    return t('progress.pageOf', { page: props.currentPage, total: props.pageCount, percent: percent.value ?? 0 })
+    return t('progress.pageLeft', { ...pages.value, n: left.value }, left.value)
   }
   if (percent.value != null) return t('progress.percentOnly', { percent: percent.value })
   if (props.currentPage != null) return t('progress.pageOnly', { page: props.currentPage })
   return t('progress.none')
 })
+
+const headlineText = computed(() => (left.value === null ? label.value : t('progress.pageTotal', pages.value)))
+const headlineNote = computed(() =>
+  (left.value === null ? '' : t('progress.left', { percent: percent.value, n: left.value }, left.value)))
 
 async function startEditing() {
   error.value = ''
@@ -278,6 +293,21 @@ async function save() {
   min-height: 2rem;
   gap: var(--space-1) var(--space-3);
   min-width: 0;
+}
+
+.headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+.headline h4 {
+  margin: 0;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .label {

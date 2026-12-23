@@ -404,6 +404,13 @@ async function focusFirstError() {
   el?.scrollIntoView({ block: 'center', behavior: scrollBehavior() })
 }
 
+// Quem veio anotar cai direto no campo (livro aberto → "Anotar algo desta leitura")
+function focusNotes() {
+  const el = document.getElementById(`${props.idPrefix}-notes`)
+  el?.focus({ preventScroll: true })
+  el?.scrollIntoView({ block: 'center' })
+}
+
 // Salvar
 
 function readDateToSend() {
@@ -536,7 +543,7 @@ async function update() {
 // Carrega o livro depois de tudo declarado (load usa capa e busca por ISBN)
 watch(() => props.initial, load, { immediate: true })
 
-defineExpose({ focusIsbn: () => isbnField.value?.focus(), isDirty, confirmLeave })
+defineExpose({ focusNotes, isDirty, confirmLeave })
 </script>
 
 <style scoped>

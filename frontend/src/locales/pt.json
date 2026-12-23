@@ -245,7 +245,10 @@
     "pagesShort": "{n} pág. | {n} págs.",
     "backTo": "Voltar para {name}",
     "details": "Detalhes",
-    "publishedLabel": "Publicação"
+    "publishedLabel": "Publicação",
+    "opinion": "Nota e resenha",
+    "opinionLater": "Aparecem aqui quando você terminar. Dá para abrir antes.",
+    "edition": "Sobre a edição"
   },
   "authors": {
     "title": "Autores",
@@ -919,8 +922,8 @@
   },
   "progress": {
     "label": "Progresso da leitura",
-    "update": "Atualizar",
-    "updateFor": "Atualizar o progresso de {title}",
+    "update": "Atualizar página",
+    "updateFor": "Atualizar página de {title}",
     "page": "Página atual",
     "pageShort": "Pág.",
     "of": "de",
@@ -931,7 +934,6 @@
     "usePercent": "Usar %",
     "usePages": "Usar páginas",
     "save": "Salvar",
-    "pageOf": "Página {page} de {total} · {percent}%",
     "pageOfShort": "{page} de {total} · {percent}%",
     "percentOnly": "{percent}% lido",
     "pageOnly": "Página {page}",
@@ -943,8 +945,9 @@
       "percent": "Informe uma porcentagem de 0 a 100.",
       "save": "Não foi possível salvar o progresso."
     },
-    "row": "Progresso",
-    "pagesValue": "{page} de {total} págs."
+    "pageLeft": "Página {page} de {total} · falta {n} | Página {page} de {total} · faltam {n}",
+    "pageTotal": "Página {page} de {total}",
+    "left": "{percent}% · falta {n} | {percent}% · faltam {n}"
   },
   "history": {
     "panelTitle": "Suas leituras",
@@ -1143,7 +1146,10 @@
   "notes": {
     "label": "Anotação pessoal",
     "title": "Minha anotação",
-    "privateHint": "Só você vê"
+    "privateHint": "Só você vê",
+    "writeReading": "Anotar algo desta leitura",
+    "write": "Escrever uma anotação",
+    "edit": "Editar a anotação"
   },
   "batch": {
     "toolbar": "Ações nos livros selecionados",
@@ -2762,13 +2768,13 @@
       "remove": "Excluir registro",
       "removeTitle": "Excluir este empréstimo?",
       "removeMessage": "O registro sai do histórico deste livro. Isso não pode ser desfeito.",
-      "none": "Na estante, sem empréstimo.",
       "lend": "Emprestar",
       "history": "{n} empréstimo anterior | {n} empréstimos anteriores",
       "saved": "Empréstimo atualizado.",
       "lent": "Empréstimo registrado.",
       "returned": "Devolução registrada.",
-      "remindOn": "Você vai receber um e-mail no dia do prazo."
+      "remindOn": "Você vai receber um e-mail no dia do prazo.",
+      "onShelf": "Na estante"
     },
     "copy": {
       "title": "Seu exemplar",

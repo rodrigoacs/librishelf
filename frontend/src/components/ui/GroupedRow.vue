@@ -68,7 +68,7 @@ import { RouterLink } from 'vue-router'
 
 /**
  * Uso:
- *   <GroupedRow :label="t('home.yearRow')" icon="pi pi-calendar" tone="orange" :value="…" :to="{ name: 'year' }" />
+ *   <GroupedRow :label="t('home.requestsRow')" icon="pi pi-user-plus" tone="blue" :badge="n" :to="{ name: 'community' }" />
  *   <GroupedRow :label="t('book.reread')" action @click="…" />
  *   <GroupedRow :label="…" label-for="switch-id"><template #trailing><AppSwitch id="switch-id" … /></template></GroupedRow>
  * `interactive` faz um <button> (ação ou folha); `to` faz um link. A contagem

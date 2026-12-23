@@ -245,7 +245,10 @@
     "pagesShort": "{n} page | {n} pages",
     "backTo": "Back to {name}",
     "details": "Details",
-    "publishedLabel": "Published"
+    "publishedLabel": "Published",
+    "opinion": "Rating and review",
+    "opinionLater": "They show up here when you finish. You can open them earlier.",
+    "edition": "About this edition"
   },
   "authors": {
     "title": "Authors",
@@ -919,8 +922,8 @@
   },
   "progress": {
     "label": "Reading progress",
-    "update": "Update",
-    "updateFor": "Update progress for {title}",
+    "update": "Update page",
+    "updateFor": "Update page of {title}",
     "page": "Current page",
     "pageShort": "Page",
     "of": "of",
@@ -931,7 +934,6 @@
     "usePercent": "Use %",
     "usePages": "Use pages",
     "save": "Save",
-    "pageOf": "Page {page} of {total} · {percent}%",
     "pageOfShort": "{page} of {total} · {percent}%",
     "percentOnly": "{percent}% read",
     "pageOnly": "Page {page}",
@@ -943,8 +945,9 @@
       "percent": "Enter a percentage from 0 to 100.",
       "save": "Could not save the progress."
     },
-    "row": "Progress",
-    "pagesValue": "{page} of {total} pages"
+    "pageLeft": "Page {page} of {total} · {n} left | Page {page} of {total} · {n} left",
+    "pageTotal": "Page {page} of {total}",
+    "left": "{percent}% · {n} left | {percent}% · {n} left"
   },
   "history": {
     "panelTitle": "Your readings",
@@ -1143,7 +1146,10 @@
   "notes": {
     "label": "Personal note",
     "title": "My note",
-    "privateHint": "Only you can see it"
+    "privateHint": "Only you can see it",
+    "writeReading": "Write a note about this reading",
+    "write": "Write a note",
+    "edit": "Edit your note"
   },
   "batch": {
     "toolbar": "Actions on selected books",
@@ -2762,13 +2768,13 @@
       "remove": "Delete record",
       "removeTitle": "Delete this loan?",
       "removeMessage": "The record leaves this book's history. This cannot be undone.",
-      "none": "On the shelf, not on loan.",
       "lend": "Lend",
       "history": "{n} earlier loan | {n} earlier loans",
       "saved": "Loan updated.",
       "lent": "Loan saved.",
       "returned": "Return saved.",
-      "remindOn": "You will get an email on the due date."
+      "remindOn": "You will get an email on the due date.",
+      "onShelf": "On the shelf"
     },
     "copy": {
       "title": "Your copy",

@@ -98,7 +98,7 @@
                 @more="event => moreMenu.toggle(event)"
               />
             </template>
-            <!-- Nota e leitura logo depois do cabeçalho, antes dos detalhes (ISBN) -->
+            <!-- A leitura logo depois do cabeçalho, antes do resto -->
             <template
               v-if="ownerReady"
               #after-header
@@ -106,14 +106,44 @@
               <ReadingPanel
                 :book-id="bookId"
                 :book="book"
+                :finishing="readSaving"
                 @changed="onReadingChanged"
+                @finish="finishReading"
+                @notes="editNotes"
               >
-                <template #rating>
-                  <BookRateBlock
-                    :rating="book.rating"
-                    :saving="ratingSaving"
-                    @rate="quickRate"
-                  />
+                <!-- Nota e resenha: abertas no livro lido; antes, atrás de uma linha -->
+                <template #opinion>
+                  <GroupedList v-if="!isRead">
+                    <GroupedRow
+                      :label="t('bookDialog.opinion')"
+                      :help="book.rating ? '' : t('bookDialog.opinionLater')"
+                      :value="book.rating ? t('rating.outOf', { n: book.rating }) : ''"
+                      icon="pi pi-star"
+                      :trail-icon="opinionOpen ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
+                      interactive
+                      :aria-expanded="opinionOpen ? 'true' : 'false'"
+                      aria-controls="book-opinion"
+                      @click="opinionOpen = !opinionOpen"
+                    />
+                  </GroupedList>
+                  <div
+                    v-show="isRead || opinionOpen"
+                    id="book-opinion"
+                    ref="opinionEl"
+                    class="opinion"
+                    tabindex="-1"
+                  >
+                    <BookRateBlock
+                      :rating="book.rating"
+                      :saving="ratingSaving"
+                      @rate="quickRate"
+                    />
+                    <ReviewEditor
+                      ref="reviewEditor"
+                      :book-id="bookId"
+                      :notes="book.notes || ''"
+                    />
+                  </div>
                 </template>
               </ReadingPanel>
             </template>
@@ -138,13 +168,6 @@
             </template>
           </BookView>
 
-          <ReviewEditor
-            v-if="ownerReady"
-            ref="reviewEditor"
-            :book-id="bookId"
-            :notes="book.notes || ''"
-          />
-
           <BookPublicReview
             v-if="isReadOnly && !loading && book.review"
             :review="book.review"
@@ -155,7 +178,19 @@
             v-if="ownerReady"
             :book-id="bookId"
             :book-title="book.title"
-          />
+          >
+            <!-- Editora, ano e ISBN: fechados, só para quem procura -->
+            <BookFold
+              v-if="book.isbn || book.pubdate"
+              v-model:open="editionOpen"
+              :label="t('bookDialog.edition')"
+              :help="editionValue"
+              icon="pi pi-info-circle"
+              flush
+            >
+              <BookEditionRows :book="book" />
+            </BookFold>
+          </BookCollection>
 
           <BookCommunity
             v-if="ownerReady"
@@ -175,7 +210,7 @@
 </template>
 
 <script setup>
-import { ref, watch, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, watch, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppDialog from './ui/AppDialog.vue'
 import { useToast } from '../services/toast.js'
@@ -187,6 +222,8 @@ import { colorFor } from '../utils/tagColors.js'
 import GeneratedCover from './GeneratedCover.vue'
 import BookActions from './book/BookActions.vue'
 import BookCoverPanel from './book/BookCoverPanel.vue'
+import BookEditionRows from './book/BookEditionRows.vue'
+import BookFold from './book/BookFold.vue'
 import BookPageBar from './book/BookPageBar.vue'
 import BookPublicReview from './book/BookPublicReview.vue'
 import BookRateBlock from './book/BookRateBlock.vue'
@@ -199,9 +236,12 @@ import BookCommunity from './book/BookCommunity.vue'
 import BookCollection from './book/BookCollection.vue'
 import ReviewEditor from './review/ReviewEditor.vue'
 import AddToListDialog from './list/AddToListDialog.vue'
+import GroupedList from './ui/GroupedList.vue'
+import GroupedRow from './ui/GroupedRow.vue'
 import PopupMenu from './ui/PopupMenu.vue'
+import { statusOf } from '../utils/readingStatus.js'
 import { fromApiDate } from '../utils/dates.js'
-import { setOverlayTitle } from '../services/pageTitle.js'
+import { routeTitle, setOverlayTitle } from '../services/pageTitle.js'
 import { useIsPhone } from '../composables/useIsPhone.js'
 import { useRoute } from 'vue-router'
 
@@ -232,7 +272,7 @@ const phone = useIsPhone()
 const route = useRoute()
 
 // "‹ Biblioteca": o nome da tela de onde o livro foi aberto
-const backLabel = computed(() => (route.meta.title ? t(`pageTitle.${route.meta.title}`, { name: route.params.username || '' }) : t('common.back')))
+const backLabel = computed(() => routeTitle(route) || t('common.back'))
 
 const visible = ref(props.modelValue)
 const loading = ref(true)
@@ -261,6 +301,27 @@ const { readSaving, ratingSaving, changeStatus, quickRate, onReadingChanged, ref
 
 // Livro do dono carregado: Editar, ⋯ e os painéis de leitura, resenha e coleção
 const ownerReady = computed(() => !props.isReadOnly && !loading.value && !loadFailed.value)
+
+// Nota e resenha pedem para abrir enquanto o livro não foi lido
+const isRead = computed(() => statusOf(book.value) === 'read')
+const opinionOpen = ref(false)
+const opinionEl = ref(null)
+const editionOpen = ref(false)
+const editionValue = computed(() => [book.value.publisher, book.value.pubdate?.getFullYear()].filter(Boolean).join(', '))
+
+/** "Terminei": a nota e a resenha tomam o lugar do progresso e recebem o foco. */
+async function finishReading() {
+  await changeStatus('read')
+  await nextTick()
+  if (isRead.value) opinionEl.value?.focus({ preventScroll: true })
+}
+
+/** Abre a edição já no campo da anotação. */
+async function editNotes() {
+  editMode()
+  await nextTick()
+  editForm.value?.focusNotes()
+}
 
 function previewBook() {
   const base = emptyBook()
@@ -499,6 +560,16 @@ onBeforeUnmount(() => {
   overflow-y: auto;
   overscroll-behavior: contain;
   max-height: inherit;
+}
+
+.opinion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.opinion:focus {
+  outline: none;
 }
 
 /* Capa grande à esquerda (BookCoverPanel) a partir de 1024 px; abaixo, a

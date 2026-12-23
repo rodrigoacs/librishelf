@@ -95,7 +95,7 @@
     <slot name="after-header"></slot>
 
     <div
-      v-if="!loading && !loadFailed"
+      v-if="!loading && !loadFailed && (isReadOnly || showIsbnWarning || book.notes)"
       class="details-content"
     >
       <div
@@ -111,18 +111,13 @@
         </span>
       </div>
 
+      <!-- Livro de outra pessoa: ano e ISBN à vista (o dono tem "Sobre a edição") -->
       <GroupedList
-        v-if="detailRows.length"
+        v-if="isReadOnly && (book.isbn || book.pubdate)"
         :title="t('bookDialog.details')"
         hidden-title
-        class="detail-rows"
       >
-        <GroupedRow
-          v-for="row in detailRows"
-          :key="row.key"
-          :label="row.label"
-          :value="row.value"
-        />
+        <BookEditionRows :book="book" />
       </GroupedList>
 
       <p
@@ -166,7 +161,7 @@ import { useI18n } from 'vue-i18n'
 import StarRating from '../StarRating.vue'
 import MenuButton from '../ui/MenuButton.vue'
 import GroupedList from '../ui/GroupedList.vue'
-import GroupedRow from '../ui/GroupedRow.vue'
+import BookEditionRows from './BookEditionRows.vue'
 import { statusOf, STATUS_OPTIONS, STATUS_ICONS } from '../../utils/readingStatus.js'
 import { seriesText } from '../../utils/series.js'
 
@@ -198,7 +193,7 @@ function formatDate(value) {
   return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString(locale.value)
 }
 
-// "Selo Coruja · 283 págs. · Terror" (o ano e o ISBN vão para o grupo de detalhes)
+// "Selo Coruja · 283 págs. · Terror" (o ano e o ISBN ficam no BookEditionRows)
 const summaryMeta = computed(() => [
   props.book.publisher,
   props.book.page_count ? t('bookDialog.pagesShort', { n: props.book.page_count }, props.book.page_count) : '',
@@ -235,12 +230,6 @@ function shortDate(value) {
     .map(part => (part.type === 'literal' && part.value.trim() === 'de' ? ' ' : part.value))
     .join('')
 }
-
-// Ano de publicação e ISBN num grupo de detalhes
-const detailRows = computed(() => [
-  props.book.pubdate && { key: 'year', label: t('bookDialog.publishedLabel'), value: String(props.book.pubdate.getFullYear()) },
-  props.book.isbn && { key: 'isbn', label: 'ISBN', value: props.book.isbn }
-].filter(Boolean))
 
 const currentStatus = computed(() => statusOf(props.book))
 

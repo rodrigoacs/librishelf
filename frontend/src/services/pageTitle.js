@@ -14,7 +14,8 @@ const APP_NAME = 'Librishelf'
 let currentRoute = null
 let overlay = ''
 
-function routeTitle(route) {
+/** Nome da tela da rota, já traduzido ('' sem meta.title). */
+export function routeTitle(route) {
   const title = route?.meta?.title
   const key = typeof title === 'function' ? title(route) : title
   if (!key) return ''

@@ -8,154 +8,189 @@
       class="sr-only"
     >{{ t('history.panelTitle') }}</h3>
 
-    <!-- A nota (slot) e uma lista agrupada com Progresso (abre o editor ali
-         mesmo), Histórico de leituras e "Começar releitura" -->
-    <slot name="rating"></slot>
-    <GroupedList>
-      <GroupedRow
-        v-if="status === 'reading' || status === 'read'"
-        :label="t('progress.row')"
-        :value="progressValue"
-        :interactive="status === 'reading'"
-        no-chevron
-        @click="progressRef?.startEditing()"
-      />
-      <GroupedRow
-        :label="t('history.title')"
-        :value="totalCount ? String(totalCount) : ''"
-        :trail-icon="historyOpen ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
-        interactive
-        :aria-expanded="historyOpen ? 'true' : 'false'"
-        aria-controls="reading-history"
-        @click="toggleHistory"
-      />
-      <GroupedRow
-        v-if="status === 'read'"
-        :label="t('history.startReread')"
-        action
-        :loading="busy === 'again'"
-        :disabled="busy === 'again'"
-        @click="readAgain"
-      />
-    </GroupedList>
-    <ReadingProgress
-      v-if="status === 'reading'"
-      v-show="progressRef?.editing"
-      ref="progressRef"
-      class="inline-progress"
-      :book-id="bookId"
-      :title="book.title"
-      :page-count="book.page_count ?? null"
-      :current-page="book.current_page ?? null"
-      :progress-percent="book.progress_percent ?? null"
-      :own-button="false"
-      @saved="onProgressSaved"
-    />
-
+    <!-- Lendo: a página e as duas ações vêm antes de tudo -->
     <div
-      v-show="historyOpen"
-      id="reading-history"
-      class="history"
+      v-if="status === 'reading'"
+      class="progress-card"
     >
-      <div class="history-body">
-        <p
-          v-if="loadingList"
-          class="muted"
-        >{{ t('history.loading') }}</p>
-        <p
-          v-else-if="loadError"
-          class="muted error"
-        >{{ loadError }}</p>
-
-        <ol
-          v-else-if="readings.length"
-          class="readings"
-        >
-          <li
-            v-for="item in readings"
-            :key="item.id"
-            class="reading"
-          >
-            <template v-if="editingId !== item.id">
-              <div class="reading-main">
-                <span class="nth">
-                  {{ t('history.nth', { n: ordinal(item) }) }}
-                  <span
-                    v-if="duration(item)"
-                    class="duration"
-                  >· {{ t('history.days', { n: duration(item) }, duration(item)) }}</span>
-                </span>
-                <span class="dates">{{ describe(item) }}</span>
-                <StarRating
-                  v-if="item.finishedOn"
-                  :model-value="item.rating"
-                  size="sm"
-                  :label="t('history.ratingFor', { n: ordinal(item) })"
-                  :disabled="busy === item.id"
-                  @update:model-value="value => saveRating(item, value)"
-                />
-              </div>
-              <div class="reading-actions">
-                <IconButton
-                  icon="pi pi-pencil"
-                  :label="t('history.edit', { n: ordinal(item) })"
-                  title
-                  @click="startEdit(item)"
-                />
-                <IconButton
-                  icon="pi pi-trash"
-                  :label="t('history.delete', { n: ordinal(item) })"
-                  title
-                  @click="askDelete(item)"
-                />
-              </div>
-            </template>
-
-            <ReadingEditor
-              v-else
-              :id-prefix="`reading-${item.id}`"
-              :reading="item"
-              :saving="busy === item.id"
-              :error="formError"
-              @save="fields => saveEdit(item, fields)"
-              @cancel="cancelEdit"
-            />
-          </li>
-        </ol>
-        <p
-          v-else
-          class="muted"
-        >{{ t('history.empty') }}</p>
-
-        <ReadingEditor
-          v-if="adding"
-          id-prefix="reading-new"
-          :saving="busy === 'add'"
-          :error="formError"
-          require-finish
-          @save="saveNew"
-          @cancel="cancelEdit"
+      <ReadingProgress
+        ref="progressRef"
+        :book-id="bookId"
+        :title="book.title"
+        :page-count="book.page_count ?? null"
+        :current-page="book.current_page ?? null"
+        :progress-percent="book.progress_percent ?? null"
+        :own-button="false"
+        headline
+        @saved="onProgressSaved"
+      />
+      <div
+        v-if="!progressRef?.editing"
+        class="progress-actions"
+      >
+        <AppButton
+          :label="t('progress.update')"
+          class="btn-primary update-btn"
+          @click="progressRef?.startEditing()"
         />
-        <button
-          v-else-if="!loadingList && !loadError"
-          type="button"
-          class="add-btn"
-          @click="startAdd"
-        >
-          <i
-            class="pi pi-plus"
-            aria-hidden="true"
-          ></i>
-          {{ t('history.addPast') }}
-        </button>
+        <AppButton
+          :label="t('home.finished')"
+          class="btn-secondary"
+          :loading="finishing"
+          @click="emit('finish')"
+        />
       </div>
     </div>
+
+    <!-- Lido: a nota e a resenha (slot) vêm primeiro; antes disso, por último.
+         A chave move os blocos de lugar sem recriar (a resenha em escrita fica) -->
+    <template
+      v-for="part in parts"
+      :key="part"
+    >
+      <slot
+        v-if="part === 'opinion'"
+        name="opinion"
+      ></slot>
+      <div
+        v-else
+        class="readings-block"
+      >
+        <GroupedList>
+          <GroupedRow
+            :label="notesLabel"
+            icon="pi pi-pencil"
+            interactive
+            @click="emit('notes')"
+          />
+          <GroupedRow
+            :label="t('history.title')"
+            icon="pi pi-history"
+            :value="totalCount ? String(totalCount) : ''"
+            :trail-icon="historyOpen ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
+            interactive
+            :aria-expanded="historyOpen ? 'true' : 'false'"
+            aria-controls="reading-history"
+            @click="toggleHistory"
+          />
+          <GroupedRow
+            v-if="status === 'read'"
+            :label="t('history.startReread')"
+            icon="pi pi-refresh"
+            action
+            :loading="busy === 'again'"
+            :disabled="busy === 'again'"
+            @click="readAgain"
+          />
+        </GroupedList>
+
+        <div
+          v-show="historyOpen"
+          id="reading-history"
+          class="history"
+        >
+          <div class="history-body">
+            <p
+              v-if="loadingList"
+              class="muted"
+            >{{ t('history.loading') }}</p>
+            <p
+              v-else-if="loadError"
+              class="muted error"
+            >{{ loadError }}</p>
+
+            <ol
+              v-else-if="readings.length"
+              class="readings"
+            >
+              <li
+                v-for="item in readings"
+                :key="item.id"
+                class="reading"
+              >
+                <template v-if="editingId !== item.id">
+                  <div class="reading-main">
+                    <span class="nth">
+                      {{ t('history.nth', { n: ordinal(item) }) }}
+                      <span
+                        v-if="duration(item)"
+                        class="duration"
+                      >· {{ t('history.days', { n: duration(item) }, duration(item)) }}</span>
+                    </span>
+                    <span class="dates">{{ describe(item) }}</span>
+                    <StarRating
+                      v-if="item.finishedOn"
+                      :model-value="item.rating"
+                      size="sm"
+                      :label="t('history.ratingFor', { n: ordinal(item) })"
+                      :disabled="busy === item.id"
+                      @update:model-value="value => saveRating(item, value)"
+                    />
+                  </div>
+                  <div class="reading-actions">
+                    <IconButton
+                      icon="pi pi-pencil"
+                      :label="t('history.edit', { n: ordinal(item) })"
+                      title
+                      @click="startEdit(item)"
+                    />
+                    <IconButton
+                      icon="pi pi-trash"
+                      :label="t('history.delete', { n: ordinal(item) })"
+                      title
+                      @click="askDelete(item)"
+                    />
+                  </div>
+                </template>
+
+                <ReadingEditor
+                  v-else
+                  :id-prefix="`reading-${item.id}`"
+                  :reading="item"
+                  :saving="busy === item.id"
+                  :error="formError"
+                  @save="fields => saveEdit(item, fields)"
+                  @cancel="cancelEdit"
+                />
+              </li>
+            </ol>
+            <p
+              v-else
+              class="muted"
+            >{{ t('history.empty') }}</p>
+
+            <ReadingEditor
+              v-if="adding"
+              id-prefix="reading-new"
+              :saving="busy === 'add'"
+              :error="formError"
+              require-finish
+              @save="saveNew"
+              @cancel="cancelEdit"
+            />
+            <button
+              v-else-if="!loadingList && !loadError"
+              type="button"
+              class="add-btn"
+              @click="startAdd"
+            >
+              <i
+                class="pi pi-plus"
+                aria-hidden="true"
+              ></i>
+              {{ t('history.addPast') }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </template>
   </section>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AppButton from '../ui/AppButton.vue'
 import IconButton from '../form/IconButton.vue'
 import StarRating from '../StarRating.vue'
 import ReadingProgress from './ReadingProgress.vue'
@@ -169,16 +204,20 @@ import { fromApiDate, toApiDate } from '../../utils/dates.js'
 import { statusOf } from '../../utils/readingStatus.js'
 
 /**
- * Leituras do livro aberto (dono): progresso da leitura em andamento, "Ler
- * de novo" e o histórico (cada leitura com datas e nota opcional, editável).
+ * Leituras do livro aberto (dono): progresso da leitura em andamento,
+ * anotação, "Ler de novo" e o histórico (cada leitura com datas e nota
+ * opcional, editável). O slot `opinion` é a nota e a resenha. Emite "finish"
+ * (Terminei) e "notes" (abrir a anotação) para o BookDialog.
  * Emite "changed" com o que mudou no livro (read_date, started_at,
  * reading_status, read_count, current_page, progress_percent, page_count).
  */
 const props = defineProps({
   bookId: { type: Number, required: true },
-  book: { type: Object, required: true }
+  book: { type: Object, required: true },
+  // Status sendo salvo pelo BookDialog (Terminei)
+  finishing: { type: Boolean, default: false }
 })
-const emit = defineEmits(['changed'])
+const emit = defineEmits(['changed', 'finish', 'notes'])
 const { t, locale } = useI18n()
 const toast = useToast()
 const confirm = useConfirm()
@@ -210,14 +249,11 @@ async function load() {
   }
 }
 
-// Progresso como valor da linha ("191 de 246 págs." ou "78%")
 const progressRef = ref(null)
-const progressValue = computed(() => {
-  const total = props.book.page_count
-  if (status.value === 'read') return total ? t('progress.pagesValue', { page: total, total }) : '100%'
-  if (props.book.current_page != null && total) return t('progress.pagesValue', { page: props.book.current_page, total })
-  if (props.book.progress_percent != null) return `${props.book.progress_percent}%`
-  return t('progress.none')
+const parts = computed(() => (status.value === 'read' ? ['opinion', 'readings'] : ['readings', 'opinion']))
+const notesLabel = computed(() => {
+  if (props.book.notes) return t('notes.edit')
+  return t(status.value === 'reading' ? 'notes.writeReading' : 'notes.write')
 })
 
 // A linha do histórico abre e fecha a lista
@@ -392,16 +428,34 @@ async function remove(item) {
 </script>
 
 <style scoped>
-.reading-panel {
+.reading-panel,
+.readings-block {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
 
-.inline-progress {
-  padding: var(--space-3) var(--space-4);
+.progress-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
   border-radius: var(--radius-group);
   background: var(--bg-panel);
+}
+
+.progress-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.progress-actions .btn {
+  min-height: 44px;
+}
+
+.progress-actions .update-btn {
+  flex: 1 1 auto;
 }
 
 .history-body {
