@@ -54,6 +54,33 @@ describe('lookupIsbn', () => {
     expect(book.pubDate).toBe('2013-08-06')
   })
 
+  it('edição com autor sem relação com o livro: vale o da obra', async () => {
+    const book = await lookupIsbn('9788576573937')
+    expect(book.title).toBe('Flores para Algernon')
+    expect(book.authors).toEqual(['Daniel Keyes'])
+  })
+
+  it.each([
+    ['tradutor junto do autor', ['OL35895A', 'OL900A'], ['Daniel Keyes', 'Luisa Geisler']],
+    ['outro registro do mesmo autor', ['OL901A'], ['Daniel Keyés']]
+  ])('fica com os autores da edição: %s', async (_, keys, expected) => {
+    mock = createOpenLibraryMock({
+      fixtures: {
+        '/isbn/9788576573937.json': { title: 'Flores para Algernon', authors: keys.map(key => ({ key: `/authors/${key}` })), works: [{ key: '/works/OL515754W' }] },
+        '/authors/OL900A.json': { name: 'Luisa Geisler' },
+        '/authors/OL901A.json': { name: 'Daniel Keyés' }
+      }
+    })
+    configureForTests({ fetch: mock.fetch })
+    expect((await lookupIsbn('9788576573937')).authors).toEqual(expected)
+  })
+
+  it('nome da obra em outro alfabeto não troca o da edição', async () => {
+    mock = createOpenLibraryMock({ fixtures: { '/authors/OL35895A.json': { name: 'Фёдор Достоевский' } } })
+    configureForTests({ fetch: mock.fetch })
+    expect((await lookupIsbn('9788576573937')).authors).toEqual(['Raphael Montes'])
+  })
+
   it('ISBN desconhecido → null; inválido → 400', async () => {
     await expect(lookupIsbn('9780000000002')).resolves.toBeNull()
     await expect(lookupIsbn('12345')).rejects.toMatchObject({ status: 400 })

@@ -225,6 +225,29 @@ async function authorNames(keys) {
   return names
 }
 
+const LATIN = /\p{Script=Latin}/u
+const plainName = name => name.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
+
+/**
+ * Autores da edição, conferidos com os da obra. Várias edições brasileiras
+ * apontam para um autor sem relação com o livro (ex.: 9788576573937, Flores
+ * para Algernon, como Raphael Montes) e a obra tem o certo: sem nenhum autor em
+ * comum, valem os da obra. Basta um em comum para ficar a edição, que pode
+ * trazer tradutor ou organizador. Nome da obra em outro alfabeto não troca.
+ */
+async function bookAuthors(editionKeys, workKeys) {
+  const fromEdition = await authorNames(editionKeys)
+  if (fromEdition.length && editionKeys.some(key => workKeys.includes(key))) return fromEdition
+
+  const fromWork = await authorNames(workKeys)
+  if (!fromEdition.length) return fromWork
+
+  // O mesmo autor pode ter dois registros, ou um que virou redirect do outro
+  const known = new Set(fromWork.map(plainName))
+  const disagree = fromWork.some(name => LATIN.test(name)) && !fromEdition.some(name => known.has(plainName(name)))
+  return disagree ? fromWork : fromEdition
+}
+
 /**
  * ISBN → { isbn13, title, authors[], publisher, pubDate, olWorkKey, olEditionKey, coverId, pages }
  * ou null se o Open Library não conhece o ISBN.
@@ -255,9 +278,7 @@ export async function lookupIsbn(rawIsbn) {
 
   const editionAuthorKeys = (edition.authors ?? []).map(author => author?.key).filter(Boolean)
   const workAuthorKeys = (work?.authors ?? []).map(entry => entry?.author?.key).filter(Boolean)
-  // Autores da edição primeiro; se nenhum servir (ausentes ou quebrados), os da obra.
-  let authors = await authorNames(editionAuthorKeys)
-  if (authors.length === 0) authors = await authorNames(workAuthorKeys)
+  const authors = await bookAuthors(editionAuthorKeys, workAuthorKeys)
 
   const baseTitle = (edition.title || work?.title || '').trim()
   const subtitle = typeof edition.subtitle === 'string' ? edition.subtitle.trim() : ''

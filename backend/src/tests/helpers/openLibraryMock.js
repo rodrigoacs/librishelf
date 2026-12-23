@@ -57,7 +57,25 @@ export const FIXTURES = {
     key: '/works/OL16607146W'
   },
   '/authors/OL1A.json': { type: { key: '/type/redirect' }, location: '/authors/OL7115219A', key: '/authors/OL1A' },
-  '/authors/OL7115219A.json': { name: 'Sarah J. Maas', key: '/authors/OL7115219A' }
+  '/authors/OL7115219A.json': { name: 'Sarah J. Maas', key: '/authors/OL7115219A' },
+
+  // Caso real (9788576573937): a edição aponta para um autor sem relação com
+  // o livro, e a obra tem o certo.
+  '/isbn/9788576573937.json': {
+    title: 'Flores para Algernon',
+    authors: [{ key: '/authors/OL2965820A' }],
+    works: [{ key: '/works/OL515754W' }],
+    publishers: ['Aleph'],
+    publish_date: '2018',
+    key: '/books/OL400M'
+  },
+  '/works/OL515754W.json': {
+    title: 'Flowers for Algernon',
+    authors: [{ author: { key: '/authors/OL35895A' }, type: { key: '/type/author_role' } }],
+    key: '/works/OL515754W'
+  },
+  '/authors/OL2965820A.json': { name: 'Raphael Montes', key: '/authors/OL2965820A' },
+  '/authors/OL35895A.json': { name: 'Daniel Keyes', key: '/authors/OL35895A' }
 }
 
 // /search.json: formato das respostas reais com fields=...,editions,editions.*
@@ -114,7 +132,7 @@ export const TINY_JPEG = Buffer.from(
   'base64'
 )
 
-export function createOpenLibraryMock({ down = false } = {}) {
+export function createOpenLibraryMock({ down = false, fixtures = {} } = {}) {
   const calls = []
 
   const fetchMock = async (url, options = {}) => {
@@ -135,7 +153,7 @@ export function createOpenLibraryMock({ down = false } = {}) {
       return new Response(JSON.stringify(found), { status: 200, headers: { 'content-type': 'application/json' } })
     }
 
-    const body = FIXTURES[pathname]
+    const body = fixtures[pathname] ?? FIXTURES[pathname]
     return body
       ? new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
       : new Response('not found', { status: 404 })
