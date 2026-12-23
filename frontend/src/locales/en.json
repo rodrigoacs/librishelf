@@ -3081,7 +3081,7 @@
       "library": "Library on a phone: search, shortcuts to lists and authors and a grid of covers.",
       "add": "Add book window with the ISBN field and the camera button.",
       "reading": "An open book with its status, rating and reading progress.",
-      "public": "A reader's public page with the shelf, reviews and lists.",
+      "public": "A reader's public page with the books being read, the shelf and lists.",
       "dashboard": "Dashboard with books read and a chart of reads per month.",
       "year": "Year in review with books read, pages, average rating and the goal.",
       "import": "Import books screen with the steps to bring a Goodreads shelf."

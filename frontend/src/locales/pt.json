@@ -3081,7 +3081,7 @@
       "library": "Biblioteca no celular: busca, atalhos para listas e autores e a grade de capas.",
       "add": "Janela Adicionar livro com o campo do ISBN e o botão da câmera.",
       "reading": "Livro aberto com o status, a nota e o progresso da leitura.",
-      "public": "Página pública de uma leitora com a estante, as resenhas e as listas.",
+      "public": "Página pública de uma leitora com os livros em leitura, a estante e as listas.",
       "dashboard": "Painel com os livros lidos e um gráfico de leituras por mês.",
       "year": "Retrospectiva do ano com livros lidos, páginas, nota média e a meta.",
       "import": "Tela Importar livros com os passos para trazer a estante do Goodreads."

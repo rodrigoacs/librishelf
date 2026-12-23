@@ -4,12 +4,15 @@
 //   npm run landing:shots -- home add  só alguns
 //   npm run landing:review             prints da própria landing (412 e 1280) em .tmp/landing/review
 //
-// Roda contra o app local com o seed de dados fictícios (nunca mockup). Uma vez:
+// Roda contra o app local (nunca mockup): leitores fictícios do seed e, na conta
+// dos prints, livros e capas reais (backend/src/scripts/realBooks.js). Uma vez:
 //   docker compose -f docker-compose.local.yml exec db createdb -U librishelf librishelf_landing
 //   cd backend
 //   DB_NAME=librishelf_landing node --env-file=./src/.env.local src/database/migrate.js
 //   DB_NAME=librishelf_landing UPLOAD_DIR=$PWD/../e2e/.tmp/landing/uploads \
 //     node --env-file=./src/.env.local src/scripts/seed.js --reset --users=30 --books=60
+//   DB_NAME=librishelf_landing UPLOAD_DIR=$PWD/../e2e/.tmp/landing/uploads \
+//     node --env-file=./src/.env.local src/scripts/seedRealBooks.js
 //   cd .. && docker compose -f docker-compose.local.yml exec -T db psql -U librishelf -d librishelf_landing < e2e/landing/demo.sql
 //   (conta "maria" sem admin, sem ISBN inválido, com empréstimos)
 // Depois, a cada vez (dois terminais):

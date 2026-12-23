@@ -1,4 +1,5 @@
--- Ajustes do banco dos prints da landing (librishelf_landing, depois do seed).
+-- Ajustes do banco dos prints da landing (librishelf_landing, depois do seed e
+-- do seedRealBooks.js, que apaga os empréstimos junto com os livros).
 -- Só para este banco de demonstração: nunca rode em outro.
 --   docker compose -f docker-compose.local.yml exec -T db psql -U librishelf -d librishelf_landing < e2e/landing/demo.sql
 BEGIN;

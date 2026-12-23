@@ -1,4 +1,4 @@
-// Telas do app com os dados fictícios do seed, usadas nos prints da landing
+// Telas do app com os dados de demonstração, usadas nos prints da landing
 // (landing/shots.mjs) e das lojas (store/shots.mjs). Como subir o app para os
 // prints: comentário do landing/shots.mjs.
 import { readFile } from 'node:fs/promises'
@@ -46,8 +46,11 @@ export const SHOTS = {
     await open(page, '/')
     await page.locator('.reading-card .title-btn').first().click()
     await page.getByRole('dialog').first().waitFor()
+    // O cursor do clique ficaria em cima das estrelas, acesas como se fossem a nota
+    await page.mouse.move(0, 0)
     await settle(page)
   },
+  async loans(page) { await open(page, '/books/loans') },
   async public(page) { await open(page, `/u/${USER}`) },
   async dashboard(page) { await open(page, '/dashboard') },
   async year(page) { await open(page, `/year/${YEAR}`) },
