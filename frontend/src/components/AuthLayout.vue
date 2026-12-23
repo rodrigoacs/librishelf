@@ -307,7 +307,6 @@ onMounted(async () => {
 
   .form-wrapper :deep(.header) {
     margin-bottom: var(--space-6);
-    text-align: center;
   }
 }
 </style>

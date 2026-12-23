@@ -4,7 +4,6 @@
   >
     <div class="header">
       <h1>{{ t('login.welcome') }}</h1>
-      <p class="subtitle">{{ t('login.credentials') }}</p>
     </div>
 
     <form
@@ -17,6 +16,7 @@
           id="login-user"
           v-model="username"
           :label="t('login.user')"
+          :hint="t('login.userHint')"
           autocomplete="username"
           :input-attrs="{ autocapitalize: 'none', spellcheck: 'false' }"
         />
@@ -29,10 +29,6 @@
           :label="t('login.password')"
           autocomplete="current-password"
         />
-        <router-link
-          :to="{ name: 'forgot-password' }"
-          class="forgot-link"
-        >{{ t('login.forgot') }}</router-link>
       </div>
 
       <AppButton
@@ -41,10 +37,21 @@
         class="btn-primary w-full btn-lg"
         :loading="loading"
       />
+      <router-link
+        :to="{ name: 'forgot-password' }"
+        class="link-btn tall forgot-link"
+      >{{ t('login.forgot') }}</router-link>
     </form>
 
+    <div class="signup">
+      <p>{{ t('login.newUser') }}</p>
+      <router-link
+        :to="{ name: 'register', query: route.query }"
+        class="btn btn-secondary btn-outlined w-full signup-link"
+      >{{ t('login.createAccount') }}</router-link>
+    </div>
+
     <div class="footer">
-      <p>{{ t('login.newUser') }} <router-link :to="{ name: 'register', query: route.query }">{{ t('login.createAccount') }}</router-link></p>
       <LegalLinks class="muted-link" />
     </div>
   </AuthLayout>
@@ -97,26 +104,27 @@ async function handleLogin() {
 </script>
 
 <style scoped>
-/* Link de verdade (cor do tema, sublinhado), alinhado à direita embaixo da senha */
 .forgot-link {
-  display: block;
-  width: fit-content;
-  margin: var(--space-2) 0 0 auto;
+  align-self: center;
+}
+
+.signup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--separator);
+  color: var(--text-secondary);
   font-size: var(--fs-sm);
-  font-weight: 600;
-  color: var(--main-color);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  text-align: center;
 }
 
-.forgot-link:hover {
-  text-decoration-thickness: 2px;
+.signup p {
+  margin: 0;
 }
 
-@media (pointer: coarse) {
-  .forgot-link {
-    padding: var(--space-2) 0;
-    margin-top: 0;
-  }
+.signup-link.btn {
+  color: var(--text-primary);
 }
 </style>

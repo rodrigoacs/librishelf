@@ -330,15 +330,15 @@
   "login": {
     "header": "Your personal library, everywhere.",
     "welcome": "Welcome back",
-    "credentials": "Sign in with your username or email.",
     "user": "Email or username",
     "password": "Password",
-    "newUser": "New here? ",
-    "createAccount": "Create an account",
+    "newUser": "New here?",
+    "createAccount": "Create a free account",
     "login": "Login",
     "fillFields": "Fill in all fields.",
     "invalidCreds": "Wrong username or password. Try again.",
-    "forgot": "Forgot your password?"
+    "forgot": "Forgot your password?",
+    "userHint": "With or without {'@'}, in upper or lower case."
   },
   "register": {
     "register": "Register",

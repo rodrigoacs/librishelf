@@ -50,6 +50,13 @@ describe('Auth Endpoints', () => {
     expect(res.headers['set-cookie'].join(';')).toMatch(/HttpOnly/i)
   })
 
+  it.each(['@testuser', 'TestUser', '@TESTUSER', 'TEST@example.com'])('should login as %s', async username => {
+    const res = await request(app).post('/auth/login').send({ username, password: mockUser.password })
+
+    expect(res.statusCode).toEqual(200)
+    expect(res.body.user.name).toBe(mockUser.username)
+  })
+
   it('should reject login with missing credentials as 400', async () => {
     const res = await request(app)
       .post('/auth/login')

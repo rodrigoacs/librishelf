@@ -105,7 +105,9 @@ async function loginUser(username, password, { app = false } = {}) {
   }
 
   // Usuário ou e-mail, sem diferenciar maiúsculas (como o cadastro)
-  const user = await authRepository.getUserByLogin(username.trim())
+  // "@maria" é a maria: é assim que o nome aparece no app. Nome não aceita "@"
+  // e e-mail não começa com ele, então tirar o da frente não confunde os dois.
+  const user = await authRepository.getUserByLogin(username.trim().replace(/^@/, ''))
 
   const isPasswordValid = await bcrypt.compare(password, user?.password_hash || DUMMY_HASH)
 

@@ -330,15 +330,15 @@
   "login": {
     "header": "Sua biblioteca pessoal, em todo lugar.",
     "welcome": "Bem-vindo de volta",
-    "credentials": "Entre com seu usuário ou e-mail.",
-    "user": "E-mail ou usuário",
+    "user": "E-mail ou nome de usuário",
     "password": "Senha",
-    "newUser": "Novo por aqui? ",
-    "createAccount": "Crie uma conta",
+    "newUser": "Novo por aqui?",
+    "createAccount": "Criar conta grátis",
     "login": "Entrar",
     "fillFields": "Preencha todos os campos.",
     "invalidCreds": "Usuário ou senha incorretos. Tente de novo.",
-    "forgot": "Esqueci minha senha"
+    "forgot": "Esqueci minha senha",
+    "userHint": "Com ou sem {'@'}, em maiúsculas ou minúsculas."
   },
   "register": {
     "register": "Cadastrar",
