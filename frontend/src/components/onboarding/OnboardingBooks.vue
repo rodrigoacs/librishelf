@@ -38,7 +38,7 @@
 
     <AddBookDialog
       v-model:visible="addOpen"
-      :find-mode="start === 'search' ? 'title' : 'isbn'"
+      :scan="start === 'scan'"
       @save="emit('added')"
     />
   </OnboardingStep>

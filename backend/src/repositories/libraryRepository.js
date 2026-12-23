@@ -18,6 +18,11 @@ function toIsbnConflictError(err) {
   return err
 }
 
+/** Livros da pessoa com algum destes ISBN-13 ou obras do Open Library. */
+export async function ownedAmong(userId, isbns, works) {
+  return (await db.query(q.OWNED_AMONG, [userId, isbns, works])).rows
+}
+
 async function getAllBooksByUser(userId, filters = {}) {
   const {
     search,

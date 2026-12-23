@@ -33,10 +33,14 @@ export function localDate(text) {
   return new Date(year, month - 1, day)
 }
 
+/** Hoje à meia-noite, no fuso da pessoa. */
+export function startOfToday(now = new Date()) {
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate())
+}
+
 /** Dias desde 'YYYY-MM-DD' até hoje (0 = hoje, negativo = no futuro). */
 export function daysSince(text, now = new Date()) {
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  return Math.round((today - localDate(text)) / 86400000)
+  return Math.round((startOfToday(now) - localDate(text)) / 86400000)
 }
 
 /** Idioma do app ('pt' | 'en') → tag de data do Intl. */

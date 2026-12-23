@@ -24,6 +24,23 @@ function normalizeIsbn(isbn) {
   return trimmed ? checkLength(trimmed, 'isbn', MAX_ISBN_LENGTH) : null
 }
 
+/**
+ * Resultados do Open Library com `ownedBookId`: o livro da pessoa com o mesmo
+ * ISBN ou, com sameWork, com outra edição da mesma obra (null = não tem).
+ * Devolve cópias: os resultados ficam no cache, comum a todo mundo.
+ */
+export async function withOwnedBooks(userId, books, { sameWork = true } = {}) {
+  const isbns = books.map(book => book.isbn13).filter(Boolean)
+  const works = sameWork ? books.map(book => book.olWorkKey).filter(Boolean) : []
+  const owned = isbns.length || works.length ? await libraryRepository.ownedAmong(userId, isbns, works) : []
+  return books.map(book => ({
+    ...book,
+    ownedBookId: owned.find(mine => (
+      (book.isbn13 && mine.isbn13 === book.isbn13) || (sameWork && book.olWorkKey && mine.ol_work_key === book.olWorkKey)
+    ))?.id ?? null
+  }))
+}
+
 const READ_STATES = ['all', 'read', 'unread', 'true', 'false', 'reading', 'want']
 export const READING_STATUSES = ['none', 'want', 'reading', 'read']
 

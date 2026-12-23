@@ -11,12 +11,12 @@ test('primeiros passos: como começar, 3 livros, biblioteca pública e pronto', 
   await expect(page.getByText('Passo 1 de 4')).toBeVisible()
   await page.getByRole('radio', { name: /Buscar pelo título/ }).click()
 
-  // Passo 2: o Adicionar livro já abre na busca por título
+  // Passo 2: o Adicionar livro abre na busca
   await expect(page.getByRole('heading', { name: 'Seus primeiros livros' })).toBeVisible()
   await expect(page.getByRole('status').filter({ hasText: 'Faltam 3 livros' })).toBeVisible()
   await page.getByRole('button', { name: 'Adicionar livro' }).click()
   const dialog = page.getByRole('dialog')
-  await expect(dialog.getByRole('button', { name: 'Título ou autor' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(dialog.getByRole('searchbox', { name: 'Buscar livro para adicionar' })).toBeVisible()
   await dialog.getByRole('button', { name: 'Fechar' }).click()
   await expect(dialog).toBeHidden()
 

@@ -1,25 +1,35 @@
 <template>
   <div class="book-search">
-    <TextField
-      :id="`${idPrefix}-search`"
-      ref="field"
-      v-model="query"
-      type="search"
-      :label="t('bookSearch.label')"
-      :hint="t('bookSearch.hint')"
-      autocomplete="off"
-      :input-attrs="{ enterkeyhint: 'search', onKeydown: onKeydown, 'aria-controls': `${idPrefix}-search-results` }"
-    >
-      <template #suffix>
-        <span
-          v-if="loading"
-          class="search-spinner"
-          aria-hidden="true"
-        >
-          <i class="pi pi-spinner pi-spin"></i>
-        </span>
-      </template>
-    </TextField>
+    <div class="search-row">
+      <SearchField
+        :id="`${idPrefix}-search`"
+        ref="field"
+        v-model="query"
+        class="search-input"
+        :label="t('bookSearch.label')"
+        :placeholder="t('bookSearch.placeholder')"
+        maxlength="200"
+        :aria-controls="`${idPrefix}-search-results`"
+        @keydown.enter.prevent="searchNow"
+      />
+      <AppButton
+        v-if="canScan"
+        :label="t('scanner.title')"
+        icon="pi pi-camera"
+        class="btn-secondary scan-btn"
+        @click="scannerOpen = true"
+      />
+    </div>
+    <p
+      v-if="state === 'idle' && !loading"
+      class="hint"
+    >{{ t('bookSearch.hint') }}</p>
+
+    <BarcodeScanner
+      v-if="canScan"
+      v-model:visible="scannerOpen"
+      @detected="onScanned"
+    />
 
     <div
       :id="`${idPrefix}-search-results`"
@@ -37,7 +47,7 @@
         aria-hidden="true"
       >
         <li
-          v-for="n in 3"
+          v-for="n in isbn ? 1 : 3"
           :key="n"
           class="result skeleton-row"
         >
@@ -55,10 +65,6 @@
               width="45%"
               height="0.8rem"
             />
-            <AppSkeleton
-              width="55%"
-              height="0.75rem"
-            />
           </div>
         </li>
       </ul>
@@ -72,10 +78,13 @@
           v-for="(item, index) in results"
           :key="item.olWorkKey || index"
         >
+          <!-- Livro que já está na estante abre; os outros marcam a escolha -->
           <button
             type="button"
             class="result"
-            @click="emit('select', item)"
+            :class="{ picked: item === picked }"
+            :aria-pressed="item.ownedBookId ? undefined : item === picked"
+            @click="item.ownedBookId ? emit('open', item.ownedBookId) : picked = item"
           >
             <span class="thumb">
               <img
@@ -96,41 +105,29 @@
               <span class="title">{{ item.title }}</span>
               <span
                 v-if="item.authors.length"
-                class="authors"
+                class="line"
               >{{ item.authors.join(', ') }}</span>
-              <span
-                v-if="item.year || item.publisher"
-                class="meta"
-              >
-                <span v-if="item.year">{{ item.year }}</span>
-                <span v-if="item.publisher">{{ item.publisher }}</span>
-              </span>
-              <span
-                v-if="item.isbn13"
-                class="meta isbn"
-              >ISBN {{ item.isbn13 }}</span>
-              <span
-                v-else
-                class="meta no-isbn"
-              >{{ t('bookSearch.noIsbn') }}</span>
+              <span class="line">{{ item.ownedBookId ? t('bookSearch.owned') : editionText(item) }}</span>
             </span>
             <i
-              class="pi pi-angle-right chevron"
+              v-if="item.ownedBookId"
+              class="pi pi-chevron-right chevron"
               aria-hidden="true"
             ></i>
+            <span
+              v-else
+              class="mark"
+              aria-hidden="true"
+            ><i class="pi pi-check"></i></span>
           </button>
         </li>
       </ul>
 
       <p
-        v-else-if="state === 'empty'"
+        v-else-if="message"
         class="message"
-      >{{ t('bookSearch.empty', { q: lastQuery }) }}</p>
-
-      <p
-        v-else-if="state === 'error'"
-        class="message error"
-      >{{ errorText }}</p>
+        :class="{ error: state === 'error' || state === 'invalid' }"
+      >{{ message }}</p>
 
       <p
         v-if="results.length"
@@ -141,101 +138,56 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import TextField from '../form/TextField.vue'
+import AppButton from '../ui/AppButton.vue'
 import AppSkeleton from '../ui/AppSkeleton.vue'
+import SearchField from '../ui/SearchField.vue'
+import BarcodeScanner from './BarcodeScanner.vue'
 import api from '../../services/api.js'
+import { hasCamera } from '../../services/barcode.js'
+import { useBookLookup } from '../../composables/useBookLookup.js'
 
 /**
- * Busca de livro por título/autor no Open Library (pelo servidor). Espera a
- * pessoa parar de digitar; Enter busca na hora. Escolher um resultado emite
- * "select" com { title, authors, publisher, pubDate, isbn13, coverId, ... }.
+ * Achar o livro por título, autor, ISBN ou câmera (composables/useBookLookup.js).
+ * v-model:picked é o resultado escolhido; "open" pede para abrir um livro que
+ * já está na estante; "isbn" acompanha o ISBN digitado (null se não é um).
  */
 const props = defineProps({
   idPrefix: { type: String, required: true },
-  initialQuery: { type: String, default: '' }
+  // Abrir já com a câmera (primeiros passos)
+  scan: { type: Boolean, default: false }
 })
-const emit = defineEmits(['select'])
-const { t, locale } = useI18n()
+const picked = defineModel('picked', { type: Object, default: null })
+const emit = defineEmits(['open', 'isbn'])
+const { t } = useI18n()
 
-const DEBOUNCE_MS = 600
-const MIN_CHARS = 3
+const { query, isbn, results, picked: chosen, loading, state, message, searchNow, onScanned } = useBookLookup()
+watch(chosen, value => { picked.value = value })
+watch(picked, value => { chosen.value = value })
+watch(isbn, value => emit('isbn', value))
 
 const field = ref(null)
-const query = ref(props.initialQuery)
-const results = ref([])
-const loading = ref(false)
-const state = ref('idle') // idle | done | empty | error
-const errorText = ref('')
-const lastQuery = ref('')
 const brokenCovers = reactive(new Set())
 
-let debounceTimer = null
-let controller = null
+const canScan = ref(false)
+const scannerOpen = ref(false)
+onMounted(async () => {
+  canScan.value = await hasCamera()
+  if (canScan.value && props.scan) scannerOpen.value = true
+})
 
 const liveText = computed(() => {
   if (loading.value) return t('bookSearch.searching')
   if (state.value === 'done') return t('bookSearch.found', { n: results.value.length }, results.value.length)
-  if (state.value === 'empty') return t('bookSearch.empty', { q: lastQuery.value })
-  if (state.value === 'error') return errorText.value
-  return ''
+  return message.value
 })
 
-function normalized(text) {
-  return text.replace(/\s+/g, ' ').trim()
+// "Companhia das Letras, 2009": o que distingue uma edição da outra
+function editionText(item) {
+  const year = item.year || (item.pubDate ? item.pubDate.slice(0, 4) : '')
+  return [item.publisher, year].filter(Boolean).join(', ') || t('bookSearch.noIsbn')
 }
-
-async function search(text) {
-  const q = normalized(text)
-  if (q.length < MIN_CHARS || q === lastQuery.value && state.value !== 'error') return
-
-  controller?.abort()
-  controller = new AbortController()
-  const { signal } = controller
-  loading.value = true
-  lastQuery.value = q
-  try {
-    const data = await api.searchBooks(q, locale.value, { signal })
-    if (signal.aborted) return
-    results.value = data.results || []
-    state.value = results.value.length ? 'done' : 'empty'
-  } catch (error) {
-    if (error.name === 'AbortError') return
-    results.value = []
-    state.value = 'error'
-    errorText.value = error.status === 429 ? error.message : t('bookSearch.error')
-    lastQuery.value = ''
-  } finally {
-    if (!signal.aborted) loading.value = false
-  }
-}
-
-watch(query, value => {
-  clearTimeout(debounceTimer)
-  if (normalized(value).length < MIN_CHARS) {
-    controller?.abort()
-    loading.value = false
-    results.value = []
-    state.value = 'idle'
-    lastQuery.value = ''
-    return
-  }
-  debounceTimer = setTimeout(() => search(value), DEBOUNCE_MS)
-}, { immediate: true })
-
-function onKeydown(event) {
-  if (event.key === 'Enter') {
-    event.preventDefault()
-    clearTimeout(debounceTimer)
-    search(query.value)
-  }
-}
-
-onBeforeUnmount(() => {
-  clearTimeout(debounceTimer)
-  controller?.abort()
-})
 
 defineExpose({ focus: () => field.value?.focus() })
 </script>
@@ -244,16 +196,41 @@ defineExpose({ focus: () => field.value?.focus() })
 .book-search {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 
-.search-spinner {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  margin-right: var(--space-1);
+.search-row {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.search-input {
+  flex: 1;
+}
+
+.search-input :deep(.search-field-input) {
+  height: 3.25rem;
+  border-radius: var(--radius-md);
+}
+
+.scan-btn.btn {
+  flex: none;
+  min-height: 3.25rem;
+  border-radius: var(--radius-md);
+}
+
+.hint,
+.source,
+.message {
+  margin: 0;
+  font-size: var(--fs-sm);
   color: var(--text-secondary);
+}
+
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
 .result-list {
@@ -262,8 +239,8 @@ defineExpose({ focus: () => field.value?.focus() })
   padding: 0;
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-group);
+  background: var(--bg-input);
   overflow: hidden;
   transition: opacity 0.15s ease;
 }
@@ -273,7 +250,7 @@ defineExpose({ focus: () => field.value?.focus() })
 }
 
 .result-list li + li {
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid var(--separator);
 }
 
 .result {
@@ -281,7 +258,7 @@ defineExpose({ focus: () => field.value?.focus() })
   align-items: center;
   gap: var(--space-3);
   width: 100%;
-  padding: var(--space-3) var(--space-3);
+  padding: var(--space-3) var(--space-4);
   border: none;
   background: transparent;
   color: inherit;
@@ -294,10 +271,14 @@ button.result:hover {
   background: var(--bg-hover);
 }
 
+button.result.picked {
+  background: rgba(var(--main-color-rgb), 0.16);
+}
+
 button.result:focus-visible {
   outline: var(--focus-ring);
   outline-offset: -2px;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-group);
 }
 
 .thumb {
@@ -309,8 +290,8 @@ button.result:focus-visible {
   height: 4rem;
   border-radius: var(--radius-sm);
   overflow: hidden;
-  background: var(--bg-input);
-  color: var(--text-muted);
+  background: var(--fill-control);
+  color: var(--text-secondary);
 }
 
 .thumb img {
@@ -338,7 +319,7 @@ button.result:focus-visible {
   overflow: hidden;
 }
 
-.authors {
+.line {
   font-size: var(--fs-sm);
   color: var(--text-secondary);
   white-space: nowrap;
@@ -346,31 +327,32 @@ button.result:focus-visible {
   text-overflow: ellipsis;
 }
 
-.meta {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: var(--space-2);
-  min-width: 0;
-  font-size: var(--fs-xs);
-  color: var(--text-muted);
-}
-
-.meta > span + span::before {
-  content: '·';
-  margin-right: var(--space-2);
-}
-
-.isbn {
-  font-variant-numeric: tabular-nums;
-}
-
-.no-isbn {
-  font-style: italic;
-}
-
 .chevron {
-  flex-shrink: 0;
-  color: var(--text-muted);
+  flex: none;
+  width: 24px;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+
+/* Círculo da escolha: vazado, e cheio com o visto no livro escolhido */
+.mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--border-hover);
+  color: transparent;
+  font-size: var(--fs-xs);
+}
+
+.picked .mark {
+  background: var(--main-solid);
+  box-shadow: none;
+  color: var(--on-main);
 }
 
 .skeleton-row {
@@ -385,12 +367,9 @@ button.result:focus-visible {
 }
 
 .message {
-  margin: 0;
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
   background: var(--bg-input);
-  color: var(--text-secondary);
-  font-size: var(--fs-sm);
   line-height: 1.45;
 }
 
@@ -398,16 +377,9 @@ button.result:focus-visible {
   color: var(--red);
 }
 
-.source {
-  margin: 0;
-  font-size: var(--fs-xs);
-  color: var(--text-muted);
-  text-align: right;
-}
-
-@media (pointer: coarse) {
-  .result {
-    min-height: 44px;
+@media (max-width: 639.98px) {
+  .search-row {
+    flex-direction: column;
   }
 }
 </style>

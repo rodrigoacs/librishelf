@@ -14,16 +14,29 @@
         :label="t('common.close')"
         @click="requestClose"
       />
-      <BookEditForm
-        v-if="visible"
-        ref="form"
-        :key="formKey"
-        mode="create"
-        id-prefix="new-book"
-        :initial-find-mode="findMode"
-        @saved="onSaved"
-        @cancel="visible = false"
-      />
+      <template v-if="visible">
+        <!-- v-show: voltar do formulário encontra a busca como estava -->
+        <BookQuickAdd
+          v-show="!manual"
+          :key="formKey"
+          id-prefix="new-book"
+          :scan="scan"
+          @saved="onSaved"
+          @manual="draft => { manual = draft }"
+          @open="openOwned"
+          @cancel="visible = false"
+        />
+        <BookEditForm
+          v-if="manual"
+          ref="form"
+          mode="create"
+          id-prefix="new-book"
+          :draft="manual"
+          @saved="onSaved"
+          @cancel="visible = false"
+          @back="manual = null"
+        />
+      </template>
     </div>
   </AppDialog>
 </template>
@@ -32,21 +45,30 @@
 import { ref, watch } from 'vue'
 import AppDialog from './ui/AppDialog.vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import BookEditForm from './book/BookEditForm.vue'
+import BookQuickAdd from './book/BookQuickAdd.vue'
 import IconButton from './form/IconButton.vue'
 
+/**
+ * Adicionar livro: achar e confirmar (BookQuickAdd) ou preencher à mão
+ * (BookEditForm), na mesma janela.
+ */
 const { t } = useI18n()
+const router = useRouter()
 
 const props = defineProps({
   visible: Boolean,
-  // Como achar os dados: isbn (digitado ou pela câmera) | title (busca)
-  findMode: { type: String, default: 'isbn' }
+  // Abrir já lendo o código de barras (primeiros passos)
+  scan: { type: Boolean, default: false }
 })
 
 const emit = defineEmits(['update:visible', 'save'])
 
 const visible = ref(props.visible)
 const form = ref(null)
+// Rascunho do formulário completo; null = na busca
+const manual = ref(null)
 
 // Folha arrastada para baixo, X, Esc ou voltar do celular: com dados
 // digitados ou lidos pelo código de barras, pergunta antes de descartar
@@ -62,6 +84,7 @@ const formKey = ref(0)
 
 watch(() => props.visible, value => {
   visible.value = value
+  manual.value = null
   if (value) formKey.value++
 })
 
@@ -70,6 +93,12 @@ watch(visible, value => emit('update:visible', value))
 function onSaved(result) {
   emit('save', result)
   visible.value = false
+}
+
+// Já está na estante: abre o livro na Biblioteca
+function openOwned(id) {
+  visible.value = false
+  router.push({ name: 'library', query: { book: id } })
 }
 </script>
 

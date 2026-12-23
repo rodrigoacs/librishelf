@@ -69,8 +69,10 @@ function isShortLabel(text) {
 }
 
 function titleCaseWords(text) {
-  const words = text.replace(/\{[^}]*\}/g, '').match(/[\p{L}][\p{L}\p{N}'’_-]*/gu) || []
-  return words.slice(1).filter(word => /^\p{Lu}/u.test(word) && !PROPER.has(word) && word !== word.toUpperCase())
+  // Depois de "?" começa outra frase ("Não achou? Preencher à mão")
+  const words = text.replace(/\{[^}]*\}/g, '').split('?')
+    .flatMap(sentence => (sentence.match(/[\p{L}][\p{L}\p{N}'’_-]*/gu) || []).slice(1))
+  return words.filter(word => /^\p{Lu}/u.test(word) && !PROPER.has(word) && word !== word.toUpperCase())
 }
 
 describe('vocabulário', () => {

@@ -376,8 +376,8 @@ export default {
   },
 
   // --- ISBN (Open Library, sempre via servidor) ---
-  lookupIsbn(isbn, via) {
-    return client.get(`/isbn/${enc(isbn)}${toQuery({ via })}`)
+  lookupIsbn(isbn, via, { signal } = {}) {
+    return client.get(`/isbn/${enc(isbn)}${toQuery({ via })}`, { signal })
   },
 
   /** size 'M' = miniatura (lista da busca por título). */

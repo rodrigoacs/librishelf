@@ -169,9 +169,23 @@ describe('Busca por ISBN (Open Library)', () => {
     const res = await request(app).get('/isbn/search').query({ q: 'Dom Casmurro', lang: 'pt' }).set(auth('ana'))
     expect(res.statusCode).toBe(200)
     expect(res.body.results[0]).toMatchObject({ title: 'Dom Casmurro', isbn13: '9788508099993', olWorkKey: '/works/OL1W' })
+    expect(res.body.results[0].ownedBookId).toBeNull()
     const short = await request(app).get('/isbn/search?q=a').set(auth('ana'))
     expect(short.statusCode).toBe(400)
     expect(short.body.code).toBe('SEARCH_QUERY_INVALID')
+  })
+
+  it('diz qual resultado já está na estante, só para o dono', async () => {
+    const add = await request(app).post('/library').set(auth('ana'))
+      .field({ title: 'Dom Casmurro', authors: 'Machado de Assis', isbn: '9788535914849', olWorkKey: '/works/OL1W' })
+    const search = who => request(app).get('/isbn/search').query({ q: 'Dom Casmurro', lang: 'pt' }).set(auth(who))
+    // Outra edição da mesma obra conta na busca por título…
+    expect((await search('ana')).body.results.map(item => item.ownedBookId)).toEqual([add.body.bookId, null])
+    expect((await search('bia')).body.results[0].ownedBookId).toBeNull()
+    // …e pelo ISBN só vale o mesmo ISBN
+    const byIsbn = await request(app).get('/isbn/978-85-359-1484-9').set(auth('ana'))
+    expect(byIsbn.body.ownedBookId).toBe(add.body.bookId)
+    await request(app).delete(`/library/${add.body.bookId}`).set(auth('ana'))
   })
 
   it('miniatura da capa com ?size=M', async () => {

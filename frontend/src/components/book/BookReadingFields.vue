@@ -65,7 +65,7 @@ import TextField from '../form/TextField.vue'
 import DateField from '../form/DateField.vue'
 import StarRating from '../StarRating.vue'
 import { READ_MIN_DATE } from '../../utils/dates.js'
-import { STATUS_OPTIONS, STATUS_ICONS } from '../../utils/readingStatus.js'
+import { STATUS_OPTIONS, STATUS_ICONS, toggleStatus } from '../../utils/readingStatus.js'
 
 /**
  * "Sua leitura" do formulário de livro (BookEditForm): status, data de
@@ -88,14 +88,10 @@ const { t } = useI18n()
 // Data de leitura não pode estar no futuro (o servidor também recusa).
 const today = new Date()
 
-// Tocar no status ativo tira o status; "Lido"/"Lendo" sem data começam hoje
 function pickStatus(option) {
-  const next = status.value === option ? 'none' : option
-  status.value = next
-  if ((next === 'read' || next === 'reading') && !statusDate.value) {
-    const now = new Date()
-    statusDate.value = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  }
+  const next = toggleStatus({ status: status.value, date: statusDate.value }, option)
+  status.value = next.status
+  statusDate.value = next.date
 }
 
 const statusCaption = computed(() => {

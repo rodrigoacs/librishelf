@@ -1,6 +1,7 @@
 import express from 'express'
 import { authenticateToken } from '../middlewares/auth.js'
 import { isbnLimiter, bookSearchLimiter, coverProxyLimiter } from '../middlewares/rateLimiter.js'
+import { withOwnedBooks } from '../services/libraryService.js'
 import * as openLibrary from '../services/openLibraryService.js'
 import STATUS from '../utils/statusCodes.js'
 import { errorBody } from '../utils/httpError.js'
@@ -30,8 +31,7 @@ router.get('/cover/:coverId', coverProxyLimiter, async (req, res) => {
 router.get('/search', bookSearchLimiter, track('search.title'), async (req, res) => {
   try {
     const result = await openLibrary.searchBooks(req.query.q, req.query.lang)
-    res.set('Cache-Control', 'private, max-age=3600')
-    res.status(STATUS.OK).json(result)
+    res.status(STATUS.OK).json({ ...result, results: await withOwnedBooks(req.user.id, result.results) })
   } catch (error) {
     sendError(res, error, 'Erro na busca por título')
   }
@@ -43,7 +43,9 @@ router.get('/:isbn', isbnLimiter, track(req => (req.query.via === 'scan' ? 'isbn
     const book = await openLibrary.lookupIsbn(req.params.isbn)
     if (!book) return res.status(STATUS.NOT_FOUND).json(errorBody('Nenhum livro encontrado para este ISBN.', 'ISBN_NOT_FOUND'))
 
-    res.status(STATUS.OK).json(book)
+    // Aqui a edição é exata: outra edição da mesma obra pode ser cadastrada
+    const [found] = await withOwnedBooks(req.user.id, [book], { sameWork: false })
+    res.status(STATUS.OK).json(found)
   } catch (error) {
     sendError(res, error, 'Erro na busca por ISBN')
   }

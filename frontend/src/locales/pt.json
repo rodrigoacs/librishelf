@@ -108,7 +108,7 @@
   },
   "bookForm": {
     "editTitle": "Editar livro",
-    "newSubtitle": "Busque pelo ISBN, pela câmera ou pelo título, ou preencha à mão.",
+    "newSubtitle": "Encontre o livro e confirme. O resto o Librishelf preenche.",
     "isbn": "ISBN",
     "title": "Título",
     "authors": "Autores",
@@ -883,16 +883,10 @@
     "tapAgain": "Escolha de novo a mesma estrela para tirar a nota."
   },
   "isbn": {
-    "search": "Buscar",
-    "hint": "Digite o ISBN e clique em Buscar para preencher os dados automaticamente.",
-    "found": "Dados encontrados no Open Library. Confira antes de salvar: só os campos vazios foram preenchidos.",
     "not_found": "Não encontramos este ISBN. Preencha os dados à mão.",
-    "error": "A busca está indisponível agora. Preencha os dados à mão ou tente mais tarde.",
-    "invalid": "Este ISBN não é válido. Confira os dígitos.",
-    "foundShort": "Encontrado"
+    "invalid": "Este ISBN não é válido. Confira os dígitos."
   },
   "scanner": {
-    "open": "Ler o código de barras com a câmera",
     "title": "Ler código de barras",
     "starting": "Abrindo a câmera…",
     "hint": "Aponte para o código de barras atrás do livro (o que começa com 978 ou 979).",
@@ -910,17 +904,21 @@
     "detected": "ISBN {isbn}"
   },
   "bookSearch": {
-    "modeLabel": "Como encontrar o livro",
-    "byIsbn": "ISBN",
-    "byTitle": "Título ou autor",
-    "label": "Título ou autor",
-    "hint": "Ex.: Dom Casmurro, ou Machado de Assis. Escolha um resultado para preencher o formulário.",
+    "label": "Buscar livro para adicionar",
+    "hint": "O ISBN pode ter hífens ou não.",
     "searching": "Buscando…",
     "found": "Nenhum resultado | 1 resultado | {n} resultados",
     "empty": "Nada encontrado para “{q}”. Tente outras palavras ou preencha à mão.",
     "error": "A busca está indisponível agora. Tente de novo ou preencha à mão.",
     "noIsbn": "sem ISBN",
-    "source": "Resultados do Open Library"
+    "source": "Resultados do Open Library",
+    "placeholder": "Título, autor ou ISBN",
+    "owned": "Você já tem este livro",
+    "where": "Onde ele entra",
+    "alreadyRead": "Já li",
+    "manual": "Não achou? Preencher à mão",
+    "back": "Voltar à busca",
+    "add": "Adicionar {title}"
   },
   "progress": {
     "label": "Progresso da leitura",

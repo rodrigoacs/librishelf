@@ -108,7 +108,7 @@
   },
   "bookForm": {
     "editTitle": "Edit book",
-    "newSubtitle": "Search by ISBN, camera or title, or fill it in by hand.",
+    "newSubtitle": "Find the book and confirm. Librishelf fills in the rest.",
     "isbn": "ISBN",
     "title": "Title",
     "authors": "Authors",
@@ -883,16 +883,10 @@
     "tapAgain": "Choose the same star again to remove the rating."
   },
   "isbn": {
-    "search": "Look up",
-    "hint": "Type the ISBN and click Look up to fill in the details automatically.",
-    "found": "Found on Open Library. Check before saving: only empty fields were filled.",
     "not_found": "We couldn't find this ISBN. Fill in the details by hand.",
-    "error": "Lookup is unavailable right now. Fill in the details by hand or try later.",
-    "invalid": "This ISBN isn't valid. Check the digits.",
-    "foundShort": "Found"
+    "invalid": "This ISBN isn't valid. Check the digits."
   },
   "scanner": {
-    "open": "Scan the barcode with the camera",
     "title": "Scan barcode",
     "starting": "Opening the camera…",
     "hint": "Point at the barcode on the back of the book (the one starting with 978 or 979).",
@@ -910,17 +904,21 @@
     "detected": "ISBN {isbn}"
   },
   "bookSearch": {
-    "modeLabel": "How to find the book",
-    "byIsbn": "ISBN",
-    "byTitle": "Title or author",
-    "label": "Title or author",
-    "hint": "E.g. Dune, or Frank Herbert. Pick a result to fill in the form.",
+    "label": "Search for a book to add",
+    "hint": "The ISBN can have hyphens or not.",
     "searching": "Searching…",
     "found": "No results | 1 result | {n} results",
     "empty": "Nothing found for “{q}”. Try other words or fill it in by hand.",
     "error": "Search is unavailable right now. Try again or fill it in by hand.",
     "noIsbn": "no ISBN",
-    "source": "Results from Open Library"
+    "source": "Results from Open Library",
+    "placeholder": "Title, author or ISBN",
+    "owned": "You already have this book",
+    "where": "Where it goes",
+    "alreadyRead": "Already read",
+    "manual": "Can't find it? Fill in by hand",
+    "back": "Back to search",
+    "add": "Add {title}"
   },
   "progress": {
     "label": "Reading progress",

@@ -2,6 +2,13 @@
 // Parte de database/queries.js, que reexporta todos os grupos.
 
 export const LIBRARY_QUERIES = {
+  // Livros da pessoa com algum destes ISBN-13 ou obras do Open Library
+  OWNED_AMONG: `
+    SELECT id, isbn13, ol_work_key
+    FROM librishelf.books
+    WHERE user_id = $1 AND (isbn13 = ANY($2::text[]) OR ol_work_key = ANY($3::text[]))
+    ORDER BY id
+  `,
   BASE_SELECT: `
     SELECT
       b.id AS book_id,

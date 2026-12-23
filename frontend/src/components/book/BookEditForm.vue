@@ -1,14 +1,25 @@
 <template>
-  <form
-    class="book-form"
-    novalidate
-    :aria-labelledby="`${idPrefix}-heading`"
+  <BookFormShell
+    :heading-id="`${idPrefix}-heading`"
+    :title="isCreate ? t('home.addBook') : t('bookForm.editTitle')"
     @submit.prevent="submit"
   >
-    <header class="form-header">
-      <h2 :id="`${idPrefix}-heading`">{{ isCreate ? t('home.addBook') : t('bookForm.editTitle') }}</h2>
-      <p v-if="isCreate">{{ t('bookForm.newSubtitle') }}</p>
-    </header>
+    <template
+      v-if="isCreate"
+      #header
+    >
+      <button
+        type="button"
+        class="link-btn tall back-btn"
+        @click="requestBack"
+      >
+        <i
+          class="pi pi-chevron-left"
+          aria-hidden="true"
+        ></i>
+        {{ t('bookSearch.back') }}
+      </button>
+    </template>
 
     <div class="form-scroll">
       <aside class="cover-column">
@@ -22,98 +33,6 @@
       </aside>
 
       <div class="fields-column">
-        <!-- Novo livro: achar os dados pelo ISBN (digitado ou lido pela câmera) ou pelo título -->
-        <div
-          v-if="isCreate"
-          class="finder-tabs"
-          role="group"
-          :aria-label="t('bookSearch.modeLabel')"
-        >
-          <PillButton
-            icon="pi pi-barcode"
-            :label="t('bookSearch.byIsbn')"
-            :active="findMode === 'isbn'"
-            @click="setFindMode('isbn')"
-          />
-          <PillButton
-            icon="pi pi-search"
-            :label="t('bookSearch.byTitle')"
-            :active="findMode === 'title'"
-            @click="setFindMode('title')"
-          />
-        </div>
-
-        <BookSearch
-          v-if="isCreate && findMode === 'title'"
-          ref="bookSearch"
-          :id-prefix="idPrefix"
-          :initial-query="form.title"
-          @select="applySearchResult"
-        />
-
-        <div
-          v-else
-          class="isbn-row"
-          :class="{ single: !isCreate || isbnFoundHere }"
-        >
-          <TextField
-            :id="`${idPrefix}-isbn`"
-            ref="isbnField"
-            v-model="form.isbn"
-            :label="t('bookForm.isbn')"
-            inputmode="numeric"
-            :error="errors.isbn"
-            maxlength="32"
-            :hint="isCreate ? lookupMessage : ''"
-            hint-live
-            :input-attrs="isCreate ? { onKeydown: onIsbnKeydown, enterkeyhint: 'search' } : {}"
-          >
-            <template
-              v-if="isCreate && (canScan || isbnFoundHere)"
-              #suffix
-            >
-              <!-- "✓ Encontrado" dentro do campo depois da busca pelo ISBN -->
-              <span
-                v-if="isbnFoundHere"
-                class="isbn-found"
-              >
-                <i
-                  class="pi pi-check"
-                  aria-hidden="true"
-                ></i>
-                {{ t('isbn.foundShort') }}
-              </span>
-              <span
-                v-if="canScan"
-                class="scan-btn"
-              >
-                <IconButton
-                  icon="pi pi-camera"
-                  :label="t('scanner.open')"
-                  title
-                  @click="scannerOpen = true"
-                />
-              </span>
-            </template>
-          </TextField>
-          <AppButton
-            v-if="isCreate && !isbnFoundHere"
-            type="button"
-            :label="t('isbn.search')"
-            icon="pi pi-search"
-            class="btn-outlined isbn-btn"
-            :loading="lookingUp"
-            :disabled="!form.isbn.trim()"
-            @click="lookupIsbn"
-          />
-        </div>
-
-        <BarcodeScanner
-          v-if="isCreate && canScan"
-          v-model:visible="scannerOpen"
-          @detected="onScanned"
-        />
-
         <TextField
           :id="`${idPrefix}-title`"
           v-model="form.title"
@@ -132,6 +51,15 @@
           :label="t('bookForm.authors')"
           :error="errors.authors"
           required
+        />
+
+        <TextField
+          :id="`${idPrefix}-isbn`"
+          v-model="form.isbn"
+          :label="t('bookForm.isbn')"
+          inputmode="numeric"
+          :error="errors.isbn"
+          maxlength="32"
         />
 
         <BookAboutFields
@@ -156,7 +84,7 @@
       </div>
     </div>
 
-    <footer class="form-footer">
+    <template #footer>
       <AppButton
         type="button"
         :label="t('common.cancel')"
@@ -171,27 +99,24 @@
         class="btn-primary"
         :loading="saving"
       />
-    </footer>
-  </form>
+    </template>
+  </BookFormShell>
 </template>
 
 <script setup>
 import { scrollBehavior } from '../../utils/motion.js'
-import { computed, nextTick, reactive, ref, watch, onBeforeUnmount, onMounted } from 'vue'
+import { computed, nextTick, reactive, ref, watch, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppButton from '../ui/AppButton.vue'
-import { useBookLookup } from '../../composables/useBookLookup.js'
+import { useCreateBook } from '../../composables/useCreateBook.js'
 import { useToast } from '../../services/toast.js'
 import { useConfirm, confirmDiscard } from '../../services/confirm.js'
 import { formSnapshot, hasChanges } from '../../utils/formState.js'
 import api from '../../services/api.js'
 import AuthorsInput from '../AuthorsInput.vue'
 import TextField from '../form/TextField.vue'
-import PillButton from '../form/PillButton.vue'
 import CoverDrop from '../form/CoverDrop.vue'
-import IconButton from '../form/IconButton.vue'
-import BookSearch from './BookSearch.vue'
-import BarcodeScanner from './BarcodeScanner.vue'
+import BookFormShell from './BookFormShell.vue'
 import BookAboutFields from './BookAboutFields.vue'
 import BookReadingFields from './BookReadingFields.vue'
 import { toApiDate } from '../../utils/dates.js'
@@ -199,18 +124,16 @@ import { statusOf } from '../../utils/readingStatus.js'
 import { validateImageFile, createPreviewHandle } from '../../utils/files.js'
 import { coverUrl } from '../../utils/covers.js'
 import { fieldErrorFromApi, FIELD_ORDER } from '../../utils/bookFormErrors.js'
-import { blankBookForm, createBookData, updateBookPayload, validateBookForm } from '../../utils/bookForm.js'
+import { blankBookForm, updateBookPayload, validateBookForm } from '../../utils/bookForm.js'
 
 /**
- * Formulário de livro, o mesmo no "Novo livro" e na edição.
- *   mode="create": POST /library (+ status de leitura, se escolhido)
+ * Formulário de livro completo: preencher à mão um livro novo ou editar.
+ *   mode="create": começa do `draft` da busca (BookQuickAdd), se houver
  *   mode="edit":   PUT /library/:id (+ status e capa, se mudaram)
- * Emite 'saved' com o resultado e 'cancel'.
+ * Emite 'saved' com o resultado, 'cancel' e 'back' (voltar à busca).
  *
- * Seções: busca por ISBN/título (aqui, porque no celular cada peça entra
- * numa posição da grade; lógica em composables/useBookLookup.js),
- * BookAboutFields ("Sobre o livro") e BookReadingFields ("Sua leitura").
- * Regras sem Vue (validação, corpo do envio) em utils/bookForm.js.
+ * Seções: BookAboutFields ("Sobre o livro") e BookReadingFields ("Sua
+ * leitura"). Regras sem Vue (validação, corpo do envio) em utils/bookForm.js.
  */
 const props = defineProps({
   mode: { type: String, default: 'create' },
@@ -222,14 +145,15 @@ const props = defineProps({
   idPrefix: { type: String, default: 'book-form' },
   // Pergunta antes de salvar (usado na edição)
   confirmMessage: { type: String, default: '' },
-  // Novo livro: começar pela busca por título (onboarding)
-  initialFindMode: { type: String, default: 'isbn' }
+  // Novo livro: o que a busca achou ({ form, status, statusDate, openLibrary })
+  draft: { type: Object, default: null }
 })
 
-const emit = defineEmits(['saved', 'cancel'])
+const emit = defineEmits(['saved', 'cancel', 'back'])
 const { t } = useI18n()
 const toast = useToast()
 const confirm = useConfirm()
+const createBook = useCreateBook()
 
 const isCreate = computed(() => props.mode === 'create')
 
@@ -240,8 +164,6 @@ const initialStatus = ref('none')
 const initialStatusDate = ref(null)
 const errors = reactive({})
 const saving = ref(false)
-const isbnField = ref(null)
-const bookSearch = ref(null)
 
 function load() {
   const source = props.initial || {}
@@ -263,9 +185,13 @@ function load() {
   const date = initialStatus.value === 'read' ? source.read_date : initialStatus.value === 'reading' ? source.started_at : null
   initialStatusDate.value = date ? new Date(date) : null
   statusDate.value = initialStatusDate.value
+  if (isCreate.value && props.draft) {
+    Object.assign(form, props.draft.form)
+    status.value = props.draft.status
+    statusDate.value = props.draft.statusDate
+  }
   clearErrors()
   clearCover()
-  resetLookup()
   initialSnapshot = currentSnapshot()
 }
 
@@ -296,6 +222,10 @@ async function requestCancel() {
   if (await confirmLeave()) emit('cancel')
 }
 
+async function requestBack() {
+  if (await confirmLeave()) emit('back')
+}
+
 function clearErrors() {
   Object.keys(errors).forEach(key => { delete errors[key] })
 }
@@ -321,12 +251,16 @@ function onCoverSelect(file) {
   delete errors.cover
   selectedFile.value = file
   filePreviewUrl.value = preview.set(file)
-  lookup.coverId = null
 }
+
+// As chaves e a capa achadas na busca só valem enquanto o ISBN for o mesmo
+const openLibrary = computed(() => (
+  props.draft?.openLibrary && props.draft.form.isbn === form.isbn.trim() ? props.draft.openLibrary : null
+))
 
 const coverPreview = computed(() => {
   if (filePreviewUrl.value) return filePreviewUrl.value
-  if (lookup.coverId) return api.isbnCoverUrl(lookup.coverId)
+  if (openLibrary.value?.coverId) return api.isbnCoverUrl(openLibrary.value.coverId)
   // Sem capa (cover_version null): mostra o espaço vazio de "enviar capa"
   if (!isCreate.value && props.bookId) return coverUrl(props.bookId, props.coverVersion) || ''
   return ''
@@ -334,37 +268,15 @@ const coverPreview = computed(() => {
 
 const coverCaption = computed(() => {
   if (selectedFile.value) return selectedFile.value.name
-  if (lookup.coverId) return t('bookForm.cover.fromIsbn')
+  if (openLibrary.value?.coverId) return t('bookForm.cover.fromIsbn')
   return ''
 })
 
 onBeforeUnmount(() => preview.clear())
 
-// ISBN, câmera e título
-
-const {
-  lookup,
-  lookingUp,
-  resetLookup,
-  lookupMatchesForm,
-  isbnFoundHere,
-  lookupMessage,
-  onIsbnKeydown,
-  lookupIsbn,
-  findMode,
-  scannerOpen,
-  canScan,
-  setFindMode,
-  onScanned,
-  applySearchResult
-} = useBookLookup({ form, errors, selectedFile, isbnField, bookSearch, isCreate })
-
-onMounted(() => {
-  if (isCreate.value && props.initialFindMode === 'title') setFindMode('title')
-})
-
 // Validação
 
+watch(() => form.isbn, () => { delete errors.isbn })
 watch(() => form.title, () => { delete errors.title })
 watch(() => form.authorNames, () => { delete errors.authors })
 watch(() => form.series_index, () => { delete errors.seriesIndex })
@@ -487,32 +399,13 @@ async function applyStatus(bookId) {
 }
 
 async function create() {
-  const data = createBookData(form, {
-    readDate: readDateToSend(),
-    openLibrary: lookupMatchesForm() ? lookup : null,
+  emit('saved', await createBook({
+    form,
+    status: status.value,
+    statusDate: statusDate.value,
+    openLibrary: openLibrary.value,
     cover: selectedFile.value
-  })
-  const result = await api.createBook(data)
-
-  // "Quero ler" e "Lendo" vão por PATCH /library/:id/status (o POST só conhece a data de leitura)
-  let statusSaved = true
-  if (status.value === 'want' || status.value === 'reading') {
-    try {
-      await applyStatus(result.bookId)
-    } catch {
-      statusSaved = false
-    }
-  }
-
-  const expectedCover = selectedFile.value || data.has('olCoverId')
-  if (!statusSaved) {
-    toast.add({ severity: 'warn', detail: t('bookForm.statusNotSaved'), life: 6000 })
-  } else if (expectedCover && result?.coverSaved === false) {
-    toast.add({ severity: 'warn', detail: t('book.cover_not_saved'), life: 6000 })
-  } else {
-    toast.add({ severity: 'success', detail: t('book.toast_added'), life: 3000 })
-  }
-  emit('saved', result)
+  }))
 }
 
 async function update() {
@@ -547,14 +440,6 @@ defineExpose({ focusNotes, isDirty, confirmLeave })
 </script>
 
 <style scoped>
-.book-form {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  height: 100%;
-  max-height: inherit;
-}
-
 .form-scroll {
   flex: 1;
   min-height: 0;
@@ -578,69 +463,8 @@ defineExpose({ focusNotes, isDirty, confirmLeave })
   min-width: 0;
 }
 
-/* Título fora da área que rola, com espaço para o X do canto */
-.form-header {
-  flex-shrink: 0;
-  padding: var(--space-6) 4rem var(--space-4) var(--space-7);
-  border-bottom: 1px solid var(--border-color);
-}
-
-.form-header h2 {
-  font-family: var(--font-display);
-  font-size: var(--fs-2xl);
-  font-weight: 700;
-  margin: 0;
-  line-height: 1.15;
-  color: var(--text-primary);
-}
-
-.form-header p {
-  margin: var(--space-1) 0 0;
-  color: var(--text-secondary);
-  font-size: var(--fs-md);
-}
-
-.isbn-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--space-2);
-  align-items: start;
-}
-
-.finder-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-bottom: -0.35rem;
-}
-
-.scan-btn {
-  display: inline-flex;
-  margin-right: var(--space-1);
-}
-
-.isbn-row.single {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.isbn-btn.btn {
-  height: 3.25rem;
-  border-radius: var(--radius-md);
-}
-
-/* Rodapé fora da área que rola: Salvar sempre à vista */
-.form-footer {
-  flex-shrink: 0;
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-7);
-  border-top: 1px solid var(--border-color);
-  background: var(--bg-panel);
-}
-
-.form-footer :deep(.btn-secondary.btn-text) {
-  color: var(--text-secondary);
+.back-btn {
+  gap: var(--space-1);
 }
 
 @media (max-width: 1023.98px) {
@@ -654,49 +478,11 @@ defineExpose({ focusNotes, isDirty, confirmLeave })
   .cover-column {
     position: static;
   }
-
-  .form-header {
-    padding: var(--space-4) 3.75rem var(--space-3) var(--space-5);
-  }
-
-  .form-header h2 {
-    font-size: var(--fs-xl);
-  }
-
-  .form-header p {
-    font-size: var(--fs-sm);
-  }
-
-  .form-footer {
-    padding: 0.75rem 1.25rem calc(0.75rem + env(safe-area-inset-bottom));
-  }
-
-  .form-footer :deep(.btn) {
-    white-space: nowrap;
-  }
-
-  .form-footer :deep(.btn-primary) {
-    flex: 1;
-  }
-
-  .form-footer :deep(.btn-primary .btn-icon) {
-    display: none;
-  }
 }
 
 /* Celular (folha de baixo): capa pequena ao lado do título e dos autores,
-   como no trailer; o botão de salvar fica preso no rodapé da folha (o X e o
-   puxar para baixo cancelam, então o "Cancelar" sai). */
+   como no trailer. */
 @media (max-width: 639.98px) {
-  .form-header {
-    padding: 0 3.25rem var(--space-3) var(--space-4);
-    border-bottom: none;
-  }
-
-  .form-header p {
-    display: none;
-  }
-
   .form-scroll {
     grid-template-columns: 76px minmax(0, 1fr);
     gap: var(--space-4) var(--space-3);
@@ -711,15 +497,6 @@ defineExpose({ focusNotes, isDirty, confirmLeave })
   .fields-column > * {
     grid-column: 1 / -1;
     order: 6;
-  }
-
-  .fields-column > .finder-tabs {
-    order: 1;
-  }
-
-  .fields-column > .isbn-row,
-  .fields-column > :deep(.book-search) {
-    order: 2;
   }
 
   .cover-column {
@@ -746,41 +523,6 @@ defineExpose({ focusNotes, isDirty, confirmLeave })
     height: 1px;
     overflow: hidden;
     clip: rect(0, 0, 0, 0);
-  }
-
-  .form-footer {
-    padding: var(--space-3) var(--space-4);
-    border-top: 1px solid var(--border-color);
-    background: var(--bg-panel);
-  }
-
-  .form-footer :deep(.btn-text.btn-secondary) {
-    display: none;
-  }
-
-  .form-footer :deep(.btn-primary) {
-    flex: 1;
-    min-height: 48px;
-  }
-}
-
-/* "✓ Encontrado" dentro do campo do ISBN */
-.isbn-found {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  margin-right: var(--space-1);
-  color: var(--success-strong, var(--success));
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  white-space: nowrap;
-  animation: isbn-found-in var(--dur-spring) var(--ease-spring);
-}
-
-@keyframes isbn-found-in {
-  from {
-    opacity: 0;
-    transform: scale(0.7);
   }
 }
 </style>
