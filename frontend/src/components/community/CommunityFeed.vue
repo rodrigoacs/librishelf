@@ -155,9 +155,7 @@ async function load({ append = false } = {}) {
   }
 }
 
-const isEmpty = computed(() => events.value.length === 0)
-
-defineExpose({ load, isEmpty })
+defineExpose({ load })
 </script>
 
 <style scoped>

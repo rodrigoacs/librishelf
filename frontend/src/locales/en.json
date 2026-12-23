@@ -1043,7 +1043,6 @@
     "subtitle": "What the people you follow are reading.",
     "activity_off": "You don't accept followers, so nobody sees your activity. You can still follow others. To change it, go to {settings}.",
     "tab_feed": "Feed",
-    "tab_requests": "Requests",
     "tab_following": "Following",
     "tab_followers": "Followers",
     "load_error": "Couldn't load.",
@@ -1051,7 +1050,6 @@
     "event_read": "finished",
     "event_reread": "reread",
     "event_added": "added",
-    "no_requests": "No requests waiting.",
     "accept": "Accept",
     "reject": "Decline",
     "accepted": "{'@'}{name} now follows you.",
@@ -1070,8 +1068,10 @@
     "and_more": "and {n} more",
     "feed_empty_title": "Nothing here yet",
     "event_review": "reviewed",
-    "event_list": "created a list",
-    "list_books": "{n} book | {n} books"
+    "event_list": "created a list | created {n} lists",
+    "list_books": "{n} book | {n} books",
+    "requests_all": "See all",
+    "requests_less": "See fewer"
   },
   "forgot": {
     "title": "Forgot your password",

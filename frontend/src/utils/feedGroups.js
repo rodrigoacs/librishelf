@@ -36,9 +36,9 @@ export function groupFeed(events = []) {
       days.push(day)
     }
 
-    // Mesma pessoa + mesma ação no mesmo dia viram um item só; resenhas e
-    // listas (feed do celular) são sempre um cartão cada
-    const own = event.type === 'review' ? `|${event.review?.id}` : event.type === 'list' ? `|${event.list?.id}` : ''
+    // Mesma pessoa + mesma ação no mesmo dia viram um item só (listas também:
+    // "criou 2 listas"); a resenha é sempre um cartão, por causa do texto
+    const own = event.type === 'review' ? `|${event.review?.id}` : ''
     const actorKey = `${event.username}|${event.type}${own}`
     let item = day.byActor.get(actorKey)
     if (!item) {

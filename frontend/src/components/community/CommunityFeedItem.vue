@@ -48,8 +48,9 @@
     </div>
   </template>
 
-  <!-- Lista pública: quem criou e quando em cima, o nome da lista em serifa
-       e as capas em fila (numeradas se for ranking) -->
+  <!-- Listas públicas: quem criou e quando em cima; de cada lista, o nome em
+       serifa, as capas em fila (numeradas se for ranking) e a quantidade.
+       Várias no mesmo dia ficam lado a lado no mesmo cartão -->
   <template v-else-if="item.type === 'list'">
     <div class="feed-body">
       <div class="feed-head">
@@ -64,44 +65,60 @@
               :username="item.username"
               :is-public="item.isPublic"
             />
-            {{ ' ' + t('communityView.event_list') }}
+            {{ ' ' + t('communityView.event_list', { n: item.books.length }, item.books.length) }}
           </p>
-          <p class="feed-meta">{{ [ago, t('communityView.list_books', { n: book.list.count }, book.list.count)].filter(Boolean).join(' · ') }}</p>
+          <p class="feed-meta">{{ ago }}</p>
         </div>
       </div>
-      <p class="list-title">
-        <router-link
-          v-if="item.isPublic"
-          :to="{ name: 'public-list', params: { username: item.username, id: book.list.id } }"
-          class="list-link"
-        >{{ book.title }}</router-link>
-        <strong
-          v-else
-          class="book-title"
-        >{{ book.title }}</strong>
-      </p>
-      <ol
-        class="list-covers"
-        :class="{ ranked: book.list.ranked }"
+      <div
+        class="feed-lists"
+        :class="{ several: item.books.length > 1 }"
       >
-        <li
-          v-for="entry in book.list.books"
-          :key="entry.bookId"
+        <div
+          v-for="entry in item.books.slice(0, LISTS_SHOWN)"
+          :key="entry.list.id"
+          class="feed-list-block"
         >
-          <BookCover
-            :book-id="entry.bookId"
-            :version="entry.coverVersion"
-            :title="entry.title"
-            class="feed-cover"
-          />
-          <span
-            v-if="book.list.ranked"
-            class="rank"
-            aria-hidden="true"
-          >{{ entry.position }}</span>
-          <span class="sr-only">{{ entry.title }}</span>
-        </li>
-      </ol>
+          <p class="list-title">
+            <router-link
+              v-if="item.isPublic"
+              :to="{ name: 'public-list', params: { username: item.username, id: entry.list.id } }"
+              class="list-link"
+            >{{ entry.title }}</router-link>
+            <strong
+              v-else
+              class="book-title"
+            >{{ entry.title }}</strong>
+          </p>
+          <ol
+            class="list-covers"
+            :class="{ ranked: entry.list.ranked }"
+          >
+            <li
+              v-for="listed in item.books.length > 1 ? entry.list.books.slice(0, COVERS_SHOWN) : entry.list.books"
+              :key="listed.bookId"
+            >
+              <BookCover
+                :book-id="listed.bookId"
+                :version="listed.coverVersion"
+                :title="listed.title"
+                class="feed-cover"
+              />
+              <span
+                v-if="entry.list.ranked"
+                class="rank"
+                aria-hidden="true"
+              >{{ listed.position }}</span>
+              <span class="sr-only">{{ listed.title }}</span>
+            </li>
+          </ol>
+          <p class="feed-meta">{{ t('communityView.list_books', { n: entry.list.count }, entry.list.count) }}</p>
+        </div>
+      </div>
+      <p
+        v-if="item.books.length > LISTS_SHOWN"
+        class="feed-meta"
+      >{{ t('communityView.and_more', { n: item.books.length - LISTS_SHOWN }) }}</p>
     </div>
   </template>
 
@@ -206,6 +223,7 @@ const { t, locale } = useI18n()
 
 const MANY_SHOWN = 3
 const COVERS_SHOWN = 3
+const LISTS_SHOWN = 4
 
 const book = computed(() => props.item.books[0])
 // "há 2 horas" (cartão de lista)
@@ -270,7 +288,7 @@ function manySeparator(index) {
 }
 
 /* Cartão de lista: avatar de 32 px, "@usuario criou uma lista" e "há 2
-   horas · 5 livros" em cima; o nome da lista em serifa 19 */
+   horas" em cima; o nome da lista em serifa 19 */
 .feed-head {
   display: flex;
   align-items: center;
@@ -312,6 +330,47 @@ function manySeparator(index) {
   padding: 8px 8px 0 0;
   list-style: none;
   overflow: hidden;
+}
+
+.feed-lists.several {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 0 var(--space-4);
+}
+
+.feed-list-block {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Título em uma ou duas linhas: as capas ficam alinhadas embaixo */
+.feed-list-block .list-covers {
+  margin-top: auto;
+  padding-top: var(--space-3);
+}
+
+.feed-lists .feed-meta {
+  margin-top: var(--space-2);
+}
+
+.feed-lists.several .list-title {
+  font-size: var(--fs-body);
+}
+
+@media (max-width: 639.98px) {
+  .several .list-covers {
+    gap: 0;
+  }
+
+  .several .list-covers li + li {
+    margin-left: -8px;
+  }
+
+  .several .list-covers li .rank {
+    right: auto;
+    left: 2px;
+  }
 }
 
 .feed-rating {

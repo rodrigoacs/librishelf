@@ -54,39 +54,15 @@
         aria-labelledby="tab-feed"
         class="panel"
       >
-        <CommunityFeed ref="feed" />
-      </section>
-
-      <section
-        v-show="activeTab === 'requests'"
-        id="panel-requests"
-        role="tabpanel"
-        aria-labelledby="tab-requests"
-        class="panel"
-      >
-        <PeopleList
-          v-bind="connectionsState"
+        <FollowRequests
+          v-if="connections.requests.length"
           :people="connections.requests"
-          empty-icon="pi pi-user-plus"
-          :empty-title="t('communityView.no_requests')"
-          @retry="loadConnections"
-        >
-          <template #actions="{ person }">
-            <AppButton
-              :label="t('communityView.accept')"
-              icon="pi pi-check"
-              class="btn-sm btn-primary"
-              :loading="busy === person.username"
-              @click="act(person.username, () => api.acceptRequest(person.username), 'communityView.accepted')"
-            />
-            <AppButton
-              :label="t('communityView.reject')"
-              class="btn-sm btn-outlined btn-secondary"
-              :disabled="busy === person.username"
-              @click="act(person.username, () => api.rejectRequest(person.username), 'communityView.rejected')"
-            />
-          </template>
-        </PeopleList>
+          :busy="busy"
+          :expanded="route.query.tab === 'requests'"
+          @accept="name => act(name, () => api.acceptRequest(name), 'communityView.accepted')"
+          @reject="name => act(name, () => api.rejectRequest(name), 'communityView.rejected')"
+        />
+        <CommunityFeed ref="feed" />
       </section>
 
       <section
@@ -172,6 +148,7 @@ import AppTabs from '../components/ui/AppTabs.vue'
 import AppButton from '../components/ui/AppButton.vue'
 import AppDialog from '../components/ui/AppDialog.vue'
 import PageAction from '../components/ui/PageAction.vue'
+import FollowRequests from '../components/community/FollowRequests.vue'
 import CommunityFeed from '../components/community/CommunityFeed.vue'
 import CommunityDiscover from '../components/community/CommunityDiscover.vue'
 import PeopleList from '../components/community/PeopleList.vue'
@@ -181,7 +158,8 @@ const toast = useToast()
 const confirm = useConfirm()
 
 const route = useRoute()
-const activeTab = ref(['feed', 'requests', 'following', 'followers'].includes(route.query.tab) ? route.query.tab : 'feed')
+// ?tab=requests (aviso do Início) abre o feed com os pedidos à mostra
+const activeTab = ref(['feed', 'following', 'followers'].includes(route.query.tab) ? route.query.tab : 'feed')
 // ?tab=discover (link do Início) abre direto a janela de Encontrar leitores
 const discoverOpen = ref(route.query.tab === 'discover')
 const feed = ref(null)
@@ -191,15 +169,14 @@ const connectionsLoaded = ref(false)
 const connectionsError = ref(false)
 const busy = ref('')
 
-// Feed · Seguindo · Seguidores · Pedidos (n), em controle segmentado
+// Os pedidos ficam em cima do feed, não numa aba
 const tabs = computed(() => [
   { key: 'feed', label: t('communityView.tab_feed') },
   { key: 'following', label: t('communityView.tab_following') },
-  { key: 'followers', label: t('communityView.tab_followers') },
-  { key: 'requests', label: t('communityView.tab_requests'), count: connections.value.requests.length }
+  { key: 'followers', label: t('communityView.tab_followers') }
 ])
 
-// As três abas de conexões carregam juntas (uma chamada só)
+// Seguindo, seguidores e pedidos carregam juntos (uma chamada só)
 const connectionsState = computed(() => ({
   skeleton: connectionsLoading.value && !connectionsLoaded.value,
   error: connectionsError.value,
@@ -259,7 +236,6 @@ const pull = usePullToRefresh(async () => {
 onMounted(async () => {
   await Promise.all([feed.value.load(), loadConnections()])
   refreshPendingRequests({ force: true })
-  if (!discoverOpen.value && connections.value.requests.length > 0 && feed.value.isEmpty) activeTab.value = 'requests'
 })
 </script>
 
