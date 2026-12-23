@@ -1,6 +1,7 @@
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 import { GESTURE, refreshPull } from '../utils/motion.js'
 import { useIsPhone } from './useIsPhone.js'
+import { whileOnScreen } from './useKeptScreen.js'
 
 /**
  * Puxar para atualizar (só no celular): com a página no topo, arrastar para
@@ -97,15 +98,18 @@ export function usePullToRefresh(onRefresh) {
     document.documentElement.classList.toggle('has-pull-refresh', on)
   }
 
-  onMounted(() => {
+  let onScreen = false
+  whileOnScreen(() => {
+    onScreen = true
     for (const [name, fn] of listeners) window.addEventListener(name, fn, { passive: true })
     sync(phone.value)
-  })
-  watch(phone, sync)
-  onBeforeUnmount(() => {
+  }, () => {
+    onScreen = false
+    reset()
     for (const [name, fn] of listeners) window.removeEventListener(name, fn)
     sync(false)
   })
+  watch(phone, value => { if (onScreen) sync(value) })
 
   return { offset, progress, status, dragging }
 }

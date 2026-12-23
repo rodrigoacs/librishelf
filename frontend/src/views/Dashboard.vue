@@ -41,7 +41,7 @@
       v-else-if="loadError"
       variant="error"
       :title="$t('dashboard.loadError')"
-      @action="loadStats"
+      @action="loadStats()"
     />
 
     <div
@@ -49,11 +49,12 @@
       class="dashboard-content"
     >
       <AppTabs
-        v-model="tab"
+        :model-value="tab"
         :tabs="tabs"
         segmented
         :label="t('dashboard.title')"
         class="dashboard-tabs"
+        @update:model-value="selectTab"
       />
 
       <section
@@ -180,7 +181,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '../components/ui/PageHeader.vue'
@@ -200,6 +201,7 @@ import RankingList from '../components/dashboard/RankingList.vue'
 import ProStats from '../components/dashboard/ProStats.vue'
 import api from '../services/api.js'
 import { useIsPhone } from '../composables/useIsPhone.js'
+import { onReturn } from '../composables/useKeptScreen.js'
 import { dateTag, monthNames } from '../utils/dates.js'
 import { pagesLeft } from '../utils/readingProgress.js'
 
@@ -262,10 +264,14 @@ const tabs = computed(() => TABS.map(key => ({
   key,
   label: key === 'year' && year.value !== CURRENT_YEAR ? String(year.value) : t(`dashboard.tab.${key}`)
 })))
-const tab = computed({
-  get: () => (TABS.includes(route.query.tab) ? route.query.tab : 'year'),
-  set: key => router.replace({ query: { ...route.query, tab: key === 'year' ? undefined : key } })
-})
+const tabFromUrl = () => (TABS.includes(route.query.tab) ? route.query.tab : 'year')
+const tab = ref(tabFromUrl())
+// Só com o Painel aberto: guardado na memória, a URL é a de outra tela
+watch(() => route.fullPath, () => { if (route.name === 'dashboard') tab.value = tabFromUrl() })
+
+function selectTab(key) {
+  router.replace({ query: { ...route.query, tab: key === 'year' ? undefined : key } })
+}
 
 const number = value => Number(value || 0).toLocaleString(dateTag(locale.value))
 const average = value => Number(value).toLocaleString(dateTag(locale.value), { minimumFractionDigits: 1, maximumFractionDigits: 1 })
@@ -301,17 +307,21 @@ async function loadStory() {
   }
 }
 
-async function loadStats() {
-  loading.value = true
-  loadError.value = false
-  story.value = null
+// silent: atualiza por trás, com os números de antes na tela
+async function loadStats({ silent = false } = {}) {
+  const asked = year.value
+  if (!silent) {
+    loading.value = true
+    loadError.value = false
+    story.value = null
+  }
   try {
-    const [result] = await Promise.all([api.getDashboardStats(year.value), loadStory(), loadNext()])
-    stats.value = result
+    const [result] = await Promise.all([api.getDashboardStats(asked), loadStory(), loadNext()])
+    if (asked === year.value) stats.value = result
   } catch {
-    loadError.value = true
+    if (!silent) loadError.value = true
   } finally {
-    loading.value = false
+    if (!silent) loading.value = false
   }
 }
 
@@ -322,7 +332,9 @@ async function changeYear(value) {
   await loadStats()
 }
 
-onMounted(loadStats)
+onMounted(() => loadStats())
+// Voltou para o Painel, que ficou na memória
+onReturn(() => { if (!loading.value) loadStats({ silent: !loadError.value }) })
 </script>
 
 <style scoped>

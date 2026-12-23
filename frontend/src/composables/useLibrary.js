@@ -103,8 +103,9 @@ export function useLibrary() {
   let searchTimeout = null
 
   /**
-   * pagesWanted > 1 (voltar para a Biblioteca): carrega de uma vez as páginas
-   * que já estavam na tela, até MAX_LIMIT livros por requisição.
+   * pagesWanted > 1 (voltar para a Biblioteca): carrega as páginas que já
+   * estavam na tela, até MAX_LIMIT livros por requisição, e só troca a lista
+   * com todas em mãos (trocar aos poucos encolhia a página e a rolagem pulava).
    */
   async function fetchBooks(isLoadMore = false, pagesWanted = 1) {
     if (isLoadMore) {
@@ -131,23 +132,30 @@ export function useLibrary() {
 
     try {
       const params = buildParams({ ...filters.value, page: nextPage, limit: pageSize * chunk })
-      if (!isLoadMore) params.counts = 1
-      const response = await api.getBooks(params, { signal: controller.signal })
+      const response = await api.getBooks(isLoadMore ? params : { ...params, counts: 1 }, { signal: controller.signal })
 
       if (currentRequest !== requestId) return
 
+      const result = response.result || []
+      let batches = 1
+      while (!isLoadMore && batches * chunk < pagesWanted && result.length < response.total) {
+        const more = await api.getBooks({ ...params, page: batches + 1 }, { signal: controller.signal })
+        if (currentRequest !== requestId) return
+        if (!more.result?.length) break
+        result.push(...more.result)
+        batches++
+      }
+
       // Várias páginas numa requisição só contam como as páginas 1…chunk
-      filters.value.page = nextPage + chunk - 1
+      filters.value.page = nextPage + chunk * batches - 1
       totalRecords.value = response.total || 0
 
       if (response.counts) stateCounts.value = response.counts
 
       if (isLoadMore) {
-        if (response.result?.length > 0) {
-          books.value.push(...response.result)
-        }
+        books.value.push(...result)
       } else {
-        books.value = response.result || []
+        books.value = result
       }
     } catch (err) {
       if (err.name === 'AbortError' || currentRequest !== requestId) return
@@ -168,13 +176,8 @@ export function useLibrary() {
   }
 
   /** Recarrega a lista com as mesmas páginas que estavam carregadas (voltar). */
-  async function restorePages(count) {
-    await fetchBooks(false, count)
-    while (filters.value.page < count && books.value.length < totalRecords.value && !error.value) {
-      const before = books.value.length
-      await fetchBooks(true)
-      if (books.value.length === before) break
-    }
+  function restorePages(count) {
+    return fetchBooks(false, count)
   }
 
   function cancelPendingSearch() {

@@ -68,10 +68,9 @@
           class="books-grid"
         >
           <BookItem
-            v-for="(item, index) in books"
+            v-for="item in books"
             :key="item.book_id || item.id"
             :book="item"
-            :style="{ '--i': index % PAGE_STAGGER }"
             quick-actions
             open-in-url
             :selectable="selecting"
@@ -161,7 +160,7 @@
       v-if="openBookId"
       :key="openBookId"
       :book-id="openBookId"
-      :cover-version="openBookCoverVersion"
+      :cover-version="openBookPreview?.cover_version"
       :preview="openBookPreview"
       in-url
       :model-value="true"
@@ -174,7 +173,7 @@
 
 <script setup>
 import { scrollBehavior } from '../utils/motion.js'
-import { computed, nextTick, onMounted, onUnmounted, ref, watch, watchEffect } from 'vue'
+import { computed, nextTick, onDeactivated, onMounted, onUnmounted, ref, watch, watchEffect } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import LibraryHeader from '../components/LibraryHeader.vue'
@@ -190,6 +189,7 @@ import AppSkeleton from '../components/ui/AppSkeleton.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
 import { useLibrary, isFiltered } from '../composables/useLibrary.js'
 import { bookCreatedTick, setTabBarHidden } from '../services/appNav.js'
+import { onReturn, whileOnScreen } from '../composables/useKeptScreen.js'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -212,8 +212,6 @@ const {
   removeBookFromList
 } = useLibrary()
 
-// Cascata dos cards no celular: recomeça a cada página carregada (20 por página)
-const PAGE_STAGGER = 20
 const sentinel = ref(null)
 const header = ref(null)
 let observer = null
@@ -365,6 +363,8 @@ function setViewMode(mode) {
 // Filtros ⇄ URL nos dois sentidos, com replace para não encher o histórico.
 // O ?book= do livro aberto fica de fora da comparação e é mantido.
 watch([filters, viewMode], () => {
+  // Guardada atrás de outra aba, a tela não mexe na URL dos outros
+  if (route.name !== 'library') return
   const next = filtersToQuery(filters.value, viewMode.value)
   if (!sameQuery(withoutBook(route.query), next)) {
     const book = bookIdFromQuery(route.query)
@@ -377,20 +377,18 @@ watch(() => route.query, (query) => {
   if (sameQuery(withoutBook(query), filtersToQuery(filters.value, viewMode.value))) return
   const view = queryToView(query)
   if (view) viewMode.value = view
-  setFilters(queryToFilters(query))
+  if (!away) {
+    setFilters(queryToFilters(query))
+    return
+  }
+  // Voltou com outros filtros: não mostra os livros dos filtros antigos
+  books.value = []
+  loadFromRoute()
 })
 
 // Livro aberto na URL
 const openBookId = computed(() => (route.name === 'library' ? bookIdFromQuery(route.query) : null))
-const openBookCoverVersion = computed(() => {
-  const item = books.value.find(book => (book.book_id ?? book.id) === openBookId.value)
-  return item ? item.cover_version : undefined
-})
-
-const openBookPreview = computed(() => {
-  const item = books.value.find(book => (book.book_id ?? book.id) === openBookId.value)
-  return item ? { title: item.title, authors: item.authors } : null
-})
+const openBookPreview = computed(() => books.value.find(book => (book.book_id ?? book.id) === openBookId.value) ?? null)
 
 function openBook(id) {
   router.push({ query: withBook(route.query, id) })
@@ -408,9 +406,7 @@ onBeforeRouteLeave(() => {
   rememberPages(routeKey(route), filters.value.page)
 })
 
-onMounted(async () => {
-  window.addEventListener('keydown', onKeydown)
-  window.addEventListener('scroll', onWindowScroll, { passive: true })
+async function loadFromRoute() {
   // Filtros da URL (inclusive os que vêm de Autores/Editoras/Categorias) entram
   // no estado compartilhado: aparecem como chips e podem ser removidos.
   const pages = isHistoryReturn() ? recallPages(routeKey(route)) : 1
@@ -427,14 +423,37 @@ onMounted(async () => {
   } finally {
     release()
   }
+}
+
+onMounted(loadFromRoute)
+
+// Fica na memória ao trocar de aba (App.vue): na volta os livros já estão na
+// tela e a lista é atualizada por trás
+let away = false
+onDeactivated(() => {
+  away = true
+  selecting.value = false
+  selectedIds.value = new Set()
+  headerCollapsed.value = false
+})
+onReturn(() => {
+  away = false
+  // Os filtros da URL eram outros: a busca nova já saiu
+  if (!loading.value) restorePages(isHistoryReturn() ? filters.value.page : 1)
+  header.value?.reloadOptions()
 })
 
-onUnmounted(() => {
+whileOnScreen(() => {
+  window.addEventListener('keydown', onKeydown)
+  window.addEventListener('scroll', onWindowScroll, { passive: true })
+}, () => {
   window.removeEventListener('keydown', onKeydown)
   window.removeEventListener('scroll', onWindowScroll)
   if (scrollFrame) cancelAnimationFrame(scrollFrame)
-  if (observer) observer.disconnect()
+  scrollFrame = 0
 })
+
+onUnmounted(() => observer?.disconnect())
 </script>
 
 <style scoped>
@@ -526,23 +545,11 @@ onUnmounted(() => {
   }
 }
 
-/* Celular: cards entram em cascata (só os que acabaram de chegar: os que
-   já estavam na tela não animam de novo). Não bloqueia o toque. */
+/* Celular: os livros aparecem prontos. Em cascata a grade ficava vazia por um
+   instante depois do carregando. */
 @media (max-width: 639.98px) {
-  .books-grid > .book-card-wrapper {
-    animation: card-in var(--dur-medium) var(--ease-enter) both;
-    animation-delay: calc(min(var(--i, 0), 10) * var(--stagger));
-  }
-
   .book-list-enter-active {
     transition: none;
-  }
-}
-
-@keyframes card-in {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 14px, 0) scale(0.98);
   }
 }
 

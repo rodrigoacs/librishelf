@@ -66,9 +66,8 @@
         <li
           v-for="item in day.items"
           :key="item.key"
-          class="feed-item stagger-in"
+          class="feed-item"
           :class="`kind-${item.type}`"
-          :style="{ '--i': staggerIndex(item) }"
         >
           <CommunityFeedItem
             :item="item"
@@ -100,6 +99,7 @@
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import api from '../../services/api.js'
+import { isHistoryReturn } from '../../services/scrollRestore.js'
 import AppButton from '../ui/AppButton.vue'
 import AppSkeleton from '../ui/AppSkeleton.vue'
 import EmptyState from '../ui/EmptyState.vue'
@@ -120,14 +120,6 @@ const feedDays = computed(() => groupFeed(events.value))
 // O feed traz também resenhas e listas públicas (kinds=all), em cartões
 const FEED_KINDS = 'all'
 
-// Cascata só para o que acabou de chegar (a página seguinte não refaz a primeira)
-let staggerBase = 0
-const staggerOrder = new Map()
-function staggerIndex(item) {
-  if (!staggerOrder.has(item.key)) staggerOrder.set(item.key, staggerOrder.size)
-  return Math.max(0, staggerOrder.get(item.key) - staggerBase)
-}
-
 const shownSpoilers = ref(new Set())
 function revealSpoiler(reviewId) {
   shownSpoilers.value = new Set(shownSpoilers.value).add(reviewId)
@@ -139,12 +131,6 @@ async function load({ append = false } = {}) {
   try {
     const next = append ? page.value + 1 : 1
     const result = await api.getFeed(next, FEED_KINDS)
-    if (!append) {
-      staggerOrder.clear()
-      staggerBase = 0
-    } else {
-      staggerBase = staggerOrder.size
-    }
     events.value = append ? [...events.value, ...result.events] : result.events
     page.value = next
     hasMore.value = result.hasMore
@@ -155,7 +141,27 @@ async function load({ append = false } = {}) {
   }
 }
 
-defineExpose({ load })
+/**
+ * Atualiza por trás, sem carregando nem erro na tela. Com mais páginas
+ * abertas e o voltar do navegador, fica como está: encurtar o feed faria a
+ * rolagem pular.
+ */
+async function refresh() {
+  if (loading.value || (page.value > 1 && isHistoryReturn())) return
+  if (!events.value.length) return load()
+  try {
+    const result = await api.getFeed(1, FEED_KINDS)
+    if (loading.value) return
+    events.value = result.events
+    page.value = 1
+    hasMore.value = result.hasMore
+    error.value = false
+  } catch {
+    // Fica o que já estava na tela
+  }
+}
+
+defineExpose({ load, refresh })
 </script>
 
 <style scoped>

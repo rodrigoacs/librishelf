@@ -77,7 +77,7 @@
           :people="connections.following"
           empty-icon="pi pi-users"
           :empty-title="t('communityView.no_following')"
-          @retry="loadConnections"
+          @retry="loadConnections()"
         >
           <template #actions="{ person }">
             <span
@@ -106,7 +106,7 @@
           :people="connections.followers"
           empty-icon="pi pi-users"
           :empty-title="t('communityView.no_followers')"
-          @retry="loadConnections"
+          @retry="loadConnections()"
         >
           <template #actions="{ person }">
             <AppButton
@@ -126,7 +126,7 @@
     >
       <CommunityDiscover
         :active="discoverOpen"
-        @followed="loadConnections"
+        @followed="loadConnections()"
       />
     </AppDialog>
   </div>
@@ -142,6 +142,7 @@ import api from '../services/api.js'
 import { currentUser as user } from '../services/session.js'
 import { refreshPendingRequests } from '../services/social.js'
 import { usePullToRefresh } from '../composables/usePullToRefresh.js'
+import { onReturn } from '../composables/useKeptScreen.js'
 import PageHeader from '../components/ui/PageHeader.vue'
 import PullRefresh from '../components/ui/PullRefresh.vue'
 import AppTabs from '../components/ui/AppTabs.vue'
@@ -159,9 +160,16 @@ const confirm = useConfirm()
 
 const route = useRoute()
 // ?tab=requests (aviso do Início) abre o feed com os pedidos à mostra
-const activeTab = ref(['feed', 'following', 'followers'].includes(route.query.tab) ? route.query.tab : 'feed')
+const activeTab = ref('feed')
 // ?tab=discover (link do Início) abre direto a janela de Encontrar leitores
-const discoverOpen = ref(route.query.tab === 'discover')
+const discoverOpen = ref(false)
+
+function applyQueryTab() {
+  const asked = route.query.tab
+  if (asked) activeTab.value = ['following', 'followers'].includes(asked) ? asked : 'feed'
+  if (asked === 'discover') discoverOpen.value = true
+}
+applyQueryTab()
 const feed = ref(null)
 const connections = ref({ following: [], followers: [], requests: [] })
 const connectionsLoading = ref(true)
@@ -183,7 +191,7 @@ const connectionsState = computed(() => ({
   retrying: connectionsLoading.value
 }))
 
-async function loadConnections() {
+async function loadConnections({ silent = false } = {}) {
   connectionsLoading.value = true
   try {
     connections.value = await api.getConnections()
@@ -192,6 +200,7 @@ async function loadConnections() {
   } catch {
     // Sem nada carregado: erro na própria aba (antes, só um toast e a aba
     // dizia "ninguém"); com dados na tela, mantém e avisa
+    if (silent) return
     if (connectionsLoaded.value) toast.add({ severity: 'error', detail: t('communityView.load_error'), life: 4000 })
     else connectionsError.value = true
   } finally {
@@ -230,6 +239,14 @@ function confirmRemove(username) {
 // Puxar para atualizar (celular): feed, pedidos e quem segue
 const pull = usePullToRefresh(async () => {
   await Promise.all([feed.value.load(), loadConnections()])
+  refreshPendingRequests({ force: true })
+})
+
+// Voltou para a Comunidade, que ficou na memória: atualiza por trás
+onReturn(() => {
+  applyQueryTab()
+  feed.value?.refresh()
+  loadConnections({ silent: true })
   refreshPendingRequests({ force: true })
 })
 

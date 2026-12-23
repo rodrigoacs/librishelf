@@ -234,6 +234,7 @@ import { localDate, toApiDate } from '../../utils/dates.js'
 import { useDateTag } from '../../composables/useDateTag.js'
 import { computed, reactive, ref, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { onReturn } from '../../composables/useKeptScreen.js'
 import api from '../../services/api.js'
 import { usePlan } from '../../services/plan.js'
 import { useChartPalette } from '../../composables/useChartPalette.js'
@@ -439,6 +440,7 @@ function loadAll() {
 watch(() => props.year, () => { if (enabled.value) loadPace() })
 watch(enabled, on => { if (on && !pace.value) loadAll() })
 onMounted(loadAll)
+onReturn(loadAll)
 </script>
 
 <style scoped>

@@ -169,11 +169,9 @@
           <!-- Celular: um cartão inteiro e as outras leituras em linhas -->
           <div class="reading-grid">
             <ReadingNowCard
-              v-for="(book, index) in readingCards"
+              v-for="book in readingCards"
               :key="book.book_id"
               :book="book"
-              class="stagger-in"
-              :style="{ '--i': index }"
               @updated="reload"
             />
           </div>
@@ -363,6 +361,7 @@ import { currentUser } from '../services/session.js'
 import { useToast } from '../services/toast.js'
 import { useRouter } from 'vue-router'
 import { holdScroll } from '../services/scrollRestore.js'
+import { onReturn } from '../composables/useKeptScreen.js'
 import SearchField from '../components/ui/SearchField.vue'
 import { useIsPhone } from '../composables/useIsPhone.js'
 import HomeHighlights from '../components/home/HomeHighlights.vue'
@@ -444,7 +443,7 @@ async function loadRecommendations() {
   try {
     recommendations.value = (await api.getRecommendations()).map(rec => ({ ...rec, adding: false, added: false }))
   } catch {
-    recommendations.value = []
+    // Fica o que já estava na tela (nada, na primeira vez)
   }
 }
 
@@ -472,7 +471,7 @@ async function loadLoans() {
   try {
     loans.value = await api.getLoans('open')
   } catch {
-    loans.value = []
+    // Fica o que já estava na tela (nada, na primeira vez)
   }
 }
 
@@ -481,11 +480,14 @@ async function loadActivity() {
     const feed = await api.getFeed(1)
     events.value = (feed.events || []).slice(0, ACTIVITY_SIZE)
   } catch {
-    events.value = []
+    // Fica o que já estava na tela (nada, na primeira vez)
   }
 }
 
 const loadAll = () => Promise.all([reload(), loadLoans(), loadActivity(), loadRecommendations()])
+
+// Voltou para o Início, que ficou na memória: atualiza por trás
+onReturn(loadAll)
 
 // Puxar para atualizar (celular)
 const pull = usePullToRefresh(loadAll)

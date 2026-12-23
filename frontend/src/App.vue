@@ -25,7 +25,14 @@
         v-if="showNavigation && currentUser && currentUser.emailVerified === false"
         :email="currentUser.email"
       />
-      <router-view />
+      <router-view v-slot="{ Component }">
+        <KeepAlive
+          :key="calendarYear"
+          :include="keptScreens"
+        >
+          <component :is="Component" />
+        </KeepAlive>
+      </router-view>
     </main>
 
     <TermsUpdateDialog v-if="needsTerms" />
@@ -35,7 +42,7 @@
 </template>
 
 <script setup>
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import NavigationMenu from './components/NavigationMenu.vue'
@@ -62,6 +69,15 @@ const showNavigation = computed(() => {
   if (route.meta.public) return isAuthenticated.value
   return Boolean(route.meta.requiresAuth)
 })
+
+// As quatro abas ficam na memória: voltar a uma delas mostra na hora o que já
+// estava na tela e atualiza por trás (composables/useKeptScreen.js). Sem
+// sessão a lista esvazia e o KeepAlive descarta as telas da conta que saiu.
+const TAB_VIEWS = ['Root', 'Library', 'Community', 'Dashboard']
+const keptScreens = computed(() => (isAuthenticated.value ? TAB_VIEWS : []))
+// Virou o ano com o app aberto: as telas guardadas recomeçam no ano novo
+const calendarYear = ref(new Date().getFullYear())
+watch(() => route.path, () => { calendarYear.value = new Date().getFullYear() })
 
 // Selo da Comunidade (barra de abas, menu lateral, Início): confere os
 // pedidos ao trocar de tela (no máximo 1×/min, services/social.js)

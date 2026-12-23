@@ -10,7 +10,7 @@
     ref="dialogEl"
     v-bind="$attrs"
     class="app-dialog"
-    :class="[dialogClass, `size-${size}`, { 'is-drawer': drawer, 'is-sheet': asSheet, 'is-page': asPage, 'is-floating': floating }]"
+    :class="[dialogClass, `size-${size}`, { 'is-drawer': drawer, 'is-sheet': asSheet, 'is-page': asPage, 'is-floating': floating, 'is-entering': entering }]"
     :aria-label="ariaLabel || undefined"
     :aria-labelledby="ariaLabelledby || (header ? headerId : undefined)"
     @cancel.prevent="onCancel"
@@ -66,7 +66,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onDeactivated, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useIsPhone } from '../../composables/useIsPhone.js'
 import { useDrag } from '../../composables/useDrag.js'
@@ -141,6 +141,10 @@ const asPage = computed(() => phone.value && props.page && !props.drawer)
 const asSheet = computed(() => phone.value && props.sheet && !props.page && !props.drawer)
 // Tela cheia do celular: decidido ao abrir (não muda com ele aberto)
 const floating = ref(false)
+// Tela cheia: entra animada só se a troca de tela não estiver animando. Fica
+// decidido ao abrir; quando dependia de html[data-nav] no CSS, a animação
+// começava de novo no fim da troca (a tela de trás piscava)
+const entering = ref(false)
 let restoreInert = null
 let unregisterFloating = null
 
@@ -243,7 +247,10 @@ function lockScroll(lock) {
 }
 
 async function open() {
-  if (!dialogEl.value?.open) floating.value = asPage.value
+  if (!dialogEl.value?.open) {
+    floating.value = asPage.value
+    entering.value = asPage.value && !document.documentElement.dataset.nav
+  }
   rendered.value = true
   await nextTick()
   const el = dialogEl.value
@@ -290,6 +297,7 @@ async function close() {
 }
 
 function onNativeClose() {
+  if (!rendered.value) return
   releaseInert()
   dragOffset = 0
   dialogEl.value?.style.removeProperty('--sheet-fade')
@@ -338,6 +346,15 @@ function onBackdropClick() {
 }
 
 watch(() => props.visible, value => (value ? open() : close()), { immediate: true })
+
+// A tela do diálogo ficou na memória (KeepAlive): o diálogo não fica com ela,
+// ainda mais o floating, que está no <body>
+onDeactivated(() => {
+  if (!rendered.value) return
+  stopPanelAnimation()
+  if (dialogEl.value?.open) dialogEl.value.close()
+  onNativeClose()
+})
 
 onBeforeUnmount(() => {
   releaseInert()
@@ -557,6 +574,11 @@ html.dialog-open {
   animation: none;
 }
 
+/* Desfocar a tela inteira enquanto a folha sobe trava no celular: só escurece */
+.app-dialog.is-sheet::backdrop {
+  backdrop-filter: none;
+}
+
 .app-dialog.is-sheet[open] > .app-dialog-panel {
   animation: app-sheet-in var(--dur-spring) var(--ease-spring);
 }
@@ -588,13 +610,13 @@ html.dialog-open {
   z-index: 130;
 }
 
+/* Durante a troca de tela (View Transition) quem anima é ela: sem is-entering */
 .app-dialog.is-page[open] {
-  animation: app-page-in var(--dur-medium) var(--ease-enter);
+  animation: none;
 }
 
-/* Durante a troca de tela (View Transition) quem anima é ela */
-html[data-nav] .app-dialog.is-page[open] {
-  animation: none;
+.app-dialog.is-page.is-entering[open] {
+  animation: app-page-in var(--dur-medium) var(--ease-enter);
 }
 
 @keyframes app-sheet-in {
@@ -612,7 +634,7 @@ html[data-nav] .app-dialog.is-page[open] {
 
 @media (prefers-reduced-motion: reduce) {
   .app-dialog.is-sheet[open] > .app-dialog-panel,
-  .app-dialog.is-page[open] {
+  .app-dialog.is-page.is-entering[open] {
     animation: none;
   }
 }
