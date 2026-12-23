@@ -172,8 +172,8 @@ async function load() {
   try {
     [open.value, summary.value] = await Promise.all([api.getLoans('open'), api.getCollectionSummary()])
     if (returnedOpen.value) await loadReturned()
-  } catch (error) {
-    loadError.value = error.message
+  } catch {
+    loadError.value = t('loans.loadError')
   } finally {
     loading.value = false
   }

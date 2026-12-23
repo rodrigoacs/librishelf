@@ -1058,7 +1058,7 @@
     "tab_following": "Seguindo",
     "tab_followers": "Seguidores",
     "load_error": "Não foi possível carregar.",
-    "feed_empty": "Encontre leitores na seção Comunidade de um livro e peça para seguir pela página pública deles.",
+    "feed_empty": "Use Encontrar leitores, no alto da tela, e peça para seguir pela página pública deles.",
     "event_read": "terminou de ler",
     "event_reread": "releu",
     "event_added": "adicionou",
@@ -2883,7 +2883,7 @@
       "open": "Nenhum livro emprestado agora",
       "returned": "Nenhuma devolução registrada"
     },
-    "emptyHint": "Para registrar um empréstimo, abra o livro e use Emprestar na seção Coleção.",
+    "emptyHint": "Para registrar um empréstimo, abra o livro e toque em Emprestar.",
     "reminderOn": "Lembrete por e-mail ligado",
     "since": "desde {from}",
     "returnedOn": "de {from} a {to}",
@@ -2901,7 +2901,8 @@
     "nudge": "Lembrar {name}",
     "nudgeText": "Oi, {name}. Você ainda está com \"{title}\", que emprestei em {from}? Quando puder, me devolve.",
     "nudgeCopied": "Mensagem copiada. Cole na conversa com {name}.",
-    "nudgeFailed": "Não foi possível copiar a mensagem."
+    "nudgeFailed": "Não foi possível copiar a mensagem.",
+    "loadError": "Não foi possível carregar os empréstimos."
   },
   "personalization": {
     "title": "Personalização",

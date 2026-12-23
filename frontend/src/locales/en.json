@@ -1058,7 +1058,7 @@
     "tab_following": "Following",
     "tab_followers": "Followers",
     "load_error": "Couldn't load.",
-    "feed_empty": "Find readers in a book's Community section and ask to follow them from their public page.",
+    "feed_empty": "Use Find readers, at the top of the screen, and ask to follow them from their public page.",
     "event_read": "finished",
     "event_reread": "reread",
     "event_added": "added",
@@ -2883,7 +2883,7 @@
       "open": "No books on loan right now",
       "returned": "No returns yet"
     },
-    "emptyHint": "To record a loan, open the book and use Lend in the Collection section.",
+    "emptyHint": "To record a loan, open the book and tap Lend.",
     "reminderOn": "Email reminder on",
     "since": "since {from}",
     "returnedOn": "from {from} to {to}",
@@ -2901,7 +2901,8 @@
     "nudge": "Remind {name}",
     "nudgeText": "Hi, {name}. Do you still have \"{title}\", which I lent you on {from}? Please give it back when you can.",
     "nudgeCopied": "Message copied. Paste it in your chat with {name}.",
-    "nudgeFailed": "The message could not be copied."
+    "nudgeFailed": "The message could not be copied.",
+    "loadError": "Could not load your loans."
   },
   "personalization": {
     "title": "Personalization",
