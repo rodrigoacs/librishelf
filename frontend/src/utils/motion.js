@@ -158,9 +158,8 @@ export function navDirection(fromPosition, toPosition) {
  *   book-open / book-close  livro aberto (?book=) entrando ou saindo: a capa viaja
  *   push / pop              tela mais funda (lista → detalhe) entrando ou saindo,
  *                           conforme o sentido (avançar/voltar) e a profundidade
- *   fade                    troca entre telas do mesmo nível (itens do menu) ou
- *                           sem sentido conhecido (redirecionamento)
- *   null                    mesma tela, só a URL mudou (filtros): sem animação
+ *   null                    sem animação: telas do mesmo nível (abas, que trocam na
+ *                           hora como no iOS) ou só a URL mudou (filtros)
  * depth: meta.depth da rota (1 = tela do menu, 2 = detalhe).
  */
 export function pickTransition({ fromPath, toPath, fromBook, toBook, direction, fromDepth = 1, toDepth = 1 }) {
@@ -171,5 +170,5 @@ export function pickTransition({ fromPath, toPath, fromBook, toBook, direction, 
   }
   if (toDepth > fromDepth) return direction === 'back' ? 'pop' : 'push'
   if (toDepth < fromDepth) return direction === 'forward' ? 'push' : 'pop'
-  return 'fade'
+  return null
 }

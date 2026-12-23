@@ -130,9 +130,9 @@ describe('transição pelo sentido da navegação', () => {
     expect(pickTransition({ fromPath: '/lists', toPath: '/lists/2', direction: 'back', fromDepth: 1, toDepth: 2 })).toBe('pop')
   })
 
-  it('telas do mesmo nível (menu) esmaecem', () => {
-    expect(pickTransition({ fromPath: '/books', toPath: '/community', direction: 'forward' })).toBe('fade')
-    expect(pickTransition({ fromPath: '/community', toPath: '/books', direction: 'back' })).toBe('fade')
+  it('telas do mesmo nível (abas) trocam na hora', () => {
+    expect(pickTransition({ fromPath: '/books', toPath: '/community', direction: 'forward' })).toBe(null)
+    expect(pickTransition({ fromPath: '/community', toPath: '/books', direction: 'back' })).toBe(null)
   })
 })
 

@@ -1285,14 +1285,12 @@ html[data-nav="pop"]::view-transition-new(root) {
   animation: var(--dur-medium) var(--ease-enter) both vt-return-left;
 }
 
-/* Mesmo nível e livro aberto: a nova aparece por cima da velha parada */
-html[data-nav="fade"]::view-transition-old(root),
+/* Livro aberto: a nova aparece por cima da velha parada */
 html[data-nav="book-open"]::view-transition-old(root),
 html[data-nav="book-close"]::view-transition-old(root) {
   animation: none;
 }
 
-html[data-nav="fade"]::view-transition-new(root),
 html[data-nav="book-open"]::view-transition-new(root),
 html[data-nav="book-close"]::view-transition-new(root) {
   animation: var(--dur-medium) var(--ease-enter) both vt-fade-in;
@@ -1344,7 +1342,8 @@ html[data-nav="book-close"]::view-transition-new(root) {
   }
 }
 
-/* Cascata de entrada no celular (feed, empréstimos, lendo agora): o item
+/* Cascata de entrada no celular (empréstimos, lendo agora da
+   página pública): o item
    leva `:style="{ '--i': índice }"`; teto no 10º para a lista longa não
    demorar. Só transform e opacity; sem movimento reduzido, nada. */
 @media (max-width: 639.98px) {

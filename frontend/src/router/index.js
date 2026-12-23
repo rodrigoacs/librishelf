@@ -25,7 +25,7 @@ import { captureUtm } from '../utils/utm.js'
  *   noindex      — fora de buscadores; 'server' = o nginx decide (ver pageTitle.js)
  *   depth        — profundidade para a transição no celular: 1 (padrão) = aba,
  *                  2 = subtela ou detalhe, 3 = detalhe da subtela (mais fundo
- *                  desliza de lado; na mesma profundidade, esmaece)
+ *                  desliza de lado; na mesma profundidade, troca na hora)
  *
  * Views carregadas sob demanda: o chart.js do Dashboard e as telas internas
  * não entram no bundle do login.

@@ -11,6 +11,11 @@ import { bookIdFromQuery } from '../utils/bookQuery.js'
  * começo e só aguarda a tela nova desenhar (no máximo MAX_WAIT ms). Uma
  * navegação nova no meio pula a animação em curso (skipTransition).
  *
+ * Voltar arrastando da borda no iPhone: o próprio sistema já animou a troca
+ * (popstate com hasUAVisualTransition, Safari 18+); animar de novo por cima
+ * fazia a tela passar duas vezes.
+ * https://developer.mozilla.org/en-US/docs/Web/API/PopStateEvent/hasUAVisualTransition
+ *
  * Capa que viaja (book-open/book-close): a capa do card e a do livro aberto
  * recebem view-transition-name "book-cover" na hora, uma de cada vez. O
  * grupo dessa capa é animado aqui só com transform (o CSS desliga a
@@ -22,6 +27,12 @@ const COVER = 'book-cover'
 let current = null
 let lastPosition = null
 let sharedFrom = null
+let systemAnimated = false
+
+// Na captura e ao carregar o módulo: antes do ouvinte do vue-router
+if (typeof window !== 'undefined') {
+  window.addEventListener('popstate', event => { systemAnimated = event.hasUAVisualTransition === true }, true)
+}
 
 /** O card tocado avisa qual capa vai viajar (antes do router.push). */
 export function shareCoverFrom(element) {
@@ -87,9 +98,20 @@ function animateCover(fromRect, toRect, kind) {
   )
 }
 
+/** Resolve no fim da navegação em curso (concluída ou cancelada). */
+function screenSwitched(router) {
+  return new Promise(resolve => {
+    const stop = router.afterEach(() => {
+      stop()
+      resolve()
+    })
+  })
+}
+
 export function installViewTransitions(router) {
   router.afterEach(() => {
     lastPosition = position()
+    systemAnimated = false
   })
 
   router.beforeResolve((to, from) => {
@@ -117,9 +139,20 @@ export function installViewTransitions(router) {
     })
     const shared = sharedFrom
     sharedFrom = null
-    if (!kind) return true
+    if (!kind) {
+      if (to.path !== from.path) current?.skipTransition()
+      return true
+    }
 
     current?.skipTransition()
+    if (systemAnimated) {
+      // O livro aberto pelo avançar também entra sem animação (AppDialog)
+      document.documentElement.dataset.nav = 'system'
+      setTimeout(() => {
+        if (document.documentElement.dataset.nav === 'system') delete document.documentElement.dataset.nav
+      }, MOTION.medium)
+      return true
+    }
 
     let oldCover = null
     if (kind === 'book-open') oldCover = shared || cardCover(toBook)
@@ -136,11 +169,13 @@ export function installViewTransitions(router) {
       try {
         transition = document.startViewTransition(async () => {
           name(oldCover, '')
+          const switched = screenSwitched(router)
           resolve(true)
+          // A "foto" da tela nova só vale depois que o router trocou e o Vue desenhou
+          await Promise.race([switched, wait(MAX_WAIT)])
           await nextTick()
           if (kind === 'book-open') newCover = await waitFor(openBookCover)
           else if (kind === 'book-close') newCover = await waitFor(() => cardCover(fromBook), 120)
-          else await nextTick()
           if (oldCover && newCover) {
             name(newCover, COVER)
             toRect = newCover.getBoundingClientRect()
