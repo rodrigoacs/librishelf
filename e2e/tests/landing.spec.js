@@ -10,8 +10,8 @@ test('visitante vê a landing e os links de Entrar, Termos e Privacidade funcion
   await page.goto('/')
   await expect(page.getByRole('heading', HERO)).toBeVisible()
   await expect(page).toHaveTitle('Sua biblioteca pessoal, em todo lugar · Librishelf')
-  await expect(page.getByRole('heading', { level: 2, name: 'O que dá para fazer' })).toBeVisible()
-  await expect(page.getByRole('img', { name: /Tela de Início no celular/ })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: 'Para quem tem mais livros do que memória' })).toBeVisible()
+  await expect(page.getByRole('img', { name: /Janela Adicionar livro/ })).toBeVisible()
   // Sem o menu do app (barra de abas ou menu lateral)
   await expect(page.getByRole('link', { name: 'Biblioteca', exact: true })).toHaveCount(0)
 
@@ -82,6 +82,43 @@ test('Vanguarda: o número vem do servidor e o bloco some sem vagas ou sem respo
   await expect(page.getByRole('heading', title)).toHaveCount(0)
 })
 
+test('estante: emprestar mostra a ficha, devolver desfaz e as setas andam entre os livros', async ({ page }) => {
+  await page.goto('/')
+  const shelf = page.getByRole('list', { name: /Estante de exemplo/ })
+  await expect(shelf.getByText('Emprestado para Ana')).toBeVisible()
+
+  await shelf.getByRole('button', { name: 'Emprestar A hora da estrela, de Clarice Lispector' }).click()
+  await expect(page.getByText(/^A hora da estrela emprestado para João até/)).toBeVisible()
+  await expect(shelf.getByRole('button', { name: 'Devolver' })).toHaveCount(1)
+  await expect(shelf.getByRole('button', { name: 'Devolver' })).toBeFocused()
+
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('A hora da estrela voltou para a estante.')).toBeVisible()
+  await expect(shelf.getByRole('button', { name: 'Devolver' })).toHaveCount(0)
+  await page.keyboard.press('ArrowRight')
+  await expect(shelf.getByRole('button', { name: /Emprestar Grande sertão/ })).toBeFocused()
+})
+
+test('página pública: a prévia acompanha o nome digitado', async ({ page }) => {
+  await page.goto('/')
+  await page.getByLabel('Veja como ficaria a sua').fill('José Lima!')
+  const preview = page.getByRole('group', { name: 'Prévia da página pública' })
+  await expect(preview.getByText('Biblioteca de JoséLima')).toBeVisible()
+  await expect(preview.getByText('librishelf.com/u/JoséLima')).toBeVisible()
+  // A página corta o que sobra para o lado: a prévia precisa caber na tela
+  const { x, width } = await preview.boundingBox()
+  expect(x + width).toBeLessThanOrEqual(page.viewportSize().width)
+})
+
+test('largo: os atalhos do topo levam à seção, abaixo da barra presa', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'os atalhos só aparecem no largo')
+  await page.goto('/')
+  await page.getByRole('navigation', { name: 'Seções' }).getByRole('link', { name: 'Preço' }).click()
+  await expect(page).toHaveURL(/#pricing$/)
+  await expect.poll(() => page.locator('#pricing').evaluate(el => Math.round(el.getBoundingClientRect().top))).toBeLessThan(160)
+  expect(await page.locator('#pricing').evaluate(el => el.getBoundingClientRect().top)).toBeGreaterThan(69)
+})
+
 test('celular: "Criar conta grátis" fica embaixo durante a rolagem e some no fim', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'no largo a barra do topo é que fica presa')
   const bar = page.locator('.landing-sticky-cta').getByRole('link', { name: 'Criar conta grátis' })
@@ -89,7 +126,7 @@ test('celular: "Criar conta grátis" fica embaixo durante a rolagem e some no fi
   await expect(page.getByRole('heading', HERO)).toBeVisible()
   await expect(bar).toHaveCount(0)
 
-  await page.getByRole('heading', { level: 2, name: 'O que dá para fazer' }).scrollIntoViewIfNeeded()
+  await page.getByRole('heading', { level: 2, name: 'O que mais dá para fazer' }).scrollIntoViewIfNeeded()
   await expect(bar).toBeVisible()
 
   await page.getByRole('heading', { level: 2, name: 'Comece pela sua estante' }).scrollIntoViewIfNeeded()

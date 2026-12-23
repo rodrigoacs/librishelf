@@ -3031,9 +3031,16 @@
     "login": "Sign in",
     "signup": "Create a free account",
     "signupShort": "Create account",
+    "nav": {
+      "label": "Sections",
+      "features": "Features",
+      "public": "Public page",
+      "pricing": "Pricing",
+      "faq": "Questions"
+    },
     "hero": {
       "title": "Your personal library, everywhere.",
-      "text": "Catalog your books, track what you are reading and share your shelf.",
+      "text": "Catalog your books, know who has each one and share your shelf.",
       "note": "Free, no card.",
       "points": {
         "barcode": "Barcode and ISBN",
@@ -3042,34 +3049,59 @@
         "languages": "English and Portuguese"
       }
     },
-    "problems": {
-      "title": "For people with more books than memory",
-      "duplicate": {
-        "title": "Already on your shelf",
-        "text": "About to save a book with the same ISBN again? Librishelf warns you before it duplicates."
-      },
-      "loan": {
-        "title": "Who did you lend it to?",
-        "text": "Write down who took it, since when and until when. Lent books stay in one list, with late ones in sight."
-      }
+    "shelf": {
+      "label": "Sample shelf. Use the arrow keys to move between books.",
+      "hint": "Tap a book to lend it.",
+      "lend": "Lend {title}, by {author}",
+      "lentTo": "Lent to {who}",
+      "since": "Since",
+      "until": "Until",
+      "late": "{n} day late | {n} days late",
+      "onTime": "On time",
+      "giveBack": "Return",
+      "lentStatus": "{title} lent to {who} until {date}.",
+      "backStatus": "{title} is back on the shelf."
     },
-    "features": {
-      "title": "What you can do",
+    "walk": {
+      "title": "For people with more books than memory",
       "add": {
         "title": "Add by barcode",
-        "text": "Point the camera at the barcode or type the ISBN: title, authors, publisher, pages and cover come filled in. No ISBN? Search by title."
+        "text": "Point the camera or type the ISBN: title, authors, publisher, pages and cover come filled in. If you already have a book with the same ISBN, Librishelf warns you before it duplicates."
       },
+      "library": {
+        "title": "See the whole shelf on your phone",
+        "text": "Search by title, author, publisher or ISBN. At the bookstore, check right away whether you already own it."
+      },
+      "loans": {
+        "title": "Who did you lend it to?",
+        "text": "Write down who took it, since when and until when. Lent books stay in one list, with late ones in sight."
+      },
+      "year": {
+        "title": "Dashboard and year in review",
+        "text": "Books and pages month by month, a yearly goal and a year in review to share."
+      }
+    },
+    "publicPage": {
+      "title": "Show your shelf",
+      "text": "A page of your own, with your books, reviews and lists. Anyone with the link can see it without an account.",
+      "points": {
+        "off": "Starts off",
+        "search": "You choose whether search engines see it",
+        "anytime": "Turn it off whenever you want"
+      },
+      "try": "See what yours would look like",
+      "tryHelp": "This is only a preview: nothing is saved or reserved.",
+      "preview": "Public page preview",
+      "libraryOf": "{name}'s library",
+      "numbers": "44 books, 33 read",
+      "reading": "Reading now",
+      "page": "Page {page} of {pages}"
+    },
+    "features": {
+      "title": "What else you can do",
       "reading": {
         "title": "Track your reading",
         "text": "Want to read, Reading and Read. Progress by page or percentage, a 1 to 5 rating and every reread kept."
-      },
-      "public": {
-        "title": "Show your shelf",
-        "text": "A public page at librishelf.com/u/your-name, with reviews and lists. It starts off, and you choose whether search engines see it."
-      },
-      "stats": {
-        "title": "Dashboard and year in review",
-        "text": "Books and pages month by month, a yearly goal and a year in review to share."
       },
       "import": {
         "title": "Bring it from Goodreads",
@@ -3077,12 +3109,10 @@
       }
     },
     "shots": {
-      "home": "Home screen on a phone: books being read with the current page and a progress bar.",
-      "library": "Library on a phone: search, shortcuts to lists and authors and a grid of covers.",
       "add": "Add book window with the ISBN field and the camera button.",
+      "library": "Library on a phone: search, shortcuts to lists and authors and a grid of covers.",
+      "loans": "Loans on a phone: three lent books, one of them past its due date.",
       "reading": "An open book with its status, rating and reading progress.",
-      "public": "A reader's public page with the books being read, the shelf and lists.",
-      "dashboard": "Dashboard with books read and a chart of reads per month.",
       "year": "Year in review with books read, pages, average rating and the goal.",
       "import": "Import books screen with the steps to bring a Goodreads shelf."
     },
@@ -3110,8 +3140,33 @@
       "pro": "Pro",
       "seePlans": "See the plans"
     },
+    "faq": {
+      "title": "Questions",
+      "contact": "Didn't find yours? Write to {email}.",
+      "typing": {
+        "question": "Do I have to type in every book?",
+        "answer": "No. You can point the camera at the barcode or import them all at once from a CSV file."
+      },
+      "skoob": {
+        "question": "Can I bring my books from Skoob?",
+        "answer": "Skoob has no option to export your shelf. If you have your books in a spreadsheet, save it as CSV and import it: you choose which column is the title, the author and the rest."
+      },
+      "privacy": {
+        "question": "Who can see my library?",
+        "answer": "Only you, until you turn on the public page in your account."
+      },
+      "app": {
+        "question": "Is there an app in the stores?",
+        "answer": "Not yet. Librishelf works in the browser and can be installed on your phone home screen."
+      },
+      "renewal": {
+        "question": "Does Pro renew by itself?",
+        "answer": "Only the monthly plan. The yearly plan is a single payment, and we email you before it ends."
+      }
+    },
     "closing": "Start with your shelf",
-    "instagram": "Instagram {handle}"
+    "instagram": "Instagram {handle}",
+    "credit": "Covers via {source}. Rights belong to the publishers and artists."
   },
   "appUpdate": {
     "title": "Update Librishelf",

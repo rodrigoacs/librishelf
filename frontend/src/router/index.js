@@ -86,7 +86,7 @@ const router = createRouter({
     // ela quando aparecer (a Conta monta as seções depois de carregar)
     const anchor = anchorId(to.hash)
     if (anchor) {
-      return waitForContent().then(() => waitForElement(anchor)).then(el => (el ? { el, top: 16 } : { top: 0 }))
+      return waitForContent().then(() => waitForElement(anchor)).then(el => (el ? { el, top: 16 + (parseFloat(getComputedStyle(el).scrollMarginTop) || 0) } : { top: 0 }))
     }
     // Mesma tela, só a query mudou (livro aberto em ?book=, filtros): não rola
     if (to.path === from.path) return false

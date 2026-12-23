@@ -3031,9 +3031,16 @@
     "login": "Entrar",
     "signup": "Criar conta grátis",
     "signupShort": "Criar conta",
+    "nav": {
+      "label": "Seções",
+      "features": "Recursos",
+      "public": "Página pública",
+      "pricing": "Preço",
+      "faq": "Dúvidas"
+    },
     "hero": {
       "title": "Sua biblioteca pessoal, em todo lugar.",
-      "text": "Cadastre seus livros, acompanhe o que está lendo e compartilhe sua estante.",
+      "text": "Cadastre seus livros, saiba com quem está cada um e compartilhe sua estante.",
       "note": "Grátis, sem cartão.",
       "points": {
         "barcode": "Código de barras e ISBN",
@@ -3042,34 +3049,59 @@
         "languages": "Em português e inglês"
       }
     },
-    "problems": {
-      "title": "Para quem tem mais livros do que memória",
-      "duplicate": {
-        "title": "Já está na sua estante",
-        "text": "Vai salvar de novo um livro com o mesmo ISBN? O Librishelf avisa antes de duplicar."
-      },
-      "loan": {
-        "title": "Emprestou para quem mesmo?",
-        "text": "Anote quem pegou, desde quando e até quando. Os emprestados ficam numa lista só, com os atrasados à vista."
-      }
+    "shelf": {
+      "label": "Estante de exemplo. Use as setas para andar entre os livros.",
+      "hint": "Toque em um livro para emprestar.",
+      "lend": "Emprestar {title}, de {author}",
+      "lentTo": "Emprestado para {who}",
+      "since": "Desde",
+      "until": "Até",
+      "late": "Atrasado {n} dia | Atrasado {n} dias",
+      "onTime": "No prazo",
+      "giveBack": "Devolver",
+      "lentStatus": "{title} emprestado para {who} até {date}.",
+      "backStatus": "{title} voltou para a estante."
     },
-    "features": {
-      "title": "O que dá para fazer",
+    "walk": {
+      "title": "Para quem tem mais livros do que memória",
       "add": {
         "title": "Adicione pelo código de barras",
-        "text": "Aponte a câmera para o código de barras ou digite o ISBN: título, autores, editora, páginas e capa vêm preenchidos. Sem ISBN, busque pelo título."
+        "text": "Aponte a câmera ou digite o ISBN: título, autores, editora, páginas e capa vêm preenchidos. Se você já tiver um livro com o mesmo ISBN, o Librishelf avisa antes de duplicar."
       },
+      "library": {
+        "title": "Veja a estante inteira no celular",
+        "text": "Busque por título, autor, editora ou ISBN. Na livraria, dá para conferir na hora se você já tem."
+      },
+      "loans": {
+        "title": "Emprestou para quem mesmo?",
+        "text": "Anote quem pegou, desde quando e até quando. Os emprestados ficam numa lista só, com os atrasados à vista."
+      },
+      "year": {
+        "title": "Painel e retrospectiva",
+        "text": "Livros e páginas mês a mês, meta do ano e a retrospectiva para compartilhar no fim do ano."
+      }
+    },
+    "publicPage": {
+      "title": "Mostre sua estante",
+      "text": "Uma página só sua, com seus livros, resenhas e listas. Quem recebe o link vê sem precisar de conta.",
+      "points": {
+        "off": "Começa desligada",
+        "search": "Você escolhe se aparece em buscadores",
+        "anytime": "Desligue quando quiser"
+      },
+      "try": "Veja como ficaria a sua",
+      "tryHelp": "É só uma prévia: nada é salvo nem reservado.",
+      "preview": "Prévia da página pública",
+      "libraryOf": "Biblioteca de {name}",
+      "numbers": "44 livros, 33 lidos",
+      "reading": "Lendo agora",
+      "page": "Página {page} de {pages}"
+    },
+    "features": {
+      "title": "O que mais dá para fazer",
       "reading": {
         "title": "Acompanhe a leitura",
         "text": "Quero ler, Lendo e Lido. Progresso por página ou porcentagem, nota de 1 a 5 e cada releitura guardada."
-      },
-      "public": {
-        "title": "Mostre sua estante",
-        "text": "Uma página pública em librishelf.com/u/seu-nome, com resenhas e listas. Começa desligada e você escolhe se aparece em buscadores."
-      },
-      "stats": {
-        "title": "Painel e retrospectiva",
-        "text": "Livros e páginas mês a mês, meta do ano e a retrospectiva para compartilhar no fim do ano."
       },
       "import": {
         "title": "Traga do Goodreads",
@@ -3077,12 +3109,10 @@
       }
     },
     "shots": {
-      "home": "Tela de Início no celular: livros em leitura com a página atual e a barra de progresso.",
-      "library": "Biblioteca no celular: busca, atalhos para listas e autores e a grade de capas.",
       "add": "Janela Adicionar livro com o campo do ISBN e o botão da câmera.",
+      "library": "Biblioteca no celular: busca, atalhos para listas e autores e a grade de capas.",
+      "loans": "Empréstimos no celular: três livros emprestados, um deles com o prazo vencido.",
       "reading": "Livro aberto com o status, a nota e o progresso da leitura.",
-      "public": "Página pública de uma leitora com os livros em leitura, a estante e as listas.",
-      "dashboard": "Painel com os livros lidos e um gráfico de leituras por mês.",
       "year": "Retrospectiva do ano com livros lidos, páginas, nota média e a meta.",
       "import": "Tela Importar livros com os passos para trazer a estante do Goodreads."
     },
@@ -3110,8 +3140,33 @@
       "pro": "Pro",
       "seePlans": "Ver os planos"
     },
+    "faq": {
+      "title": "Dúvidas",
+      "contact": "Não achou a sua? Escreva para {email}.",
+      "typing": {
+        "question": "Preciso digitar livro por livro?",
+        "answer": "Não. Você pode apontar a câmera para o código de barras ou importar todos de uma vez por um arquivo CSV."
+      },
+      "skoob": {
+        "question": "Dá para trazer meus livros do Skoob?",
+        "answer": "O Skoob não tem uma opção para exportar a estante. Se você tiver seus livros numa planilha, salve em CSV e importe: você escolhe qual coluna é o título, o autor e o resto."
+      },
+      "privacy": {
+        "question": "Quem vê a minha biblioteca?",
+        "answer": "Só você, até ligar a página pública na sua conta."
+      },
+      "app": {
+        "question": "Tem aplicativo na loja?",
+        "answer": "Ainda não. O Librishelf funciona no navegador e pode ser instalado na tela inicial do celular."
+      },
+      "renewal": {
+        "question": "O Pro renova sozinho?",
+        "answer": "Só o plano mensal. O anual é um pagamento único, e avisamos por e-mail antes do fim."
+      }
+    },
     "closing": "Comece pela sua estante",
-    "instagram": "Instagram {handle}"
+    "instagram": "Instagram {handle}",
+    "credit": "Capas via {source}. Os direitos são das editoras e dos artistas."
   },
   "appUpdate": {
     "title": "Atualize o Librishelf",

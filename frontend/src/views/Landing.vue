@@ -1,6 +1,16 @@
 <template>
   <div class="page landing">
     <PublicBar class="landing-bar">
+      <nav
+        class="landing-nav"
+        :aria-label="t('landing.nav.label')"
+      >
+        <router-link
+          v-for="section in SECTIONS"
+          :key="section.id"
+          :to="{ hash: `#${section.hash}` }"
+        >{{ t(`landing.nav.${section.id}`) }}</router-link>
+      </nav>
       <router-link
         :to="{ name: 'login' }"
         class="link-btn tall"
@@ -20,72 +30,40 @@
           id="landing-title"
           class="hero-title"
         >{{ t('landing.hero.title') }}</h1>
-        <p class="hero-lead">{{ t('landing.hero.text') }}</p>
-        <div
-          ref="heroCta"
-          class="hero-action"
-        >
-          <SignupLink class="btn-lg" />
-          <p class="hero-note">{{ t('landing.hero.note') }}</p>
-        </div>
-        <LandingChecks
-          class="hero-points"
-          :items="HERO_POINTS.map(point => t(`landing.hero.points.${point}`))"
-        />
-      </div>
-
-      <!-- Dois celulares numa prateleira: um em pé, o outro encostado nele -->
-      <div class="shelf">
-        <div class="shelf-books">
-          <LandingShot
-            class="book upright"
-            name="home"
-            eager
-          />
-          <LandingShot
-            class="book leaning"
-            name="library"
-            eager
+        <div class="hero-side">
+          <p class="hero-lead">{{ t('landing.hero.text') }}</p>
+          <div
+            ref="heroCta"
+            class="hero-action"
+          >
+            <SignupLink class="btn-lg" />
+            <p class="hero-note">{{ t('landing.hero.note') }}</p>
+          </div>
+          <LandingChecks
+            class="hero-points"
+            :items="HERO_POINTS.map(point => t(`landing.hero.points.${point}`))"
           />
         </div>
-        <div
-          class="plank"
-          aria-hidden="true"
-        ></div>
       </div>
+      <LandingShelf />
     </section>
 
     <section
+      id="features"
       class="block"
-      aria-labelledby="landing-problems-title"
+      aria-labelledby="landing-walk-title"
     >
       <h2
-        id="landing-problems-title"
+        id="landing-walk-title"
         class="landing-heading"
-      >{{ t('landing.problems.title') }}</h2>
-      <div class="problems">
-        <article
-          v-for="problem in PROBLEMS"
-          :key="problem.id"
-          class="problem"
-          :aria-labelledby="`landing-problem-${problem.id}`"
-        >
-          <svg
-            class="problem-icon"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <path
-              v-for="d in problem.icon"
-              :key="d"
-              :d="d"
-            />
-          </svg>
-          <h3 :id="`landing-problem-${problem.id}`">{{ t(`landing.problems.${problem.id}.title`) }}</h3>
-          <p>{{ t(`landing.problems.${problem.id}.text`) }}</p>
-        </article>
-      </div>
+      >{{ t('landing.walk.title') }}</h2>
+      <LandingWalk />
     </section>
+
+    <LandingPublicPage
+      id="public-page"
+      class="block"
+    />
 
     <section
       class="block"
@@ -98,9 +76,9 @@
       <div class="features">
         <LandingFeature
           v-for="feature in FEATURES"
-          :id="feature.id"
-          :key="feature.id"
-          :shots="feature.shots"
+          :id="feature"
+          :key="feature"
+          :shots="[feature]"
         />
       </div>
     </section>
@@ -121,7 +99,15 @@
       />
     </section>
 
-    <LandingPricing class="block" />
+    <LandingPricing
+      id="pricing"
+      class="block"
+    />
+
+    <LandingFaq
+      id="faq"
+      class="block"
+    />
 
     <section
       ref="endCta"
@@ -152,6 +138,20 @@
         rel="noopener"
         target="_blank"
       >{{ t('landing.instagram', { handle: INSTAGRAM.handle }) }}</a>
+      <i18n-t
+        keypath="landing.credit"
+        scope="global"
+        tag="p"
+        class="credit"
+      >
+        <template #source>
+          <a
+            href="https://openlibrary.org"
+            rel="noopener"
+            target="_blank"
+          >Open Library</a>
+        </template>
+      </i18n-t>
     </footer>
 
     <LandingStickyCta
@@ -167,10 +167,13 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PublicBar from '../components/PublicBar.vue'
 import LegalLinks from '../components/legal/LegalLinks.vue'
-import LandingShot from '../components/landing/LandingShot.vue'
+import LandingShelf from '../components/landing/LandingShelf.vue'
+import LandingWalk from '../components/landing/LandingWalk.vue'
+import LandingPublicPage from '../components/landing/LandingPublicPage.vue'
 import LandingFeature from '../components/landing/LandingFeature.vue'
 import LandingVanguarda from '../components/landing/LandingVanguarda.vue'
 import LandingPricing from '../components/landing/LandingPricing.vue'
+import LandingFaq from '../components/landing/LandingFaq.vue'
 import SignupLink from '../components/landing/SignupLink.vue'
 import LandingChecks from '../components/landing/LandingChecks.vue'
 import LandingStickyCta from '../components/landing/LandingStickyCta.vue'
@@ -182,19 +185,14 @@ import { CONTACT_EMAIL, INSTAGRAM } from '../config/site.js'
  * resposta do pacote da landing (e em marketing/instagram/LEIA-ME.md).
  */
 const HERO_POINTS = ['barcode', 'goodreads', 'ads', 'languages']
-// Ícones de traço, 24 × 24: duas fichas sobrepostas (cópia) e uma seta
-// saindo da caixa (emprestado)
-const PROBLEMS = [
-  { id: 'duplicate', icon: ['M10 8h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z', 'M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2'] },
-  { id: 'loan', icon: ['M13 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7', 'M10 12h10', 'M17 9l3 3-3 3'] }
+// Atalhos do topo (só no largo) → id da seção
+const SECTIONS = [
+  { id: 'features', hash: 'features' },
+  { id: 'public', hash: 'public-page' },
+  { id: 'pricing', hash: 'pricing' },
+  { id: 'faq', hash: 'faq' }
 ]
-const FEATURES = [
-  { id: 'add', shots: ['add'] },
-  { id: 'reading', shots: ['reading'] },
-  { id: 'public', shots: ['public'] },
-  { id: 'stats', shots: ['dashboard', 'year'] },
-  { id: 'import', shots: ['import'] }
-]
+const FEATURES = ['reading', 'import']
 const PRIVACY = ['ads', 'trackers', 'public', 'data']
 
 const { t } = useI18n()
@@ -230,10 +228,23 @@ const endCta = ref(null)
 
 /* ---------- Herói ---------- */
 
-.hero {
+/* A estante vai de ponta a ponta; o texto e o primeiro livro se alinham com o
+   conteúdo por --edge (o % é a largura do herói) */
+.landing > .hero {
+  --edge: calc(var(--page-pad-x) + max(0px, (100% - 2 * var(--page-pad-x) - var(--page-max)) / 2));
+  width: auto;
+  max-width: none;
+  margin-inline: calc(-1 * var(--page-pad-x));
+}
+
+.hero-text {
   display: grid;
-  gap: var(--space-8);
-  padding-top: var(--space-7);
+  gap: var(--space-5) var(--space-8);
+  padding-inline: var(--edge);
+}
+
+.landing-nav {
+  display: none;
 }
 
 .hero-title {
@@ -249,7 +260,7 @@ const endCta = ref(null)
 
 .hero-lead {
   max-width: 34rem;
-  margin: var(--space-5) 0 var(--space-6);
+  margin: 0 0 var(--space-5);
   color: var(--text-secondary);
   font-size: var(--fs-lg);
   line-height: 1.5;
@@ -270,82 +281,9 @@ const endCta = ref(null)
 
 .hero-points {
   gap: var(--space-2) var(--space-6);
-  margin-top: var(--space-6);
+  margin-top: var(--space-5);
   color: var(--text-secondary);
   font-size: var(--fs-subhead);
-}
-
-/* A prateleira: o celular da esquerda em pé; o da direita tomba sobre ele,
-   girando no canto de baixo do lado para onde cai. Com 6° de giro, a quina
-   de cima anda sen(6°) × altura (≈ 0,226 da largura) para a esquerda: é a
-   folga que fica entre os dois no pé da prateleira. */
-.shelf {
-  --book: min(38vw, 15rem);
-  --lean: -6deg;
-  position: relative;
-  justify-self: center;
-  width: calc(var(--book) * 2.3);
-  max-width: 100%;
-}
-
-/* Luz azul atrás dos celulares: o único brilho da página */
-.shelf::before {
-  content: '';
-  position: absolute;
-  inset: -15% -25% 0;
-  background: radial-gradient(closest-side, rgba(var(--main-color-rgb), 0.35), transparent);
-  pointer-events: none;
-}
-
-.shelf-books {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-}
-
-.book {
-  flex: 0 0 var(--book);
-}
-
-.leaning {
-  margin-left: calc(var(--book) * 0.226);
-  transform: rotate(var(--lean));
-  transform-origin: bottom left;
-  animation: tip var(--dur-spring) var(--ease-spring) 350ms both;
-}
-
-.upright {
-  animation: rise var(--dur-long) var(--ease-enter) both;
-}
-
-@keyframes tip {
-  from {
-    transform: rotate(0deg);
-  }
-}
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(var(--space-4));
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .leaning,
-  .upright {
-    animation: none;
-  }
-}
-
-.plank {
-  position: relative;
-  height: var(--space-3);
-  margin: 0 calc(-1 * var(--space-5));
-  border-top: 1px solid var(--border-hover);
-  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
-  background: var(--bg-input);
-  box-shadow: var(--shadow-3);
 }
 
 /* ---------- Seções ---------- */
@@ -360,48 +298,6 @@ const endCta = ref(null)
   line-height: 1.1;
   letter-spacing: -0.02em;
   text-wrap: balance;
-}
-
-.problems {
-  display: grid;
-  gap: var(--space-4);
-}
-
-.problem {
-  padding: var(--space-6);
-  border: 1px solid var(--border-color);
-  border-radius: calc(var(--radius-lg) * 1.5);
-  background: var(--bg-panel);
-}
-
-.problem-icon {
-  width: 2.75rem;
-  height: 2.75rem;
-  margin-bottom: var(--space-4);
-  padding: var(--space-2);
-  box-sizing: border-box;
-  border-radius: var(--radius-md);
-  background: rgba(var(--main-color-rgb), 0.16);
-  fill: none;
-  stroke: var(--main-color);
-  stroke-width: 1.75;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.problem h3 {
-  margin: 0 0 var(--space-2);
-  font-family: var(--font-display);
-  font-size: var(--fs-xl);
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-.problem p {
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--fs-body);
-  line-height: 1.5;
 }
 
 .features {
@@ -451,6 +347,11 @@ const endCta = ref(null)
   color: inherit;
 }
 
+.credit {
+  width: 100%;
+  margin: 0;
+}
+
 .landing-footer a:hover {
   color: var(--main-color);
 }
@@ -496,14 +397,17 @@ const endCta = ref(null)
     font-size: calc(var(--fs-3xl) * 1.4);
   }
 
-  .problems,
   .privacy {
     grid-template-columns: 1fr 1fr;
   }
 
   .features {
     grid-template-columns: 1fr 1fr;
-    grid-auto-flow: dense;
+  }
+
+  /* A âncora para abaixo da barra presa (scrollBehavior lê esta margem) */
+  .block {
+    scroll-margin-top: calc(var(--space-8) * 1.5);
   }
 
   .landing :deep(.landing-heading),
@@ -517,24 +421,45 @@ const endCta = ref(null)
     gap: calc(var(--space-8) * 2);
   }
 
-  .hero {
-    grid-template-columns: 1.1fr 1fr;
-    align-items: center;
-    padding-top: var(--space-8);
+  .landing > .hero {
+    margin-top: calc(-1 * var(--space-8));
+  }
+
+  .hero-text {
+    grid-template-columns: 1.25fr 1fr;
+    align-items: end;
+  }
+
+  .landing-nav {
+    display: flex;
+    gap: var(--space-5);
+    margin: 0 auto 0 var(--space-5);
+  }
+
+  .landing-nav a {
+    padding: var(--space-3) 0;
+    color: var(--text-secondary);
+    text-decoration: none;
+  }
+
+  .landing-nav a:hover {
+    color: var(--text-primary);
+  }
+
+  .landing-nav a:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-offset);
+    border-radius: var(--radius-sm);
+  }
+
+  .landing-bar :deep(.public-bar-brand) {
+    margin-right: 0;
   }
 
   /* No largo a coluna já limita a linha: o título quebra em três */
   .hero-title {
     max-width: none;
     font-size: calc(var(--fs-3xl) * 1.85);
-  }
-
-  .shelf {
-    --book: min(19vw, 15rem);
-  }
-
-  .features {
-    grid-template-columns: repeat(3, 1fr);
   }
 }
 </style>
