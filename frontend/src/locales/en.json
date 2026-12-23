@@ -2887,7 +2887,11 @@
     "withSince": "with {name} since {from}",
     "noDue": "no due date",
     "dueToday": "due today",
-    "dueIn": "due tomorrow | due in {n} days"
+    "dueIn": "due tomorrow | due in {n} days",
+    "nudge": "Remind {name}",
+    "nudgeText": "Hi, {name}. Do you still have \"{title}\", which I lent you on {from}? Please give it back when you can.",
+    "nudgeCopied": "Message copied. Paste it in your chat with {name}.",
+    "nudgeFailed": "The message could not be copied."
   },
   "personalization": {
     "title": "Personalization",

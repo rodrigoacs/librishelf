@@ -2887,7 +2887,11 @@
     "withSince": "com {name} desde {from}",
     "noDue": "sem prazo",
     "dueToday": "volta hoje",
-    "dueIn": "volta amanhã | volta em {n} dias"
+    "dueIn": "volta amanhã | volta em {n} dias",
+    "nudge": "Lembrar {name}",
+    "nudgeText": "Oi, {name}. Você ainda está com \"{title}\", que emprestei em {from}? Quando puder, me devolve.",
+    "nudgeCopied": "Mensagem copiada. Cole na conversa com {name}.",
+    "nudgeFailed": "Não foi possível copiar a mensagem."
   },
   "personalization": {
     "title": "Personalização",

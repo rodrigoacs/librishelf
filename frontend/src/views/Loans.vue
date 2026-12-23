@@ -39,7 +39,16 @@
           :busy="returning === loan.id"
           @open="openBook(loan.bookId)"
           @returned="markReturned(loan)"
-        />
+        >
+          <template #actions>
+            <AppButton
+              :label="t('loans.nudge', { name: loan.borrower })"
+              icon="pi pi-send"
+              class="btn-secondary"
+              @click="nudge(loan)"
+            />
+          </template>
+        </LoanItem>
       </ul>
 
       <section
@@ -123,6 +132,7 @@ import { useI18n } from 'vue-i18n'
 import api from '../services/api.js'
 import { usePlan } from '../services/plan.js'
 import { useToast } from '../services/toast.js'
+import AppButton from '../components/ui/AppButton.vue'
 import PageHeader from '../components/ui/PageHeader.vue'
 import AppSkeleton from '../components/ui/AppSkeleton.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
@@ -135,7 +145,9 @@ import ProNotice from '../components/ProNotice.vue'
 import PullRefresh from '../components/ui/PullRefresh.vue'
 import { useDateTag } from '../composables/useDateTag.js'
 import { usePullToRefresh } from '../composables/usePullToRefresh.js'
+import { formatDay } from '../utils/dates.js'
 import { formatMoney } from '../utils/money.js'
+import { shareLink } from '../utils/share.js'
 
 /**
  * Livros emprestados: os vencidos em cima, em cartão; os outros em lista; os
@@ -208,6 +220,13 @@ async function undoReturn(loan) {
   } catch (error) {
     toast.add({ severity: 'error', detail: error.message, life: 4000 })
   }
+}
+
+// Quem pegou o livro é só um nome: a mensagem sai pronta e a pessoa escolhe a conversa
+async function nudge({ borrower: name, title, lentOn }) {
+  const result = await shareLink({ text: t('loans.nudgeText', { name, title, from: formatDay(lentOn, dateTag.value) }) })
+  if (result === 'copied') toast.add({ severity: 'success', detail: t('loans.nudgeCopied', { name }), life: 5000 })
+  if (result === 'failed') toast.add({ severity: 'error', detail: t('loans.nudgeFailed'), life: 4000 })
 }
 
 const openedBookId = ref(null)
