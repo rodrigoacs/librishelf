@@ -8,8 +8,8 @@
     </PublicBar>
 
     <PageHeader
-      :title="t('plan.title')"
-      :subtitle="selling ? t('plan.subtitle') : ''"
+      :title="lifetime ? t('plan.lifetime.pageTitle') : t('plan.title')"
+      :subtitle="lifetime ? t('plan.lifetime.pageSubtitle') : selling ? t('plan.subtitle') : ''"
     />
 
     <p
@@ -17,178 +17,195 @@
       class="current-note"
     >{{ currentText }}</p>
 
-    <section
-      class="offers"
-      aria-labelledby="pricing-offers-title"
-    >
-      <h2
-        id="pricing-offers-title"
-        class="section-title"
-      >{{ PRO_SALES === 'none' ? t('plan.appTitle') : t('plan.offersTitle') }}</h2>
-
-      <template v-if="AppleOffers && PRO_SALES === 'apple'">
-        <p
-          v-if="proElsewhere"
-          class="free-intro"
-        >{{ t('plan.apple.elsewhere') }}</p>
-        <AppleOffers v-else-if="isAuthenticated" />
-      </template>
-      <p
-        v-else-if="!selling"
-        class="free-intro"
-      >{{ t('plan.appNotSold') }}</p>
-      <AppSkeleton
-        v-else-if="loading"
-        height="220px"
+    <LifetimePlan
+      v-if="lifetime"
+      :name="t(`plan.kinds.${current.kind}`)"
+    />
+    <GroupedList v-if="lifetime && selling">
+      <GroupedRow
+        :label="t('plan.lifetime.offers')"
+        :value="t('plan.lifetime.offersHint')"
+        interactive
+        :trail-icon="showOffers ? 'pi pi-chevron-down' : 'pi pi-chevron-right'"
+        :aria-expanded="showOffers"
+        @click="showOffers = !showOffers"
       />
-      <EmptyState
-        v-else-if="failed"
-        variant="error"
-        compact
-        :level="3"
-        :title="t('common.loadErrorTitle')"
-        @action="load"
-      />
-      <template v-else>
-        <!-- Mensal e anual primeiro; ofertas de fundador num bloco abaixo -->
-        <div
-          v-for="group in offerGroups"
-          :key="group.key"
-          class="offer-group"
-        >
-          <h3
-            v-if="group.title"
-            class="section-title group-title"
-          >{{ group.title }}</h3>
-          <p
-            v-if="group.intro"
-            class="group-intro"
-          >{{ group.intro }}</p>
-          <div class="offer-grid">
-          <article
-            v-for="offer in group.offers"
-            :key="offer.code"
-            class="offer"
-            :class="{ highlighted: route.query.offer === offer.code, current: isCurrent(offer), recommended: offer.code === recommended && !isCurrent(offer) }"
-            :aria-labelledby="`offer-${offer.code}`"
-          >
-            <div class="offer-head">
-              <component
-                :is="group.title ? 'h4' : 'h3'"
-                :id="`offer-${offer.code}`"
-                class="offer-name"
-              >{{ t(`plan.offers.${offer.code}.name`) }}</component>
-              <AppTag
-                v-if="isCurrent(offer)"
-                variant="outline"
-                caps
-              >{{ t('plan.yourPlan') }}</AppTag>
-              <AppTag
-                v-else-if="offer.code === recommended"
-                variant="solid"
-                caps
-              >{{ t('plan.recommended') }}</AppTag>
-            </div>
-            <p class="offer-price">
-              <span class="amount">{{ money(offer.priceCents) }}</span>
-              <span class="period">{{ t(`plan.offers.${offer.code}.period`) }}</span>
-            </p>
-            <ul class="offer-points">
-              <li>{{ t(`plan.offers.${offer.code}.point1`) }}</li>
-              <li>{{ t(`plan.offers.${offer.code}.point2`) }}</li>
-              <li
-                v-if="offer.slotsTotal !== null"
-                class="slots"
-              >{{ offer.slotsLeft > 0 ? t('plan.slotsLeft', { n: offer.slotsLeft, total: offer.slotsTotal }) : t('plan.soldOut') }}</li>
-              <li
-                v-if="offer.endsAt && offer.available"
-                class="slots"
-              >{{ t('plan.until', { date: longDate(offer.endsAt) }) }}</li>
-            </ul>
-            <AppButton
-              :label="buttonLabel(offer)"
-              class="offer-button"
-              :class="{ 'btn-outlined': offer.code !== recommended }"
-              :disabled="!canBuy(offer)"
-              :loading="busy === offer.code"
-              @click="subscribe(offer)"
-            />
-          </article>
-          </div>
-        </div>
-      </template>
+    </GroupedList>
 
-      <div
-        v-if="trialAvailable"
-        class="trial"
+    <template v-if="!lifetime || showOffers">
+      <section
+        class="offers"
+        aria-labelledby="pricing-offers-title"
       >
-        <p>{{ t('plan.trialText') }}</p>
-        <AppButton
-          :label="t('plan.trialButton')"
-          class="btn-outlined btn-sm"
-          :loading="busy === 'trial'"
-          @click="startTrial"
+        <h2
+          id="pricing-offers-title"
+          class="section-title"
+        >{{ PRO_SALES === 'none' ? t('plan.appTitle') : t('plan.offersTitle') }}</h2>
+
+        <template v-if="AppleOffers && PRO_SALES === 'apple'">
+          <p
+            v-if="proElsewhere"
+            class="free-intro"
+          >{{ t('plan.apple.elsewhere') }}</p>
+          <AppleOffers v-else-if="isAuthenticated" />
+        </template>
+        <p
+          v-else-if="!selling"
+          class="free-intro"
+        >{{ t('plan.appNotSold') }}</p>
+        <AppSkeleton
+          v-else-if="loading"
+          height="220px"
         />
-      </div>
-      <LegalText
-        v-if="selling"
-        tag="p"
-        class="fine-print"
-        :text="t('plan.finePrint', legalParams())"
-      />
-    </section>
+        <EmptyState
+          v-else-if="failed"
+          variant="error"
+          compact
+          :level="3"
+          :title="t('common.loadErrorTitle')"
+          @action="load"
+        />
+        <template v-else>
+          <!-- Mensal e anual primeiro; ofertas de fundador num bloco abaixo -->
+          <div
+            v-for="group in offerGroups"
+            :key="group.key"
+            class="offer-group"
+          >
+            <h3
+              v-if="group.title"
+              class="section-title group-title"
+            >{{ group.title }}</h3>
+            <p
+              v-if="group.intro"
+              class="group-intro"
+            >{{ group.intro }}</p>
+            <div class="offer-grid">
+            <article
+              v-for="offer in group.offers"
+              :key="offer.code"
+              class="offer"
+              :class="{ highlighted: route.query.offer === offer.code, current: isCurrent(offer), recommended: offer.code === recommended && !isCurrent(offer) }"
+              :aria-labelledby="`offer-${offer.code}`"
+            >
+              <div class="offer-head">
+                <component
+                  :is="group.title ? 'h4' : 'h3'"
+                  :id="`offer-${offer.code}`"
+                  class="offer-name"
+                >{{ t(`plan.offers.${offer.code}.name`) }}</component>
+                <AppTag
+                  v-if="isCurrent(offer)"
+                  variant="outline"
+                  caps
+                >{{ t('plan.yourPlan') }}</AppTag>
+                <AppTag
+                  v-else-if="offer.code === recommended"
+                  variant="solid"
+                  caps
+                >{{ t('plan.recommended') }}</AppTag>
+              </div>
+              <p class="offer-price">
+                <span class="amount">{{ money(offer.priceCents) }}</span>
+                <span class="period">{{ t(`plan.offers.${offer.code}.period`) }}</span>
+              </p>
+              <ul class="offer-points">
+                <li>{{ t(`plan.offers.${offer.code}.point1`) }}</li>
+                <li>{{ t(`plan.offers.${offer.code}.point2`) }}</li>
+                <li
+                  v-if="offer.slotsTotal !== null"
+                  class="slots"
+                >{{ offer.slotsLeft > 0 ? t('plan.slotsLeft', { n: offer.slotsLeft, total: offer.slotsTotal }) : t('plan.soldOut') }}</li>
+                <li
+                  v-if="offer.endsAt && offer.available"
+                  class="slots"
+                >{{ t('plan.until', { date: longDate(offer.endsAt) }) }}</li>
+              </ul>
+              <AppButton
+                :label="buttonLabel(offer)"
+                class="offer-button"
+                :class="{ 'btn-outlined': offer.code !== recommended }"
+                :disabled="!canBuy(offer)"
+                :loading="busy === offer.code"
+                @click="subscribe(offer)"
+              />
+            </article>
+            </div>
+          </div>
+        </template>
 
-    <section
-      class="features"
-      aria-labelledby="pricing-pro-title"
-    >
-      <h2
-        id="pricing-pro-title"
-        class="section-title"
-      >{{ t('plan.proTitle') }}</h2>
-      <ul class="feature-list">
-        <li
-          v-for="feature in PRO_FEATURES"
-          :key="feature"
-          :class="{ highlighted: route.query.feature === feature }"
+        <div
+          v-if="trialAvailable"
+          class="trial"
         >
-          <span class="feature-name">
-            {{ t(`pro.features.${feature}.name`) }}
-            <span
-              v-if="!isReady(feature)"
-              class="soon"
-            >{{ t('plan.soon') }}</span>
-          </span>
-          <span class="feature-desc">{{ t(`pro.features.${feature}.desc`) }}</span>
-        </li>
-      </ul>
-    </section>
+          <p>{{ t('plan.trialText') }}</p>
+          <AppButton
+            :label="t('plan.trialButton')"
+            class="btn-outlined btn-sm"
+            :loading="busy === 'trial'"
+            @click="startTrial"
+          />
+        </div>
+        <LegalText
+          v-if="selling"
+          tag="p"
+          class="fine-print"
+          :text="t('plan.finePrint', legalParams())"
+        />
+      </section>
 
-    <section
-      class="features"
-      aria-labelledby="pricing-free-title"
-    >
-      <h2
-        id="pricing-free-title"
-        class="section-title"
-      >{{ t('plan.freeTitle') }}</h2>
-      <p class="free-intro">{{ t('plan.freeIntro') }}</p>
-      <ul class="feature-list">
-        <li
-          v-for="feature in FREE_FEATURES"
-          :key="feature"
-        >
-          <span class="feature-name">
-            {{ t(`plan.free.${feature}.name`) }}
-            <span
-              v-if="!FREE_FEATURES_READY.includes(feature)"
-              class="soon"
-            >{{ t('plan.soon') }}</span>
-          </span>
-          <span class="feature-desc">{{ t(`plan.free.${feature}.desc`) }}</span>
-        </li>
-      </ul>
-    </section>
+      <section
+        class="features"
+        aria-labelledby="pricing-pro-title"
+      >
+        <h2
+          id="pricing-pro-title"
+          class="section-title"
+        >{{ t('plan.proTitle') }}</h2>
+        <ul class="feature-list">
+          <li
+            v-for="feature in PRO_FEATURES"
+            :key="feature"
+            :class="{ highlighted: route.query.feature === feature }"
+          >
+            <span class="feature-name">
+              {{ t(`pro.features.${feature}.name`) }}
+              <span
+                v-if="!isReady(feature)"
+                class="soon"
+              >{{ t('plan.soon') }}</span>
+            </span>
+            <span class="feature-desc">{{ t(`pro.features.${feature}.desc`) }}</span>
+          </li>
+        </ul>
+      </section>
+
+      <section
+        class="features"
+        aria-labelledby="pricing-free-title"
+      >
+        <h2
+          id="pricing-free-title"
+          class="section-title"
+        >{{ t('plan.freeTitle') }}</h2>
+        <p class="free-intro">{{ t('plan.freeIntro') }}</p>
+        <ul class="feature-list">
+          <li
+            v-for="feature in FREE_FEATURES"
+            :key="feature"
+          >
+            <span class="feature-name">
+              {{ t(`plan.free.${feature}.name`) }}
+              <span
+                v-if="!FREE_FEATURES_READY.includes(feature)"
+                class="soon"
+              >{{ t('plan.soon') }}</span>
+            </span>
+            <span class="feature-desc">{{ t(`plan.free.${feature}.desc`) }}</span>
+          </li>
+        </ul>
+      </section>
+    </template>
   </div>
 </template>
 
@@ -201,6 +218,9 @@ import { computed, defineAsyncComponent, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '../components/ui/PageHeader.vue'
+import GroupedList from '../components/ui/GroupedList.vue'
+import GroupedRow from '../components/ui/GroupedRow.vue'
+import LifetimePlan from '../components/plan/LifetimePlan.vue'
 import PublicBar from '../components/PublicBar.vue'
 import AppButton from '../components/ui/AppButton.vue'
 import AppSkeleton from '../components/ui/AppSkeleton.vue'
@@ -241,6 +261,8 @@ const longDate = value => formatLongDate(value, tag.value)
 
 const current = computed(() => plan.value?.current ?? null)
 const lifetime = computed(() => Boolean(current.value?.lifetime))
+// Vitalício não compra: as ofertas ficam fechadas, a não ser que o link peça uma
+const showOffers = ref(Boolean(route.query.offer))
 // Pro do site ou concedido: já vale no iPhone, não há o que assinar
 const proElsewhere = computed(() => Boolean(current.value) && !['apple', 'trial'].includes(current.value.source))
 const trialAvailable = computed(() => isAuthenticated.value && Boolean(plan.value?.trial?.available) && !plan.value?.pro)
@@ -258,10 +280,8 @@ const offerGroups = computed(() => [
 const isCurrent = offer => current.value?.kind === offer.code
 
 const currentText = computed(() => {
-  if (!plan.value?.pro || !current.value) return ''
-  const name = t(`plan.kinds.${current.value.kind}`)
-  if (current.value.lifetime) return t('plan.currentLifetime', { name })
-  return t('plan.currentUntil', { name, date: longDate(current.value.endsAt) })
+  if (!plan.value?.pro || !current.value || lifetime.value) return ''
+  return t('plan.currentUntil', { name: t(`plan.kinds.${current.value.kind}`), date: longDate(current.value.endsAt) })
 })
 
 function canBuy(offer) {

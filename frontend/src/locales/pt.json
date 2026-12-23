@@ -2457,7 +2457,6 @@
     "renew": "Renovar",
     "subscribed": "Sua assinatura atual",
     "haveLifetime": "Você já tem o vitalício",
-    "currentLifetime": "Seu plano: {name}, vitalício.",
     "currentUntil": "Seu plano: {name}, até {date}.",
     "trialText": "Quer experimentar antes? O teste grátis dura 14 dias, sem cartão e sem cobrança automática.",
     "trialButton": "Testar 14 dias grátis",
@@ -2497,6 +2496,30 @@
       "finePrint": "Cobrança na sua conta da Apple ao confirmar. A assinatura renova sozinha pelo mesmo período, a menos que seja cancelada pelo menos 24 horas antes do fim, nos ajustes da conta da Apple. O reembolso é pedido à Apple. Ao assinar, você aceita os {terms} e a {privacy}.",
       "pending": "Compra aguardando aprovação. O Pro é ativado quando ela for aprovada.",
       "elsewhere": "Seu Pro já vale neste aparelho. Não é preciso assinar de novo."
+    },
+    "lifetime": {
+      "pageTitle": "Seu plano",
+      "pageSubtitle": "Nada a pagar, nada a renovar.",
+      "title": "Você já tem tudo do Pro, para sempre.",
+      "text": "Enquanto o serviço existir. Obrigado por chegar cedo.",
+      "yours": "O que já é seu",
+      "visits": "Nenhuma nos últimos 30 dias | 1 nos últimos 30 dias | {n} nos últimos 30 dias",
+      "help": {
+        "stats_advanced": "Ritmo, períodos e gráficos seus",
+        "collector": "Fotos, lugar na estante e valor",
+        "personalization": "Temas, paletas e ícone",
+        "auto_backup": "Cópia da biblioteca de tempos em tempos",
+        "page_visits": "Quantas pessoas abriram, dia a dia"
+      },
+      "actions": {
+        "stats_advanced": "Abrir",
+        "collector": "Usar",
+        "personalization": "Escolher",
+        "auto_backup": "Ver",
+        "page_visits": "Ver"
+      },
+      "offers": "Ver os planos à venda",
+      "offersHint": "Mensal e anual"
     }
   },
   "pro": {

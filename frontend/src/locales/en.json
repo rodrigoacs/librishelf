@@ -2457,7 +2457,6 @@
     "renew": "Renew",
     "subscribed": "Your current subscription",
     "haveLifetime": "You already have lifetime",
-    "currentLifetime": "Your plan: {name}, lifetime.",
     "currentUntil": "Your plan: {name}, until {date}.",
     "trialText": "Want to try it first? The free trial lasts 14 days, with no card and no automatic charge.",
     "trialButton": "Try 14 days free",
@@ -2497,6 +2496,30 @@
       "finePrint": "Charged to your Apple account when you confirm. The subscription renews automatically for the same period unless canceled at least 24 hours before it ends, in your Apple account settings. Refunds are requested from Apple. By subscribing, you accept the {terms} and the {privacy}.",
       "pending": "Purchase awaiting approval. Pro turns on once it is approved.",
       "elsewhere": "Your Pro already works on this device. There is no need to subscribe again."
+    },
+    "lifetime": {
+      "pageTitle": "Your plan",
+      "pageSubtitle": "Nothing to pay, nothing to renew.",
+      "title": "You already have all of Pro, forever.",
+      "text": "For as long as the service exists. Thank you for being here early.",
+      "yours": "What is already yours",
+      "visits": "None in the last 30 days | 1 in the last 30 days | {n} in the last 30 days",
+      "help": {
+        "stats_advanced": "Pace, periods and your own charts",
+        "collector": "Photos, shelf location and value",
+        "personalization": "Themes, palettes and icon",
+        "auto_backup": "A copy of your library every so often",
+        "page_visits": "How many people opened it, day by day"
+      },
+      "actions": {
+        "stats_advanced": "Open",
+        "collector": "Use",
+        "personalization": "Choose",
+        "auto_backup": "View",
+        "page_visits": "View"
+      },
+      "offers": "See the plans for sale",
+      "offersHint": "Monthly and yearly"
     }
   },
   "pro": {
