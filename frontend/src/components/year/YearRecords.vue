@@ -86,6 +86,7 @@ const records = computed(() => {
 }
 
 .record-book {
+  position: relative;
   padding: 0;
   border: none;
   background: none;
@@ -106,5 +107,15 @@ const records = computed(() => {
   outline: var(--focus-ring);
   outline-offset: var(--focus-offset);
   border-radius: var(--radius-sm);
+}
+
+/* Toque: a área cresce por cima do detalhe, embaixo do título, sem abrir
+   espaço entre as linhas (como o .quick-read em main.css) */
+@media (pointer: coarse) {
+  .record-book::after {
+    content: '';
+    position: absolute;
+    inset: -0.2rem 0 -1.4rem;
+  }
 }
 </style>

@@ -211,6 +211,18 @@ watch(year, load, { immediate: true })
   max-width: 100%;
 }
 
+/* Celular: os anos descem para uma linha própria em vez de espremer o título */
+@media (max-width: 639.98px) {
+  html.has-tab-bar .year-page > .page-header :deep(.page-header-main),
+  html.has-tab-bar .year-page > .page-header :deep(.page-header-actions) {
+    flex: 1 1 100%;
+  }
+
+  html.has-tab-bar .year-page > .page-header :deep(.page-header-actions) {
+    margin-top: 0;
+  }
+}
+
 .years {
   display: flex;
   gap: var(--space-2);
