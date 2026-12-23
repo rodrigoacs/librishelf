@@ -22,11 +22,10 @@ test('link de campanha: URL limpa, campanha vai no cadastro e sai do navegador',
   await page.getByLabel('Nome de usuário').fill(user.username)
   await page.getByLabel('E-mail').fill(user.email)
   await page.getByLabel('Senha', { exact: true }).fill(user.password)
-  await page.getByLabel('Confirmar senha').fill(user.password)
   await page.getByRole('checkbox', { name: /aceito os termos de uso/ }).check()
 
   const sent = page.waitForRequest(req => req.url().endsWith('/api/auth/register') && req.method() === 'POST')
-  await page.getByRole('button', { name: 'Cadastrar' }).click()
+  await page.getByRole('button', { name: 'Criar conta e montar a estante' }).click()
   expect((await sent).postDataJSON().utm).toEqual({ source: 'instagram', medium: 'paid', campaign: 'boost-dez26' })
 
   await expect(page.getByText('Conta criada. Enviamos um link para confirmar seu e-mail.')).toBeVisible()

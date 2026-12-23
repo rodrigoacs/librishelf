@@ -29,7 +29,7 @@
           v-model="password"
           :label="t('reset.newPassword')"
           autocomplete="new-password"
-          strength
+          rules
         />
       </div>
 

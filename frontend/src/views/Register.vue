@@ -5,7 +5,6 @@
   >
     <div class="header">
       <h1>{{ t('register.createAccount') }}</h1>
-      <p class="subtitle">{{ t('register.allData') }}</p>
     </div>
 
     <form
@@ -13,6 +12,18 @@
       class="auth-form"
       novalidate
     >
+      <div class="field">
+        <TextField
+          id="register-email"
+          ref="emailField"
+          v-model="email"
+          :error="errors.email"
+          :label="t('register.email')"
+          type="email"
+          autocomplete="email"
+        />
+      </div>
+
       <div class="field">
         <TextField
           id="register-name"
@@ -28,18 +39,6 @@
       </div>
 
       <div class="field">
-        <TextField
-          id="register-email"
-          ref="emailField"
-          v-model="email"
-          :error="errors.email"
-          :label="t('register.email')"
-          type="email"
-          autocomplete="email"
-        />
-      </div>
-
-      <div class="field">
         <PasswordField
           id="register-password"
           ref="passwordField"
@@ -47,18 +46,8 @@
           :error="errors.password"
           :label="t('register.password')"
           autocomplete="new-password"
-          strength
-        />
-      </div>
-
-      <div class="field">
-        <PasswordField
-          id="register-confirm-password"
-          ref="confirmField"
-          v-model="confirmPassword"
-          :error="errors.confirm"
-          :label="t('register.confirmPassword')"
-          autocomplete="new-password"
+          rules
+          start-revealed
         />
       </div>
 
@@ -85,7 +74,7 @@
     </form>
 
     <div class="footer">
-      <p>{{ t('register.haveAccount') }} <router-link :to="{ name: 'login', query: route.query }">{{ t('register.login') }}</router-link></p>
+      <router-link :to="{ name: 'login', query: route.query }">{{ t('register.login') }}</router-link>
     </div>
   </AuthLayout>
 </template>
@@ -116,23 +105,20 @@ const toast = useToast()
 const name = ref('')
 const email = ref('')
 const password = ref('')
-const confirmPassword = ref('')
 const acceptTerms = ref(false)
 const loading = ref(false)
 
 // Erros embaixo de cada campo (como na Conta); toast só para o que não é de campo.
-const errors = reactive({ name: '', email: '', password: '', confirm: '', terms: '' })
+const errors = reactive({ email: '', name: '', password: '', terms: '' })
 const nameField = ref(null)
 const emailField = ref(null)
 const passwordField = ref(null)
-const confirmField = ref(null)
 const termsField = ref(null)
-const FIELDS = { name: nameField, email: emailField, password: passwordField, confirm: confirmField, terms: termsField }
+const FIELDS = { email: emailField, name: nameField, password: passwordField, terms: termsField }
 
 watch(name, () => { errors.name = '' })
 watch(email, () => { errors.email = '' })
 watch(password, () => { errors.password = '' })
-watch(confirmPassword, () => { errors.confirm = '' })
 watch(acceptTerms, () => { errors.terms = '' })
 
 // Código da API → campo
@@ -159,7 +145,6 @@ function validate() {
   errors.name = !cleanName ? required : (USERNAME_PATTERN.test(cleanName) ? '' : t('register.invalidUsername'))
   errors.email = !email.value.trim() ? required : (EMAIL_PATTERN.test(email.value.trim()) ? '' : t('settings.errors.email'))
   errors.password = !password.value ? required : (isWeakPassword(password.value) ? t('register.passwordTooWeak') : '')
-  errors.confirm = !confirmPassword.value ? required : (password.value !== confirmPassword.value ? t('register.passwordMismatch') : '')
   errors.terms = acceptTerms.value ? '' : t('register.acceptTermsRequired')
   return !Object.values(errors).some(Boolean)
 }

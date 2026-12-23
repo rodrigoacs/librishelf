@@ -29,22 +29,24 @@
       </template>
     </TextField>
 
-    <div
-      v-if="strength && modelValue"
-      class="strength"
-      :class="`level-${level}`"
-      aria-live="polite"
+    <ul
+      v-if="rules"
+      class="rules"
+      :aria-label="t('password.rules')"
     >
-      <span
-        class="strength-bar"
-        aria-hidden="true"
-      ><span></span></span>
-      <span class="strength-text">{{ levelLabel }}</span>
-    </div>
-    <small
-      v-else-if="strength"
-      class="strength-prompt"
-    >{{ t('register.passwordPrompt') }}</small>
+      <li
+        v-for="rule in ruleList"
+        :key="rule.key"
+        :class="{ met: rule.met }"
+      >
+        <i
+          :class="rule.met ? 'pi pi-check' : 'pi pi-circle'"
+          aria-hidden="true"
+        ></i>
+        {{ t(`password.${rule.key}`) }}
+        <span class="sr-only">({{ rule.met ? t('password.met') : t('password.missing') }})</span>
+      </li>
+    </ul>
   </div>
 </template>
 
@@ -52,12 +54,12 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import TextField from './TextField.vue'
-import { isWeakPassword } from '../../utils/password.js'
+import { passwordRules } from '../../utils/password.js'
 
 /**
- * Senha com botão de mostrar/esconder e, se pedido, a força da senha
- * embaixo (fraca pela mesma regra do servidor; forte com 12+ caracteres
- * misturando maiúsculas, minúsculas e números).
+ * Senha com botão de mostrar/esconder. `rules` mostra embaixo o que falta
+ * enquanto a pessoa digita (a mesma regra do servidor) e `start-revealed`
+ * começa com a senha à vista, no lugar do campo de confirmar.
  */
 const props = defineProps({
   modelValue: { type: String, default: '' },
@@ -67,22 +69,16 @@ const props = defineProps({
   error: { type: String, default: '' },
   hint: { type: String, default: '' },
   required: { type: Boolean, default: false },
-  strength: { type: Boolean, default: false }
+  rules: { type: Boolean, default: false },
+  startRevealed: { type: Boolean, default: false }
 })
 
 const emit = defineEmits(['update:modelValue'])
 const { t } = useI18n()
-const revealed = ref(false)
+const revealed = ref(props.startRevealed)
 const field = ref(null)
 
-const level = computed(() => {
-  const value = props.modelValue || ''
-  if (isWeakPassword(value)) return 'weak'
-  const strong = value.length >= 12 && /[a-z]/.test(value) && /[A-Z]/.test(value) && /[0-9]/.test(value)
-  return strong ? 'strong' : 'medium'
-})
-
-const levelLabel = computed(() => t(`register.${level.value}`))
+const ruleList = computed(() => passwordRules(props.modelValue || ''))
 
 defineExpose({ focus: () => field.value?.focus() })
 </script>
@@ -115,58 +111,28 @@ defineExpose({ focus: () => field.value?.focus() })
   outline: var(--focus-ring);
 }
 
-.strength {
+.rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  list-style: none;
+}
+
+.rules li {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+}
+
+.rules .pi {
   font-size: var(--fs-xs);
-  font-weight: 600;
 }
 
-.strength-bar {
-  flex: 1;
-  height: 4px;
-  border-radius: var(--radius-pill);
-  background: var(--bg-input);
-  overflow: hidden;
-}
-
-.strength-bar span {
-  display: block;
-  height: 100%;
-  border-radius: var(--radius-pill);
-  transition: width 0.2s ease;
-}
-
-.level-weak .strength-bar span {
-  width: 33%;
-  background: var(--red);
-}
-
-.level-medium .strength-bar span {
-  width: 66%;
-  background: var(--yellow);
-}
-
-.level-strong .strength-bar span {
-  width: 100%;
-  background: var(--green);
-}
-
-.level-weak .strength-text {
-  color: var(--red);
-}
-
-.level-medium .strength-text {
-  color: var(--yellow);
-}
-
-.level-strong .strength-text {
+.rules .met {
   color: var(--green);
-}
-
-.strength-prompt {
-  color: var(--text-muted);
-  font-size: var(--fs-xs);
 }
 </style>

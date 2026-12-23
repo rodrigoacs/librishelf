@@ -50,7 +50,7 @@
             v-model="form.next"
             :label="t('settings.password.new')"
             autocomplete="new-password"
-            strength
+            rules
             :error="errors.next"
           />
           <PasswordField

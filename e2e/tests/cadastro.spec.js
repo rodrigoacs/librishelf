@@ -9,11 +9,10 @@ test('cadastro com aceite dos termos e confirmação do e-mail', async ({ page }
   await page.getByLabel('Nome de usuário').fill(user.username)
   await page.getByLabel('E-mail').fill(user.email)
   await page.getByLabel('Senha', { exact: true }).fill(user.password)
-  await page.getByLabel('Confirmar senha').fill(user.password)
 
   // Sem o aceite dos termos, a conta não é criada
   const terms = page.getByRole('checkbox', { name: /aceito os termos de uso/ })
-  await page.getByRole('button', { name: 'Cadastrar' }).click()
+  await page.getByRole('button', { name: 'Criar conta e montar a estante' }).click()
   await expect(page.getByText('Aceite os termos de uso e a política de privacidade para criar a conta.')).toBeVisible()
   await expect(page).toHaveURL(/\/register$/)
 
@@ -22,7 +21,7 @@ test('cadastro com aceite dos termos e confirmação do e-mail', async ({ page }
   await expect(page.getByRole('link', { name: 'política de privacidade' })).toHaveAttribute('href', '/privacy')
 
   await terms.check()
-  await page.getByRole('button', { name: 'Cadastrar' }).click()
+  await page.getByRole('button', { name: 'Criar conta e montar a estante' }).click()
   await expect(page.getByText('Conta criada. Enviamos um link para confirmar seu e-mail.')).toBeVisible()
   await expect(page).toHaveURL(/\/login/)
 
@@ -34,7 +33,7 @@ test('cadastro com aceite dos termos e confirmação do e-mail', async ({ page }
 
   // Entra com a conta nova
   await page.getByRole('button', { name: 'Entrar' }).click()
-  await page.getByLabel('E-mail ou usuário').fill(user.username)
+  await page.getByLabel('E-mail ou nome de usuário').fill(`@${user.username.toUpperCase()}`)
   await page.getByLabel('Senha', { exact: true }).fill(user.password)
   await page.getByRole('button', { name: 'Entrar' }).click()
   await expect(page).not.toHaveURL(/\/login/)
