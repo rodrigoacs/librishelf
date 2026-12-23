@@ -99,6 +99,21 @@ test('estante: emprestar mostra a ficha, devolver desfaz e as setas andam entre 
   await expect(shelf.getByRole('button', { name: /Emprestar Grande sertão/ })).toBeFocused()
 })
 
+test('largo: a estante e o rodapé cabem na largura do conteúdo', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'no celular a estante rola de ponta a ponta')
+  for (const width of [1024, 1280, 2560]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/')
+    await page.locator('.books .book').last().waitFor({ state: 'attached' })
+    const right = selector => page.locator(selector).evaluateAll(els => Math.max(...els.map(el => el.getBoundingClientRect().right)))
+    const limit = await right('.landing-pricing') + 1
+    expect(await right('.plank')).toBeLessThanOrEqual(limit)
+    expect(await right('.books li')).toBeLessThanOrEqual(limit)
+    expect(await right('.landing-footer > *')).toBeLessThanOrEqual(limit)
+    expect(await page.locator('.landing-footer').evaluate(el => el.clientHeight)).toBeLessThan(60)
+  }
+})
+
 test('página pública: a prévia acompanha o nome digitado', async ({ page }) => {
   await page.goto('/')
   await page.getByLabel('Veja como ficaria a sua').fill('José Lima!')

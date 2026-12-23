@@ -211,6 +211,8 @@ const endCta = ref(null)
   flex-direction: column;
   gap: calc(var(--space-8) * 1.5);
   overflow-x: clip;
+  /* O mesmo respiro acima e abaixo do rodapé */
+  padding-bottom: var(--space-5);
 }
 
 .landing > * {
@@ -428,6 +430,17 @@ const endCta = ref(null)
   .hero-text {
     grid-template-columns: 1.25fr 1fr;
     align-items: end;
+  }
+
+  /* Rodapé numa linha só, com o crédito das capas à direita */
+  .landing-footer {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+
+  .credit {
+    width: auto;
+    margin-left: auto;
   }
 
   .landing-nav {

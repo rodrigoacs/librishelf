@@ -114,7 +114,8 @@ async function focusSlot(index, options) {
 
 function move(step) {
   const next = current.value + step
-  if (next >= 0 && next < SHELF_BOOKS.length) focusSlot(next)
+  // No largo só aparecem os livros que cabem: os escondidos não têm largura
+  if (list.value.children[next]?.offsetWidth) focusSlot(next)
 }
 
 function lend(index) {
@@ -284,6 +285,44 @@ onMounted(() => {
   padding: 0 var(--edge, var(--page-pad-x));
   color: var(--text-secondary);
   font-size: var(--fs-subhead);
+}
+
+/* No largo a estante fica na largura do conteúdo, só com livros inteiros:
+   6 a partir de 1024 px e 7 a partir de 1280 px (cabem com a ficha aberta) */
+@media (min-width: 1024px) {
+  .landing-shelf {
+    margin-inline: var(--edge, 0px);
+  }
+
+  .books {
+    justify-content: space-between;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .slot {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .slot.lent {
+    flex-shrink: 0;
+    width: 11.25rem;
+  }
+
+  .slot:nth-child(n + 7) {
+    display: none;
+  }
+
+  .hint {
+    padding: 0;
+  }
+}
+
+@media (min-width: 1280px) {
+  .slot:nth-child(7) {
+    display: block;
+  }
 }
 
 @keyframes drop {
