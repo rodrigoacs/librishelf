@@ -244,6 +244,11 @@ export default {
     return client.get(`/library/public/u/${enc(username)}/lists/${id}`)
   },
 
+  /** Página pública de um livro: key = obra do Open Library ou ISBN-13. */
+  getBookPage(key) {
+    return client.get(`/library/public/books/${enc(key)}`)
+  },
+
   /** → { review, indexable } */
   getPublicReview(username, id) {
     return client.get(`/library/public/u/${enc(username)}/reviews/${id}`)

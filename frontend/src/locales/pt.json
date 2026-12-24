@@ -661,7 +661,7 @@
         "title": "Comunidade e seguidores",
         "paragraphs": [
           "As duas opções começam desligadas e ficam em Conta. \"Participar da comunidade\" (só com a biblioteca pública) deixa outros leitores logados verem que vocês têm o mesmo livro, sua nota para ele e quantos livros vocês têm em comum.",
-          "\"Aceitar seguidores\" deixa outras pessoas pedirem para seguir você. Só quem você aprovar vê, no feed, os livros que você adiciona e termina de ler. Você pode remover seguidores ou desligar a opção quando quiser, e a mudança vale na hora.",
+          "\"Aceitar seguidores\" deixa outras pessoas seguirem você e verem, no feed, os livros que você adiciona e termina de ler. Com a biblioteca pública, a pessoa começa a seguir na hora; se você ligar \"Aprovar quem segue você\", ou se a biblioteca for privada, ela espera a sua aprovação. Você pode remover seguidores ou desligar a opção quando quiser, e a mudança vale na hora.",
           "Você pode bloquear um leitor pela biblioteca pública dele: vocês deixam de se ver na comunidade e ele não pode pedir para seguir você."
         ]
       },
@@ -672,6 +672,14 @@
           "Leitores logados, com o e-mail confirmado, podem curtir e denunciar resenhas. Quem escreveu não fica sabendo quem denunciou. A denúncia (motivo, detalhes e quem enviou) vai para a moderação do Librishelf, que pode ocultar a resenha; o link que a moderação recebe por e-mail vale por 30 dias e não mostra quem denunciou. Com denúncias de várias contas confirmadas há mais de uma semana, a resenha é ocultada automaticamente até a revisão.",
           "Você pode editar ou apagar sua resenha a qualquer momento. Ela também vai junto quando você baixa seus dados e é apagada com o livro ou com a conta.",
           "Fotos de perfil e apresentações também podem ser denunciadas e seguem as mesmas regras."
+        ]
+      },
+      {
+        "title": "Comentários, curtidas e página do livro",
+        "paragraphs": [
+          "Quem vê uma publicação sua no feed (resenha, lista, leitura concluída ou comentário sobre a leitura) pode curtir e comentar, se estiver logado e com o e-mail confirmado. O comentário mostra seu nome de usuário e aparece para quem vê aquela publicação. Quem comentou pode excluir o comentário, e o dono da publicação também.",
+          "O texto que você escreve ao atualizar a leitura aparece só para seus seguidores. Comentários podem ser denunciados e ocultados com as mesmas regras das resenhas.",
+          "Se você participa da comunidade, seus livros contam na página pública de cada livro: quantos leitores têm, quantos já leram e a nota média, que só aparece com três notas ou mais. Suas resenhas abertas a todos também ficam nessa página. Sem conta, só dá para ler ali as de quem ligou \"Aparecer em buscadores\"."
         ]
       },
       {
@@ -735,7 +743,7 @@
       {
         "title": "Seus direitos (LGPD)",
         "paragraphs": [
-          "Você pode consultar, corrigir, baixar uma cópia ou excluir seus dados a qualquer momento, tudo pelo próprio app: em Conta → Seus dados você baixa tudo em JSON (conta, perfil, livros, leituras, resenhas, listas, metas, coleção e empréstimos, quem você segue e quem segue você, pedidos para seguir, bloqueios, curtidas e denúncias que você fez e as preferências de aviso por e-mail) ou só os livros em CSV, e a exclusão da conta remove tudo na hora, menos os registros de pagamento. Para qualquer outro pedido, fale com a gente pelo contato abaixo."
+          "Você pode consultar, corrigir, baixar uma cópia ou excluir seus dados a qualquer momento, tudo pelo próprio app: em Conta → Seus dados você baixa tudo em JSON (conta, perfil, livros, leituras, resenhas, listas, metas, coleção e empréstimos, quem você segue e quem segue você, pedidos para seguir, bloqueios, comentários, curtidas e denúncias que você fez e as preferências de aviso) ou só os livros em CSV, e a exclusão da conta remove tudo na hora, menos os registros de pagamento. Para qualquer outro pedido, fale com a gente pelo contato abaixo."
         ]
       },
       {
@@ -1045,7 +1053,8 @@
     "settings_link": "Conta",
     "average": "Média da comunidade: {n}",
     "sheetLabel": "Outros leitores deste livro",
-    "sheetEyebrow": "Comunidade"
+    "sheetEyebrow": "Comunidade",
+    "bookPage": "Ver a página do livro"
   },
   "profile": {
     "title": "Perfil",
@@ -1278,7 +1287,8 @@
     "terms": "Termos de uso",
     "onboarding": "Primeiros passos",
     "landing": "Sua biblioteca pessoal, em todo lugar",
-    "publicReview": "Resenha"
+    "publicReview": "Resenha",
+    "bookPage": "Livro"
   },
   "password": {
     "show": "Mostrar senha",
@@ -3370,6 +3380,21 @@
     "by": "Resenha de {name}",
     "notFound": "Resenha não encontrada",
     "notFoundText": "Ela pode ter sido excluída ou não estar mais pública.",
-    "loadFailed": "Não foi possível carregar a resenha"
+    "loadFailed": "Não foi possível carregar a resenha",
+    "bookPage": "Ver a página do livro"
+  },
+  "bookPage": {
+    "notFound": "Livro não encontrado",
+    "notFoundText": "Nenhum leitor da comunidade tem este livro na estante.",
+    "loadFailed": "Não foi possível carregar o livro",
+    "average": "{n} de 5 em {count} notas",
+    "readers": "{n} leitor tem | {n} leitores têm",
+    "finished": "{n} já leu | {n} já leram",
+    "want": "Quero ler",
+    "inShelf": "Ver na sua estante",
+    "added": "Adicionado em \"Quero ler\"",
+    "reviews": "Resenhas dos leitores",
+    "noReviews": "Ninguém escreveu uma resenha ainda.",
+    "membersOnly": "Mais {n} resenha só para quem tem conta. | Mais {n} resenhas só para quem tem conta."
   }
 }

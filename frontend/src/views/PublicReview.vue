@@ -40,44 +40,44 @@
       v-else
       class="review-page"
     >
-      <header class="book-head">
-        <BookCover
-          class="cover"
-          aria-hidden="true"
-          :book-id="review.bookId"
-          :version="review.book.coverVersion"
-          :title="review.book.title"
-          :author="review.book.authors"
+      <BookHead
+        :cover-book-id="review.bookId"
+        :cover-version="review.book.coverVersion"
+        :title="review.book.title"
+        :authors="review.book.authors ?? ''"
+      >
+        <StarRating
+          v-if="review.book.rating"
+          :model-value="review.book.rating"
+          readonly
         />
-        <div class="book-text">
-          <h1>{{ review.book.title }}</h1>
-          <p class="authors">{{ review.book.authors }}</p>
-          <StarRating
-            v-if="review.book.rating"
-            :model-value="review.book.rating"
-            readonly
+        <router-link
+          :to="library"
+          class="owner"
+        >
+          <ReaderAvatar
+            :username="review.author.username"
+            :avatar="review.author.avatarVersion"
+            size="sm"
           />
-          <router-link
-            :to="library"
-            class="owner"
-          >
-            <ReaderAvatar
-              :username="review.author.username"
-              :avatar="review.author.avatarVersion"
-              size="sm"
-            />
-            <span>{{ t('publicReview.by', { name: review.author.username }) }}</span>
-          </router-link>
-        </div>
-      </header>
+          <span>{{ t('publicReview.by', { name: review.author.username }) }}</span>
+        </router-link>
+      </BookHead>
       <ReviewCard
         :review="review"
         full
       />
-      <router-link
-        :to="library"
-        class="btn btn-outlined btn-secondary see-library"
-      >{{ t('lists.seeLibrary', { name: review.author.username }) }}</router-link>
+      <div class="more">
+        <router-link
+          v-if="review.book.pageKey"
+          :to="{ name: 'book-page', params: { key: review.book.pageKey, slug: slugify(review.book.title) || undefined } }"
+          class="btn btn-primary"
+        >{{ t('publicReview.bookPage') }}</router-link>
+        <router-link
+          :to="library"
+          class="btn btn-outlined btn-secondary"
+        >{{ t('lists.seeLibrary', { name: review.author.username }) }}</router-link>
+      </div>
       <VisitorInvite
         v-if="!currentUser"
         :name="review.author.username"
@@ -93,7 +93,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import AppSkeleton from '../components/ui/AppSkeleton.vue'
-import BookCover from '../components/BookCover.vue'
+import BookHead from '../components/public/BookHead.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
 import PublicBar from '../components/PublicBar.vue'
 import ReaderAvatar from '../components/ReaderAvatar.vue'
@@ -104,6 +104,7 @@ import api from '../services/api.js'
 import { setOverlayTitle, setRobots } from '../services/pageTitle.js'
 import { currentUser } from '../services/session.js'
 import { toApiDate } from '../utils/dates.js'
+import { slugify } from '../utils/slug.js'
 import { firstVisit } from '../utils/publicVisit.js'
 
 /**
@@ -162,37 +163,6 @@ onBeforeUnmount(() => setOverlayTitle(''))
   padding: var(--space-5) 0;
 }
 
-.book-head {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-5);
-}
-
-.cover {
-  flex: 0 0 auto;
-  width: 9rem;
-}
-
-.book-text {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.book-text h1 {
-  margin: 0;
-  font-family: var(--font-display);
-  line-height: 1.15;
-  overflow-wrap: anywhere;
-}
-
-.authors {
-  margin: 0;
-  color: var(--text-secondary);
-}
-
 .owner {
   display: inline-flex;
   align-items: center;
@@ -207,21 +177,9 @@ onBeforeUnmount(() => setOverlayTitle(''))
   text-decoration: underline;
 }
 
-.see-library {
-  align-self: flex-start;
-}
-
-@media (max-width: 639.98px) {
-  .cover {
-    width: 6.5rem;
-  }
-
-  .book-head {
-    gap: var(--space-4);
-  }
-
-  .book-text h1 {
-    font-size: var(--fs-title2);
-  }
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 </style>

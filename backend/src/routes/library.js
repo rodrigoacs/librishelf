@@ -3,6 +3,7 @@ import fs from 'fs/promises'
 import path from 'path'
 import multer from 'multer'
 import * as readingService from '../services/readingService.js'
+import * as bookPageService from '../services/bookPageService.js'
 import * as reviewService from '../services/reviewService.js'
 import * as listService from '../services/listService.js'
 import * as libraryService from '../services/libraryService.js'
@@ -134,6 +135,15 @@ router.get('/public/u/:username/book/:id', publicLimiter, optionalAuth, validate
     res.status(STATUS.OK).json(book)
   } catch (error) {
     sendError(res, error, 'Erro ao buscar livro público')
+  }
+})
+
+// Página pública de um livro: obra do Open Library (OL45804W) ou ISBN-13
+router.get('/public/books/:key', publicLimiter, optionalAuth, async (req, res) => {
+  try {
+    res.status(STATUS.OK).json(await bookPageService.get(req.params.key, req.user?.id))
+  } catch (error) {
+    sendError(res, error, 'Erro ao carregar a página do livro')
   }
 })
 

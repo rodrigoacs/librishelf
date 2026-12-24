@@ -5,6 +5,7 @@ import * as authRepository from '../repositories/authRepository.js'
 import { onLike } from './activityService.js'
 import { sendMail } from './mailService.js'
 import { reviewReportEmail } from './emailTemplates.js'
+import { bookKeyOf } from '../utils/bookKey.js'
 import { signId, readSignedId } from '../utils/signedToken.js'
 import STATUS from '../utils/statusCodes.js'
 import { httpError } from '../utils/httpError.js'
@@ -116,7 +117,11 @@ export async function findPublic(username, reviewId, viewerId) {
   const { rows: [row] } = await db.query(q.PUBLIC_ONE, [username, reviewId, viewerId ?? null])
   if (!row) return null
   const review = toApi(row)
-  return { review: { ...review, book: { ...review.book, coverVersion: row.cover_version } }, indexable: Boolean(row.allow_indexing) }
+  const pageKey = row.show_in_community ? bookKeyOf({ work: row.ol_work_key, isbn13: row.isbn13 }) : null
+  return {
+    review: { ...review, book: { ...review.book, coverVersion: row.cover_version, pageKey } },
+    indexable: Boolean(row.allow_indexing)
+  }
 }
 
 export async function getPublic(username, reviewId, viewerId) {
@@ -138,6 +143,16 @@ export async function forProfile(authorId, viewerId) {
 export async function forSameBook(bookId, viewerId) {
   const { rows } = await db.query(q.OF_SAME_BOOK, [bookId, viewerId, COMMUNITY_LIMIT])
   return rows.map(row => toApi(row))
+}
+
+/** Página do livro: as resenhas destes exemplares → { items, total, indexable }. */
+export async function forBooks(bookIds, viewerId) {
+  const viewer = viewerId ?? null
+  const [list, count] = await Promise.all([
+    db.query(q.OF_BOOKS, [bookIds, viewer, COMMUNITY_LIMIT]),
+    db.query(q.COUNT_OF_BOOKS, [bookIds, viewer])
+  ])
+  return { items: list.rows.map(row => toApi(row)), total: count.rows[0].total, indexable: list.rows.some(row => row.allow_indexing) }
 }
 
 /** Curtir e denunciar exigem e-mail confirmado (o mesmo critério de seguir). */

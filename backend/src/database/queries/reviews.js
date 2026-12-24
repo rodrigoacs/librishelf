@@ -55,8 +55,22 @@ export const REVIEW_QUERIES = {
   // Página da resenha: $1 nome do autor, $2 resenha, $3 leitor ou NULL. Só as
   // públicas: o link não serve para resenha de seguidores
   PUBLIC_ONE: `
-    SELECT ${REVIEW_COLUMNS('$3')}, u.allow_indexing, b.cover_version ${REVIEW_FROM}
+    SELECT ${REVIEW_COLUMNS('$3')}, u.allow_indexing, u.show_in_community, b.cover_version, b.ol_work_key, b.isbn13 ${REVIEW_FROM}
     WHERE lower(u.name) = lower($1) AND r.id = $2 AND r.visibility = 'public' AND ${REVIEW_VISIBLE('$3')}
+  `,
+  // Página do livro: resenhas públicas dos exemplares $1 (int[]) para o leitor
+  // $2. Sem login (visitante ou buscador), só as de quem deixou a biblioteca
+  // aparecer em buscadores; COUNT_OF_BOOKS conta todas.
+  OF_BOOKS: `
+    SELECT ${REVIEW_COLUMNS('$2')}, u.allow_indexing ${REVIEW_FROM}
+    WHERE r.book_id = ANY($1::int[]) AND r.visibility = 'public' AND u.show_in_community AND ${REVIEW_VISIBLE('$2')}
+      AND ($2::int IS NOT NULL OR u.allow_indexing)
+    ORDER BY like_count DESC, r.updated_at DESC
+    LIMIT $3
+  `,
+  COUNT_OF_BOOKS: `
+    SELECT count(*)::int AS total ${REVIEW_FROM}
+    WHERE r.book_id = ANY($1::int[]) AND r.visibility = 'public' AND u.show_in_community AND ${REVIEW_VISIBLE('$2')}
   `,
   // Perfil público: as mais recentes do autor $1 que o leitor $2 pode ver
   OF_USER_FOR_VIEWER: `

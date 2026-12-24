@@ -11,6 +11,10 @@ const link = (username, rest, ref) => `${SITE_URL}/u/${encodeURIComponent(userna
 export const profileLink = username => link(username, '', 'leitor-perfil')
 export const bookLink = (username, bookId) => link(username, `?book=${bookId}`, 'leitor-livro')
 export const reviewLink = (username, reviewId) => link(username, `/reviews/${reviewId}`, 'leitor-resenha')
+export const bookPageLink = ({ key, title }) => {
+  const slug = slugify(title)
+  return `${SITE_URL}/book/${key}${slug ? `/${slug}` : ''}?ref=leitor-pagina`
+}
 export const listLink = (username, { id, title }) => {
   const slug = slugify(title)
   return link(username, `/lists/${id}${slug ? `/${slug}` : ''}`, 'leitor-lista')

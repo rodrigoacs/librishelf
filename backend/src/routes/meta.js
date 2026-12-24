@@ -55,5 +55,9 @@ preview('/u/:username/reviews/:id', {
   head: ({ username, id }) => metaService.reviewHead(username, id),
   image: ({ username, id }) => metaService.reviewImage(username, id)
 })
+preview('/books/:key', {
+  head: ({ key }) => metaService.bookHead(key),
+  image: ({ key }) => metaService.bookImage(key)
+})
 
 export default router

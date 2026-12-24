@@ -70,6 +70,7 @@ const router = createRouter({
     { path: '/u/:username', name: 'public-library', component: () => import('../views/PublicLibrary.vue'), meta: { standalone: true, public: true, acceptsRef: true, title: 'publicLibrary', noindex: 'server' } },
     { path: '/u/:username/lists/:id(\\d+)/:slug?', name: 'public-list', component: () => import('../views/PublicList.vue'), meta: { standalone: true, public: true, acceptsRef: true, title: 'publicList', noindex: 'server' } },
     { path: '/u/:username/reviews/:id(\\d+)', name: 'public-review', component: () => import('../views/PublicReview.vue'), meta: { standalone: true, public: true, acceptsRef: true, title: 'publicReview', noindex: 'server' } },
+    { path: '/book/:key/:slug?', name: 'book-page', component: () => import('../views/BookPage.vue'), meta: { standalone: true, public: true, acceptsRef: true, title: 'bookPage', noindex: 'server' } },
     { path: '/terms', name: 'terms', component: () => import('../views/Legal.vue'), props: { doc: 'terms' }, meta: { public: true, title: 'terms' } },
     { path: '/privacy', name: 'privacy', component: () => import('../views/Legal.vue'), props: { doc: 'privacy' }, meta: { public: true, title: 'privacy' } },
     { path: '/import', name: 'import', component: () => import('../views/Import.vue'), meta: { requiresAuth: true, title: 'import', depth: 2 } },

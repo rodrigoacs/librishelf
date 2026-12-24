@@ -6,6 +6,7 @@ import * as socialRepository from '../repositories/socialRepository.js'
 import { needsApproval, toEvent } from './socialService.js'
 import * as readingService from './readingService.js'
 import * as reviewService from './reviewService.js'
+import * as bookPageService from './bookPageService.js'
 import * as listService from './listService.js'
 import STATUS from '../utils/statusCodes.js'
 import { badgesOf } from './entitlementService.js'
@@ -62,12 +63,14 @@ export async function bookCommunity(bookId, userId) {
     return withLiveBooks(userId, ranked, ALSO_HAVE_LIMIT)
   }
 
-  const [alsoHave, reviews] = await Promise.all([
+  const [alsoHave, reviews, pageKey] = await Promise.all([
     readers.length > 0 ? alsoHaveFor() : [],
-    reviewService.forSameBook(bookId, userId)
+    reviewService.forSameBook(bookId, userId),
+    bookPageService.keyFor(bookId, { otherReaders: readers.length > 0 })
   ])
 
   return {
+    pageKey,
     reviews,
     readerCount: readers.length,
     readers: readers

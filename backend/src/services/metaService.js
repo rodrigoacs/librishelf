@@ -7,6 +7,7 @@ import { META_QUERIES as q } from '../database/queries.js'
 import UPLOAD_DIR from '../config/uploadDir.js'
 import * as listService from './listService.js'
 import * as reviewService from './reviewService.js'
+import * as bookPageService from './bookPageService.js'
 import { publicBio } from './profilePageService.js'
 
 /**
@@ -266,18 +267,7 @@ export async function reviewHead(username, reviewId) {
     meta('og:url', `${site}${path}`),
     meta('og:locale', 'pt_BR')
   ]
-  if ((await existingCovers([review.bookId], 1)).length > 0) {
-    tags.push(
-      meta('og:image', `${site}/api/meta${path}/image.jpg?v=${reviewVersion(review)}`),
-      meta('og:image:type', 'image/jpeg'),
-      meta('og:image:width', String(IMAGE_WIDTH)),
-      meta('og:image:height', String(IMAGE_HEIGHT)),
-      meta('og:image:alt', `Capa de ${title}`),
-      metaName('twitter:card', 'summary_large_image')
-    )
-  } else {
-    tags.push(...siteImageTags(site))
-  }
+  tags.push(...await coverImageTags(review.bookId, title, `${site}/api/meta${path}/image.jpg?v=${reviewVersion(review)}`))
   return tags.join('')
 }
 
@@ -287,13 +277,66 @@ export async function reviewImage(username, reviewId) {
   if (!found) return null
   const { review } = found
   const version = reviewVersion(review)
-  return cachedImage(`review:${review.id}:${version}`, version, async () => {
-    const [file] = await existingCovers([review.bookId], 1)
-    return file && buildMosaic([file], { rating: review.book.rating })
-  })
+  return cachedImage(`review:${review.id}:${version}`, version, () => ratedCover(review.bookId, review.book.rating))
+}
+
+// Página do livro
+
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
+const bookVersion = page => `${page.cover.bookId}-${page.cover.version ?? 0}-${Math.round((page.averageRating ?? 0) * 10)}`
+
+/** Trecho do <head> de /book/<obra ou ISBN>, com o endereço preferido (canonical). */
+export async function bookHead(key) {
+  const page = await bookPageService.find(key)
+  if (!page) return ROBOTS_NOINDEX + defaultTags()
+
+  const site = siteUrl()
+  const url = `${site}/book/${page.key}`
+  const facts = [
+    page.averageRating && `Nota ${String(page.averageRating).replace('.', ',')} de 5`,
+    plural(page.readerCount, 'leitor', 'leitores'),
+    page.reviewCount > 0 && plural(page.reviewCount, 'resenha', 'resenhas')
+  ].filter(Boolean)
+  const tags = [
+    page.indexable ? ROBOTS_INDEX : ROBOTS_NOINDEX,
+    `<link rel="canonical" href="${escapeAttr(url)}">`,
+    meta('og:type', 'book'),
+    meta('og:site_name', 'Librishelf'),
+    meta('og:title', page.authors ? `${page.title}, de ${page.authors}` : page.title),
+    meta('og:description', `${facts.join(' · ')}. Veja o que os leitores acharam no Librishelf.`),
+    meta('og:url', url),
+    meta('og:locale', 'pt_BR')
+  ]
+  tags.push(...await coverImageTags(page.cover.bookId, page.title, `${site}/api/meta/books/${page.key}/image.jpg?v=${bookVersion(page)}`))
+  return tags.join('')
+}
+
+export async function bookImage(key) {
+  const page = await bookPageService.find(key)
+  if (!page) return null
+  const version = bookVersion(page)
+  return cachedImage(`book:${page.key}:${version}`, version, () => ratedCover(page.cover.bookId, page.averageRating))
 }
 
 // Imagem
+
+/** og:image com a capa do livro; sem capa enviada, a imagem do site. */
+async function coverImageTags(bookId, title, image) {
+  if ((await existingCovers([bookId], 1)).length === 0) return siteImageTags(siteUrl())
+  return [
+    meta('og:image', image),
+    meta('og:image:type', 'image/jpeg'),
+    meta('og:image:width', String(IMAGE_WIDTH)),
+    meta('og:image:height', String(IMAGE_HEIGHT)),
+    meta('og:image:alt', `Capa de ${title}`),
+    metaName('twitter:card', 'summary_large_image')
+  ]
+}
+
+async function ratedCover(bookId, rating) {
+  const [file] = await existingCovers([bookId], 1)
+  return file && buildMosaic([file], { rating })
+}
 
 /** Do cache, ou monta e guarda → { buffer, version } ou null (nada para mostrar). */
 async function cachedImage(key, version, build) {

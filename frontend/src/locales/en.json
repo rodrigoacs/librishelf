@@ -661,7 +661,7 @@
         "title": "Community and followers",
         "paragraphs": [
           "Both options start off and live in Account. \"Join the community\" (only with a public library) lets other signed-in readers see that you have the same book, your rating for it and how many books you share.",
-          "\"Accept followers\" lets other people ask to follow you. Only those you approve see, in their feed, the books you add and finish. You can remove followers or turn the option off at any time, and the change takes effect immediately.",
+          "\"Accept followers\" lets other people follow you and see, in their feed, the books you add and finish. With a public library they start following right away; if you turn on \"Approve who follows you\", or if your library is private, they wait for your approval. You can remove followers or turn the option off at any time, and the change takes effect immediately.",
           "You can block a reader from their public library: you stop seeing each other in the community and they can't ask to follow you."
         ]
       },
@@ -672,6 +672,14 @@
           "Signed-in readers with a confirmed email can like and report reviews. The author doesn't find out who reported. A report (reason, details and who sent it) goes to Librishelf moderation, which may hide the review; the link moderation gets by email is valid for 30 days and doesn't show who reported. After reports from several confirmed accounts that are more than a week old, the review is hidden automatically until it's reviewed.",
           "You can edit or delete your review at any time. It is included when you download your data and is deleted along with the book or the account.",
           "Profile photos and bios can also be reported and follow the same rules."
+        ]
+      },
+      {
+        "title": "Comments, likes and book pages",
+        "paragraphs": [
+          "Anyone who sees a post of yours in the feed (a review, a list, a finished book or a reading comment) can like it and comment on it, if they are signed in and have confirmed their email. A comment shows your username and is visible to whoever sees that post. The person who commented can delete the comment, and so can the owner of the post.",
+          "What you write when updating your reading is only visible to your followers. Comments can be reported and hidden under the same rules as reviews.",
+          "If you take part in the community, your books count on each book's public page: how many readers have it, how many have read it and the average rating, which only appears with three or more ratings. Your reviews that are open to everyone are also on that page. Without an account, people can only read there the ones from readers who turned on \"Show in search engines\"."
         ]
       },
       {
@@ -735,7 +743,7 @@
       {
         "title": "Your rights (LGPD)",
         "paragraphs": [
-          "You can view, correct, download a copy of or delete your data at any time, all from the app: in Account → Your data you download everything as JSON (account, profile, books, readings, reviews, lists, goals, collection and loans, who you follow and who follows you, follow requests, blocks, likes and reports you made, and your email notification settings) or just your books as CSV, and deleting your account removes everything right away, except payment records. For any other request, contact us below."
+          "You can view, correct, download a copy of or delete your data at any time, all from the app: in Account → Your data you download everything as JSON (account, profile, books, readings, reviews, lists, goals, collection and loans, who you follow and who follows you, follow requests, blocks, comments, likes and reports you made, and your notification settings) or just your books as CSV, and deleting your account removes everything right away, except payment records. For any other request, contact us below."
         ]
       },
       {
@@ -1045,7 +1053,8 @@
     "settings_link": "Account",
     "average": "Community average: {n}",
     "sheetLabel": "Other readers of this book",
-    "sheetEyebrow": "Community"
+    "sheetEyebrow": "Community",
+    "bookPage": "See the book page"
   },
   "profile": {
     "title": "Profile",
@@ -1278,7 +1287,8 @@
     "terms": "Terms of use",
     "onboarding": "First steps",
     "landing": "Your personal library, everywhere",
-    "publicReview": "Review"
+    "publicReview": "Review",
+    "bookPage": "Book"
   },
   "password": {
     "show": "Show password",
@@ -3370,6 +3380,21 @@
     "by": "Review by {name}",
     "notFound": "Review not found",
     "notFoundText": "It may have been deleted or is no longer public.",
-    "loadFailed": "Could not load the review"
+    "loadFailed": "Could not load the review",
+    "bookPage": "See the book page"
+  },
+  "bookPage": {
+    "notFound": "Book not found",
+    "notFoundText": "No reader in the community has this book on their shelf.",
+    "loadFailed": "Could not load the book",
+    "average": "{n} out of 5 from {count} ratings",
+    "readers": "{n} reader has it | {n} readers have it",
+    "finished": "{n} has read it | {n} have read it",
+    "want": "Want to read",
+    "inShelf": "See it on your shelf",
+    "added": "Added to \"Want to read\"",
+    "reviews": "Reader reviews",
+    "noReviews": "No one has written a review yet.",
+    "membersOnly": "{n} more review for members only. | {n} more reviews for members only."
   }
 }

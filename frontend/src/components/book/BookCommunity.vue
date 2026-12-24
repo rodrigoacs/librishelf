@@ -120,6 +120,12 @@
         >{{ t('review.showAll', { n: community.reviews.length }) }}</button>
       </div>
 
+      <router-link
+        v-if="community.pageKey"
+        class="page-link"
+        :to="{ name: 'book-page', params: { key: community.pageKey, slug: slugify(bookTitle) || undefined } }"
+      >{{ t('community.bookPage') }}</router-link>
+
       <p
         v-if="!currentUser?.showInCommunity"
         class="community-hint"
@@ -149,6 +155,7 @@ import IconButton from '../form/IconButton.vue'
 import AvatarStack from '../ui/AvatarStack.vue'
 import BookCommunityReaders from './BookCommunityReaders.vue'
 import { currentUser } from '../../services/session.js'
+import { slugify } from '../../utils/slug.js'
 
 /** Comunidade do livro: quem mais tem, média das notas e "quem tem também tem". */
 const props = defineProps({
@@ -374,5 +381,18 @@ watch(() => props.bookId, loadCommunity, { immediate: true })
   .sheet-close {
     top: var(--space-2);
   }
+}
+.page-link {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--main-color);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.page-link:hover {
+  text-decoration: underline;
 }
 </style>

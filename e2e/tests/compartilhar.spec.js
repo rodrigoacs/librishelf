@@ -45,3 +45,23 @@ test('terminar no início: nota, resenha, imagem para stories e o link que abre 
   await expect(visitor.getByRole('link', { name: 'Criar conta' })).toBeVisible()
   await visitor.context().close()
 })
+
+test('página do livro: visitante cria conta, leitor põe em "Quero ler"', async ({ page, request }) => {
+  const isbn = '9788535914849'
+  await createAccount(request, { prefix: 'pag' })
+  await request.patch('/api/auth/me/visibility', { data: { isPublic: true, showInCommunity: true, allowIndexing: true } })
+  const { bookId } = await addBook(request, { title: 'Capitães da areia', author: 'Jorge Amado', isbn })
+  await request.put(`/api/library/${bookId}/review`, { data: { body: 'A cidade vista pelos meninos.' } })
+
+  await page.goto(`/book/${isbn}`)
+  await expect(page.getByRole('heading', { level: 1, name: 'Capitães da areia' })).toBeVisible()
+  await expect(page).toHaveURL(`/book/${isbn}/capitaes-da-areia`)
+  await expect(page.getByText('A cidade vista pelos meninos.').first()).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Quero ler' })).toHaveAttribute('href', /\/register\?redirect=\/book\//)
+
+  await createAccount(page.request, { prefix: 'qle' })
+  await page.reload()
+  await page.getByRole('button', { name: 'Quero ler' }).click()
+  await page.getByRole('link', { name: 'Ver na sua estante' }).click()
+  await expect(page.getByRole('dialog', { name: 'Capitães da areia' })).toBeVisible()
+})
