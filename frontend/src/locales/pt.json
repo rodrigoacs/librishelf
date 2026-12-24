@@ -37,7 +37,8 @@
     "seeYear": "Ver seu ano em livros",
     "lateWith": "{title} está com {name}",
     "lateSince": "Venceu ontem | Venceu há {n} dias",
-    "lateMore": "e mais {n} com prazo vencido"
+    "lateMore": "e mais {n} com prazo vencido",
+    "yearInvite": "{n} livro lido. Veja a retrospectiva e a imagem para os stories. | {n} livros lidos. Veja a retrospectiva e a imagem para os stories."
   },
   "menu": {
     "home": "Início",

@@ -88,7 +88,8 @@
     "seeYear": "See your year in books",
     "lateWith": "{name} has {title}",
     "lateSince": "Due yesterday | Due {n} days ago",
-    "lateMore": "and {n} more overdue"
+    "lateMore": "and {n} more overdue",
+    "yearInvite": "{n} book read. See your year in review and the image for stories. | {n} books read. See your year in review and the image for stories."
   },
   "book": {
     "toast_added": "Book added",

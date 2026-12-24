@@ -226,6 +226,12 @@
         </form>
       </section>
 
+      <HomeYear
+        v-if="highlightYear"
+        ref="yearCard"
+        :year="highlightYear"
+      />
+
       <HomeHighlights
         :goal="goal"
         :read="readThisYear"
@@ -364,8 +370,10 @@ import { holdScroll } from '../services/scrollRestore.js'
 import { onReturn } from '../composables/useKeptScreen.js'
 import SearchField from '../components/ui/SearchField.vue'
 import { useIsPhone } from '../composables/useIsPhone.js'
+import { seasonYear } from '../utils/yearSeason.js'
 import HomeHighlights from '../components/home/HomeHighlights.vue'
 import HomeShortcuts from '../components/home/HomeShortcuts.vue'
+import HomeYear from '../components/home/HomeYear.vue'
 import ReadingNowRow from '../components/home/ReadingNowRow.vue'
 
 const SHELF_SIZE = 6
@@ -395,6 +403,8 @@ const retrying = ref(false)
 const isEmpty = computed(() => !loading.value && !loadError.value && total.value === 0)
 
 const currentYear = new Date().getFullYear()
+const highlightYear = seasonYear()
+const yearCard = ref(null)
 const phone = useIsPhone()
 
 // Celular: só a primeira leitura em cartão inteiro
@@ -485,12 +495,14 @@ async function loadActivity() {
 }
 
 const loadAll = () => Promise.all([reload(), loadLoans(), loadActivity(), loadRecommendations()])
+// O cartão da retrospectiva carrega sozinho ao aparecer; depois, junto com o resto
+const refreshAll = () => Promise.all([loadAll(), yearCard.value?.load()])
 
 // Voltou para o Início, que ficou na memória: atualiza por trás
-onReturn(loadAll)
+onReturn(refreshAll)
 
 // Puxar para atualizar (celular)
-const pull = usePullToRefresh(loadAll)
+const pull = usePullToRefresh(refreshAll)
 
 onMounted(async () => {
   // Voltar para o Início devolve a rolagem só depois de tudo carregar
