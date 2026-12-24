@@ -449,8 +449,8 @@
     },
     "activity": {
       "toggle": "Accept followers",
-      "help": "People can ask to follow you. Only those you approve see in their feed the books you add and finish.",
-      "on": "You now accept follow requests.",
+      "help": "Your followers see in their feed the books you add, read and review.",
+      "on": "You now accept followers.",
       "off": "Your followers can't see your activity anymore."
     },
     "verifyFirst": "Confirm your email to turn these on. Use the link we sent or the \"Resend link\" button at the top of the page.",
@@ -551,7 +551,7 @@
       "enableHelp": "Follow requests and loan due dates.",
       "denied": "Notifications are blocked. Allow Librishelf in your device settings.",
       "follows": "Followers",
-      "followsHelp": "When someone asks to follow you or accepts your request.",
+      "followsHelp": "When someone follows you, asks to follow you or accepts your request.",
       "loans": "Loan due dates",
       "loansHelp": "On the due date, for loans with the reminder on."
     },
@@ -578,6 +578,13 @@
       "notificationsApp": "Email and phone",
       "security": "Account password",
       "data": "Import, export, backup and deletion"
+    },
+    "approval": {
+      "toggle": "Approve who follows you",
+      "help": "On, each person waits for your approval. Off, any reader follows right away.",
+      "private": "With a private library, each person always waits for your approval.",
+      "on": "Each person now waits for your approval.",
+      "off": "Any reader can now follow you right away."
     }
   },
   "discover": {
@@ -594,7 +601,8 @@
     "following": "Following",
     "requested": "Request sent to {'@'}{name}.",
     "see_shelf": "See shelf",
-    "notAccepting": "Not accepting followers"
+    "notAccepting": "Not accepting followers",
+    "followed": "You now follow {'@'}{name}."
   },
   "privacy": {
     "title": "Privacy policy",
@@ -1054,12 +1062,11 @@
   "communityView": {
     "title": "Community",
     "subtitle": "What the people you follow are reading.",
-    "activity_off": "You don't accept followers, so nobody sees your activity. You can still follow others. To change it, go to {settings}.",
     "tab_feed": "Feed",
     "tab_following": "Following",
     "tab_followers": "Followers",
     "load_error": "Couldn't load.",
-    "feed_empty": "Use Find readers, at the top of the screen, and ask to follow them from their public page.",
+    "feed_empty": "What they read, review and list shows up here.",
     "event_read": "finished",
     "event_reread": "reread",
     "event_added": "added",
@@ -1079,12 +1086,18 @@
     "event_added_many": "added {n} books",
     "event_read_many": "finished {n} books",
     "and_more": "and {n} more",
-    "feed_empty_title": "Nothing here yet",
+    "feed_empty_title": "Start by following readers",
     "event_review": "reviewed",
     "event_list": "created a list | created {n} lists",
     "list_books": "{n} book | {n} books",
     "requests_all": "See all",
-    "requests_less": "See fewer"
+    "requests_less": "See fewer",
+    "starter_readers": "Readers to follow",
+    "starter_reviews": "Recent reviews",
+    "join_text": "You can follow other people, but they cannot see you yet.",
+    "join": "Join",
+    "join_confirm": "Your library becomes public: anyone with the link sees your books, ratings and reviews. Other readers can find you and follow your reading. Personal notes never show up. You can change each option in Account.",
+    "starter_open": "See the feed"
   },
   "forgot": {
     "title": "Forgot your password",
@@ -3097,12 +3110,17 @@
       "add": "Add book"
     },
     "public": {
-      "title": "Want to show your shelf?",
-      "text": "With a public library, anyone with the link can see your books. It's optional.",
+      "title": "Want to join the community?",
+      "text": "Show your shelf and see what other readers are reading. It is optional.",
       "preview": "How the link looks",
-      "visible": "Books, covers, ratings and what you're reading show up. Personal notes never do.",
-      "switch": "Public library",
-      "later": "You can change it anytime in Account."
+      "switch": "Join the community",
+      "later": "You can change each option in Account at any time.",
+      "points": {
+        "link": "Anyone with the link sees your books, ratings and reviews.",
+        "found": "Readers with books in common find you.",
+        "follow": "Your followers keep up with your reading in the feed.",
+        "private": "Personal notes never show up."
+      }
     },
     "finish": {
       "title": "All set",

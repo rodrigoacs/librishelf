@@ -20,11 +20,13 @@ const RETRY_MS = 15 * 60 * 1000 // o APNs pede 15 min antes de repetir um 5xx
 const TEXTS = {
   pt: {
     request: ({ actor }) => ({ title: 'Pedido para seguir', body: `${actor} pediu para seguir você.` }),
+    follower: ({ actor }) => ({ title: 'Novo seguidor', body: `${actor} começou a seguir você.` }),
     accepted: ({ actor }) => ({ title: 'Pedido aceito', body: `${actor} aceitou seu pedido para seguir.` }),
     loan: ({ title, borrower }) => ({ title: 'Prazo do empréstimo', body: `${title}, com ${borrower}, vence hoje.` })
   },
   en: {
     request: ({ actor }) => ({ title: 'Follow request', body: `${actor} asked to follow you.` }),
+    follower: ({ actor }) => ({ title: 'New follower', body: `${actor} started following you.` }),
     accepted: ({ actor }) => ({ title: 'Request accepted', body: `${actor} accepted your follow request.` }),
     loan: ({ title, borrower }) => ({ title: 'Loan due', body: `${title}, lent to ${borrower}, is due today.` })
   }
@@ -65,7 +67,7 @@ export async function deleteStale() {
   return (await db.query(q.DELETE_STALE)).rowCount
 }
 
-/** kind: request | accepted. Aviso é extra: nunca derruba o seguir/aceitar. */
+/** kind: request | follower | accepted. Aviso é extra: nunca derruba o seguir/aceitar. */
 export async function notifyFollow(userId, kind, actorId) {
   if (!gateway.anyConfigured()) return
   try {
@@ -83,12 +85,14 @@ export function scheduleLoan(loan, runAt) {
 }
 
 // O que o aviso diz, ou null se deixou de valer
+const FOLLOW_TABS = { request: 'requests', follower: 'followers', accepted: 'following' }
+
 async function followContent({ kind, userId, actorId }) {
   const { rows: [row] } = await db.query(q.FOLLOW, [userId, actorId, kind])
   return row && {
     params: row,
     pref: 'follows',
-    path: `/community?tab=${kind === 'request' ? 'requests' : 'following'}`,
+    path: `/community?tab=${FOLLOW_TABS[kind]}`,
     collapseId: `${kind}-${actorId}`
   }
 }
@@ -100,7 +104,7 @@ async function loanContent({ loanId, dueOn }) {
   return { params: row, pref: 'loans', path: '/books/loans', collapseId: `loan-${loanId}` }
 }
 
-const CONTENT = { request: followContent, accepted: followContent, loan: loanContent }
+const CONTENT = { request: followContent, follower: followContent, accepted: followContent, loan: loanContent }
 
 /**
  * Job push.send. Falha passageira volta à fila só para os aparelhos que

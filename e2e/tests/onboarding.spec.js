@@ -3,7 +3,7 @@ import { createAccount } from '../support/accounts.js'
 import { addBook } from '../support/library.js'
 
 // Primeiros passos (pacote 42): depois de confirmar o e-mail, o Início leva a eles
-test('primeiros passos: como começar, 3 livros, biblioteca pública e pronto', async ({ page }) => {
+test('primeiros passos: como começar, 3 livros, comunidade e pronto', async ({ page }) => {
   await createAccount(page.request, { prefix: 'onb', onboarding: true })
 
   await page.goto('/')
@@ -28,13 +28,14 @@ test('primeiros passos: como começar, 3 livros, biblioteca pública e pronto', 
   await expect(page.getByRole('status').filter({ hasText: '3 livros na estante' })).toBeVisible()
   await page.getByRole('button', { name: 'Continuar' }).click()
 
-  // Passo 3: biblioteca pública, opcional
-  await expect(page.getByRole('heading', { name: 'Quer mostrar sua estante?' })).toBeVisible()
-  const publicSwitch = page.getByRole('switch', { name: 'Biblioteca pública' })
+  // Passo 3: participar da comunidade, opcional (liga as três opções)
+  await expect(page.getByRole('heading', { name: 'Quer participar da comunidade?' })).toBeVisible()
+  const publicSwitch = page.getByRole('switch', { name: 'Participar da comunidade' })
   await expect(publicSwitch).toHaveAttribute('aria-checked', 'false')
   await publicSwitch.click()
   await expect(publicSwitch).toHaveAttribute('aria-checked', 'true')
-  await expect.poll(async () => (await (await page.request.get('/api/auth/me')).json()).user.isPublic).toBe(true)
+  await expect.poll(async () => (await (await page.request.get('/api/auth/me')).json()).user)
+    .toMatchObject({ isPublic: true, showInCommunity: true, showActivity: true, followApproval: false })
   await page.getByRole('button', { name: 'Continuar' }).click()
 
   // Passo 4: pronto; depois disso o Início não leva mais aos primeiros passos

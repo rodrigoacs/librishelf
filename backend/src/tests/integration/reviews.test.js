@@ -100,6 +100,7 @@ describe('Quem vê', () => {
     expect((await publicBook('ana', ids.ana, 'bia')).review).toBeNull()
     expect((await community('bia', ids.bia)).reviews).toEqual([])
 
+    await request(app).patch('/auth/me/visibility').set(auth('ana')).send({ followApproval: true })
     await request(app).post('/social/follow/ana').set(auth('bia'))
     expect((await publicBook('ana', ids.ana, 'bia')).review).toBeNull() // pedido ainda pendente
     await request(app).post('/social/requests/bia/accept').set(auth('ana'))

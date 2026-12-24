@@ -5,9 +5,16 @@ import { AUTHORS_OF, AVATAR_FOR } from './fragments.js'
 
 export const SOCIAL_QUERIES = {
   FOLLOW_STATUS: 'SELECT status FROM librishelf.follows WHERE follower_id = $1 AND followee_id = $2',
+  // $3 = 'accepted' (seguir na hora) ou 'pending'. Um pedido que já esperava
+  // passa a valer se agora dá para seguir na hora; seguir aceito não volta atrás.
+  // → linha só quando algo mudou
   REQUEST_FOLLOW: `
-    INSERT INTO librishelf.follows (follower_id, followee_id) VALUES ($1, $2)
-    ON CONFLICT (follower_id, followee_id) DO NOTHING
+    INSERT INTO librishelf.follows AS f (follower_id, followee_id, status, accepted_at)
+    VALUES ($1, $2, $3, CASE WHEN $3 = 'accepted' THEN now() END)
+    ON CONFLICT (follower_id, followee_id) DO UPDATE
+      SET status = 'accepted', accepted_at = now()
+      WHERE f.status = 'pending' AND EXCLUDED.status = 'accepted'
+    RETURNING status
   `,
   DELETE_FOLLOW: 'DELETE FROM librishelf.follows WHERE follower_id = $1 AND followee_id = $2 AND status = ANY($3) RETURNING status',
   ACCEPT_FOLLOW: `
@@ -165,6 +172,9 @@ export const FOLLOW_EMAIL_QUERIES = {
         OR
         (q.kind = 'accepted' AND EXISTS (SELECT 1 FROM librishelf.follows f
           WHERE f.follower_id = q.user_id AND f.followee_id = q.actor_id AND f.status = 'accepted'))
+        OR
+        (q.kind = 'follower' AND EXISTS (SELECT 1 FROM librishelf.follows f
+          WHERE f.follower_id = q.actor_id AND f.followee_id = q.user_id AND f.status = 'accepted'))
       )
       AND NOT EXISTS (SELECT 1 FROM librishelf.blocks b
         WHERE (b.blocker_id = q.user_id AND b.blocked_id = q.actor_id) OR (b.blocker_id = q.actor_id AND b.blocked_id = q.user_id))

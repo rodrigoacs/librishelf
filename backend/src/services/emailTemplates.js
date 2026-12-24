@@ -76,7 +76,9 @@ const TEXTS = {
       greeting: name => `Olá, ${name}!`,
       body: ({ items }) => (items.some(item => item.kind === 'request')
         ? 'Pedidos para seguir precisam da sua aprovação. Você decide quem acompanha suas leituras.'
-        : 'Agora você acompanha as leituras dessas pessoas na comunidade.'),
+        : items.some(item => item.kind === 'accepted')
+          ? 'Agora você acompanha as leituras dessas pessoas na comunidade.'
+          : 'Quem segue você vê no feed o que você lê e adiciona. Para aprovar cada pessoa antes, mude em Conta.'),
       line: item => followLinePt(item),
       button: ({ items }) => (items.some(item => item.kind === 'request') ? 'Ver pedidos' : 'Abrir a comunidade'),
       note: ({ hours }) => `Você recebe no máximo um destes avisos a cada ${hours} horas; o que acontecer nesse meio-tempo vem junto no próximo.`,
@@ -265,7 +267,9 @@ const TEXTS = {
       greeting: name => `Hi, ${name}!`,
       body: ({ items }) => (items.some(item => item.kind === 'request')
         ? 'Follow requests need your approval. You decide who keeps up with your reading.'
-        : "You now follow these readers' activity in the community."),
+        : items.some(item => item.kind === 'accepted')
+          ? "You now follow these readers' activity in the community."
+          : 'Your followers see what you read and add in their feed. To approve each person first, change it in Account.'),
       line: item => followLineEn(item),
       button: ({ items }) => (items.some(item => item.kind === 'request') ? 'See requests' : 'Open the community'),
       note: ({ hours }) => `You get at most one of these emails every ${hours} hours; anything that happens in between comes in the next one.`,
@@ -418,29 +422,37 @@ const TEXTS = {
   }
 }
 
-function followLinePt({ kind, actor }) {
-  return kind === 'request' ? `${actor} pediu para seguir você` : `${actor} aceitou seu pedido para seguir`
+const FOLLOW_LINES = {
+  pt: {
+    request: actor => `${actor} pediu para seguir você`,
+    follower: actor => `${actor} começou a seguir você`,
+    accepted: actor => `${actor} aceitou seu pedido para seguir`
+  },
+  en: {
+    request: actor => `${actor} asked to follow you`,
+    follower: actor => `${actor} started following you`,
+    accepted: actor => `${actor} accepted your follow request`
+  }
 }
+const followLinePt = ({ kind, actor }) => FOLLOW_LINES.pt[kind](actor)
+const followLineEn = ({ kind, actor }) => FOLLOW_LINES.en[kind](actor)
 
-function followLineEn({ kind, actor }) {
-  return kind === 'request' ? `${actor} asked to follow you` : `${actor} accepted your follow request`
-}
+// Vários avisos do mesmo tipo; tipos misturados ficam com o assunto geral
+const onlyKind = (items, kind) => items.every(item => item.kind === kind)
 
 function followSubjectPt(items) {
-  const requests = items.filter(item => item.kind === 'request')
-  const accepted = items.filter(item => item.kind === 'accepted')
   if (items.length === 1) return `${followLinePt(items[0])} no Librishelf`
-  if (accepted.length === 0) return `${requests.length} pedidos para seguir você no Librishelf`
-  if (requests.length === 0) return `${accepted.length} pedidos seus foram aceitos no Librishelf`
+  if (onlyKind(items, 'request')) return `${items.length} pedidos para seguir você no Librishelf`
+  if (onlyKind(items, 'follower')) return `${items.length} leitores começaram a seguir você no Librishelf`
+  if (onlyKind(items, 'accepted')) return `${items.length} pedidos seus foram aceitos no Librishelf`
   return 'Novidades dos seus leitores no Librishelf'
 }
 
 function followSubjectEn(items) {
-  const requests = items.filter(item => item.kind === 'request')
-  const accepted = items.filter(item => item.kind === 'accepted')
   if (items.length === 1) return `${followLineEn(items[0])} on Librishelf`
-  if (accepted.length === 0) return `${requests.length} people asked to follow you on Librishelf`
-  if (requests.length === 0) return `${accepted.length} of your follow requests were accepted on Librishelf`
+  if (onlyKind(items, 'request')) return `${items.length} people asked to follow you on Librishelf`
+  if (onlyKind(items, 'follower')) return `${items.length} readers started following you on Librishelf`
+  if (onlyKind(items, 'accepted')) return `${items.length} of your follow requests were accepted on Librishelf`
   return 'News from your readers on Librishelf'
 }
 
@@ -588,7 +600,7 @@ export const verifyEmailEmail = params => build('verify', params)
 export const emailChangedEmail = params => build('changed', params)
 /**
  * Avisos de seguidores juntos num e-mail só:
- * { name, link, locale, items: [{ kind: 'request'|'accepted', actor }], hours, unsubscribe }
+ * { name, link, locale, items: [{ kind: 'request'|'follower'|'accepted', actor }], hours, unsubscribe }
  */
 export const followDigestEmail = params => build('follow', params)
 

@@ -108,6 +108,19 @@ describe('Pedido para seguir', () => {
   })
 })
 
+describe('Seguir na hora', () => {
+  it('avisa quem ganhou o seguidor', async () => {
+    outcome = 'sent'
+    await call('ana', 'patch', '/auth/me/visibility').send({ isPublic: true })
+    await call('bia', 'post', '/social/follow/ana')
+    expect(await waitFor(async () => (await pushJobs()).at(-1).payload.kind === 'follower')).toBe(true)
+    await runLast()
+    expect(sent.at(-1)).toMatchObject({ body: 'bia começou a seguir você.', path: '/community?tab=followers' })
+    await call('bia', 'delete', '/social/follow/ana')
+    await call('ana', 'patch', '/auth/me/visibility').send({ isPublic: false })
+  })
+})
+
 describe('Sair', () => {
   it('o aparelho para de receber; outra conta nele passa a receber as dela', async () => {
     await call('ana', 'post', '/auth/logout')

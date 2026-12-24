@@ -73,6 +73,7 @@ function toProfile(user) {
     showInCommunity: Boolean(user.show_in_community),
     showActivity: Boolean(user.show_activity),
     allowIndexing: Boolean(user.allow_indexing),
+    followApproval: Boolean(user.follow_approval),
     followEmails: Boolean(user.follow_emails),
     emailVerified: Boolean(user.email_verified_at),
     isAdmin: user.role === 'admin',
@@ -337,9 +338,11 @@ async function changePassword(userId, currentPassword, newPassword, { app = fals
  *   showActivity     → aceitar seguidores e mostrar atividade a quem foi aprovado
  *   allowIndexing    → biblioteca pública pode aparecer em buscadores
  *                      (só vale com a biblioteca pública; padrão: noindex)
+ *   followApproval   → seguir espera a aprovação (com a biblioteca privada, sempre espera)
  */
 async function setPrivacy(userId, body = {}) {
-  const fields = ['isPublic', 'showInCommunity', 'showActivity', 'allowIndexing']
+  const publicFields = ['isPublic', 'showInCommunity', 'showActivity', 'allowIndexing']
+  const fields = [...publicFields, 'followApproval']
   const provided = fields.filter(field => body[field] !== undefined)
 
   if (provided.length === 0) {
@@ -352,7 +355,7 @@ async function setPrivacy(userId, body = {}) {
   }
 
   // Ligar qualquer opção pública exige e-mail confirmado; desligar, sempre pode.
-  if (provided.some(field => body[field] === true)) {
+  if (publicFields.some(field => body[field] === true)) {
     const user = await authRepository.getUserById(userId)
     if (!user) throw httpError('Usuário não encontrado.', STATUS.NOT_FOUND, 'USER_NOT_FOUND')
     if (!user.email_verified_at) {
@@ -364,7 +367,8 @@ async function setPrivacy(userId, body = {}) {
     isPublic: body.isPublic ?? null,
     showInCommunity: body.showInCommunity ?? null,
     showActivity: body.showActivity ?? null,
-    allowIndexing: body.allowIndexing ?? null
+    allowIndexing: body.allowIndexing ?? null,
+    followApproval: body.followApproval ?? null
   })
   if (!result) throw httpError('Usuário não encontrado.', STATUS.NOT_FOUND, 'USER_NOT_FOUND')
 
@@ -372,7 +376,8 @@ async function setPrivacy(userId, body = {}) {
     isPublic: result.is_public,
     showInCommunity: result.show_in_community,
     showActivity: result.show_activity,
-    allowIndexing: result.allow_indexing
+    allowIndexing: result.allow_indexing,
+    followApproval: result.follow_approval
   }
 }
 

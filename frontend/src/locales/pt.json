@@ -449,8 +449,8 @@
     },
     "activity": {
       "toggle": "Aceitar seguidores",
-      "help": "Pessoas podem pedir para seguir você. Só quem você aprovar vê no feed os livros que você adiciona e termina de ler.",
-      "on": "Agora você aceita pedidos para seguir.",
+      "help": "Quem segue você vê no feed os livros que você adiciona, lê e resenha.",
+      "on": "Agora você aceita seguidores.",
       "off": "Seus seguidores não veem mais sua atividade."
     },
     "verifyFirst": "Confirme seu e-mail para ligar estas opções. Use o link que enviamos ou o botão \"Reenviar link\" no topo da página.",
@@ -551,7 +551,7 @@
       "enableHelp": "Pedidos para seguir e prazos de empréstimo.",
       "denied": "Os avisos estão bloqueados. Libere o Librishelf nos ajustes do aparelho.",
       "follows": "Seguidores",
-      "followsHelp": "Quando alguém pede para seguir você ou aceita o seu pedido.",
+      "followsHelp": "Quando alguém segue você, pede para seguir ou aceita o seu pedido.",
       "loans": "Prazo de empréstimos",
       "loansHelp": "No dia combinado, para os empréstimos com lembrete ligado."
     },
@@ -578,6 +578,13 @@
       "notificationsApp": "E-mail e celular",
       "security": "Senha da conta",
       "data": "Importar, exportar, backup e exclusão"
+    },
+    "approval": {
+      "toggle": "Aprovar quem segue você",
+      "help": "Ligado, cada pessoa espera a sua aprovação. Desligado, qualquer leitor segue na hora.",
+      "private": "Com a biblioteca privada, cada pessoa sempre espera a sua aprovação.",
+      "on": "Agora cada pessoa espera a sua aprovação.",
+      "off": "Agora qualquer leitor pode seguir você na hora."
     }
   },
   "discover": {
@@ -594,7 +601,8 @@
     "following": "Seguindo",
     "requested": "Pedido enviado para {'@'}{name}.",
     "see_shelf": "Ver estante",
-    "notAccepting": "Não aceita seguidores"
+    "notAccepting": "Não aceita seguidores",
+    "followed": "Você agora segue {'@'}{name}."
   },
   "privacy": {
     "title": "Política de privacidade",
@@ -1054,12 +1062,11 @@
   "communityView": {
     "title": "Comunidade",
     "subtitle": "O que as pessoas que você segue andam lendo.",
-    "activity_off": "Você não aceita seguidores, então ninguém vê sua atividade. Você ainda pode seguir outras pessoas. Para mudar, vá em {settings}.",
     "tab_feed": "Feed",
     "tab_following": "Seguindo",
     "tab_followers": "Seguidores",
     "load_error": "Não foi possível carregar.",
-    "feed_empty": "Use Encontrar leitores, no alto da tela, e peça para seguir pela página pública deles.",
+    "feed_empty": "O que eles leem, resenham e listam aparece aqui.",
     "event_read": "terminou de ler",
     "event_reread": "releu",
     "event_added": "adicionou",
@@ -1079,12 +1086,18 @@
     "event_added_many": "adicionou {n} livros",
     "event_read_many": "terminou de ler {n} livros",
     "and_more": "e mais {n}",
-    "feed_empty_title": "Nada por aqui ainda",
+    "feed_empty_title": "Comece seguindo leitores",
     "event_review": "resenhou",
     "event_list": "criou uma lista | criou {n} listas",
     "list_books": "{n} livro | {n} livros",
     "requests_all": "Ver todas",
-    "requests_less": "Ver menos"
+    "requests_less": "Ver menos",
+    "starter_readers": "Leitores para seguir",
+    "starter_reviews": "Resenhas recentes",
+    "join_text": "Você pode seguir outras pessoas, mas ainda não aparece para elas.",
+    "join": "Participar",
+    "join_confirm": "Sua biblioteca fica pública: quem tem o link vê seus livros, notas e resenhas. Outros leitores encontram você e podem seguir suas leituras. Anotações pessoais nunca aparecem. Você muda cada opção em Conta.",
+    "starter_open": "Ver o feed"
   },
   "forgot": {
     "title": "Esqueci minha senha",
@@ -3097,12 +3110,17 @@
       "add": "Adicionar livro"
     },
     "public": {
-      "title": "Quer mostrar sua estante?",
-      "text": "Com a biblioteca pública, qualquer pessoa com o link vê seus livros. É opcional.",
+      "title": "Quer participar da comunidade?",
+      "text": "Mostre sua estante e acompanhe o que outros leitores estão lendo. É opcional.",
       "preview": "Como fica o link",
-      "visible": "Aparecem livros, capas, notas e o que você está lendo. Anotações pessoais nunca aparecem.",
-      "switch": "Biblioteca pública",
-      "later": "Dá para mudar a qualquer momento em Conta."
+      "switch": "Participar da comunidade",
+      "later": "Dá para mudar cada opção em Conta, a qualquer momento.",
+      "points": {
+        "link": "Quem tem o link vê seus livros, notas e resenhas.",
+        "found": "Leitores com livros em comum encontram você.",
+        "follow": "Quem segue você acompanha suas leituras no feed.",
+        "private": "Anotações pessoais nunca aparecem."
+      }
     },
     "finish": {
       "title": "Tudo pronto",

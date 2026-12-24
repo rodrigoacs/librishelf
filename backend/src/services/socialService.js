@@ -23,6 +23,9 @@ async function findUser(username) {
   return user
 }
 
+/** Biblioteca privada sempre aprova; pública, só se o dono quiser (follow_approval). */
+export const needsApproval = user => !user.is_public || Boolean(user.follow_approval)
+
 export async function requestFollow(viewerId, username) {
   const target = await findUser(username)
   if (target.id === viewerId) throw httpError('Você não pode seguir a si mesmo.', STATUS.BAD_REQUEST, 'FOLLOW_SELF')
@@ -39,8 +42,11 @@ export async function requestFollow(viewerId, username) {
     throw httpError('Confirme seu e-mail para seguir outros leitores.', STATUS.FORBIDDEN, 'EMAIL_NOT_VERIFIED_FOLLOW')
   }
 
-  const status = await socialRepository.requestFollow(viewerId, target.id)
-  if (status === 'pending') announce(target.id, 'request', viewerId)
+  const { status, changed } = await socialRepository.requestFollow(viewerId, target.id, needsApproval(target) ? 'pending' : 'accepted')
+  if (changed) {
+    if (status === 'accepted') await followEmails.withdraw(target.id, 'request', viewerId)
+    announce(target.id, status === 'accepted' ? 'follower' : 'request', viewerId)
+  }
   return { username: target.name, status }
 }
 
@@ -49,6 +55,7 @@ export async function unfollow(viewerId, username) {
   const target = await findUser(username)
   await socialRepository.deleteFollow(viewerId, target.id, ['pending', 'accepted'])
   await followEmails.withdraw(target.id, 'request', viewerId)
+  await followEmails.withdraw(target.id, 'follower', viewerId)
   await followEmails.withdraw(viewerId, 'accepted', target.id)
   return { username: target.name, status: null }
 }
@@ -73,6 +80,7 @@ export async function removeFollower(viewerId, username) {
   const follower = await findUser(username)
   const removed = await socialRepository.deleteFollow(follower.id, viewerId, ['accepted'])
   if (!removed) throw httpError('Seguidor não encontrado.', STATUS.NOT_FOUND, 'FOLLOWER_NOT_FOUND')
+  await followEmails.withdraw(viewerId, 'follower', follower.id)
   await followEmails.withdraw(follower.id, 'accepted', viewerId)
 }
 
@@ -126,27 +134,32 @@ export async function feed(viewerId, page, kinds) {
   return {
     page: pageNumber,
     hasMore: rows.length > FEED_PAGE_SIZE,
-    events: rows.slice(0, FEED_PAGE_SIZE).map(row => ({
-      type: row.type,
-      reread: Boolean(row.reread),
-      at: row.at,
-      // Leitura: o dia escolhido ('YYYY-MM-DD'), para agrupar sem o fuso
-      // mover a leitura para a véspera (at é meia-noite UTC e só ordena)
-      ...(row.day ? { date: row.day } : {}),
-      username: row.username,
-      isPublic: row.is_public,
-      avatarVersion: row.avatar_version ?? null,
-      bookId: row.book_id,
-      coverVersion: row.cover_version,
-      title: row.title,
-      authors: row.authors,
-      rating: row.rating,
-      ...(row.type === 'review'
-        ? { review: { id: row.review_id, body: row.review_body, truncated: Boolean(row.review_cut), hasSpoiler: Boolean(row.review_spoiler) } }
-        : {}),
-      ...(row.type === 'list'
-        ? { list: { id: row.list_id, ranked: Boolean(row.list_ranked), count: row.list_count, books: row.list_books || [] } }
-        : {})
-    }))
+    events: rows.slice(0, FEED_PAGE_SIZE).map(toEvent)
+  }
+}
+
+/** Linha do feed (ou de "resenhas recentes") → evento da API. */
+export function toEvent(row) {
+  return {
+    type: row.type,
+    reread: Boolean(row.reread),
+    at: row.at,
+    // Leitura: o dia escolhido ('YYYY-MM-DD'), para agrupar sem o fuso
+    // mover a leitura para a véspera (at é meia-noite UTC e só ordena)
+    ...(row.day ? { date: row.day } : {}),
+    username: row.username,
+    isPublic: row.is_public,
+    avatarVersion: row.avatar_version ?? null,
+    bookId: row.book_id,
+    coverVersion: row.cover_version,
+    title: row.title,
+    authors: row.authors,
+    rating: row.rating,
+    ...(row.type === 'review'
+      ? { review: { id: row.review_id, body: row.review_body, truncated: Boolean(row.review_cut), hasSpoiler: Boolean(row.review_spoiler) } }
+      : {}),
+    ...(row.type === 'list'
+      ? { list: { id: row.list_id, ranked: Boolean(row.list_ranked), count: row.list_count, books: row.list_books || [] } }
+      : {})
   }
 }

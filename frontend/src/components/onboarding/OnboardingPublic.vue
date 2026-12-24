@@ -22,8 +22,20 @@
           <p class="onb-preview-meta">{{ t('publicPage.counts.books', { n: books }, books) }} · {{ url }}</p>
         </div>
       </div>
-      <p class="onb-preview-note">{{ t('onboarding.public.visible') }}</p>
     </figure>
+
+    <ul class="onb-points">
+      <li
+        v-for="point in ['link', 'found', 'follow', 'private']"
+        :key="point"
+      >
+        <i
+          :class="point === 'private' ? 'pi pi-lock' : 'pi pi-check'"
+          aria-hidden="true"
+        ></i>
+        {{ t(`onboarding.public.points.${point}`) }}
+      </li>
+    </ul>
 
     <div class="onb-switch">
       <label
@@ -32,7 +44,7 @@
       >{{ t('onboarding.public.switch') }}</label>
       <AppSwitch
         input-id="onb-public"
-        :model-value="isPublic"
+        :model-value="joined"
         :disabled="busy"
         @update:model-value="value => emit('toggle', value)"
       />
@@ -49,12 +61,12 @@ import AppSwitch from '../ui/AppSwitch.vue'
 import ReaderAvatar from '../ReaderAvatar.vue'
 import OnboardingStep from './OnboardingStep.vue'
 
-/** Passo 3 (opcional): ligar a biblioteca pública, com a prévia do link. */
+/** Passo 3 (opcional): participar da comunidade, com o que passa a aparecer e a prévia do link. */
 const props = defineProps({
   username: { type: String, required: true },
   avatar: { type: Number, default: null },
   books: { type: Number, default: 0 },
-  isPublic: { type: Boolean, default: false },
+  joined: { type: Boolean, default: false },
   busy: { type: Boolean, default: false }
 })
 const emit = defineEmits(['toggle', 'next', 'back'])
@@ -91,12 +103,32 @@ const url = computed(() => `${SITE_HOST}/u/${props.username}`)
   font-weight: 700;
 }
 
-.onb-preview-meta,
-.onb-preview-note {
+.onb-preview-meta {
   margin: 0;
   color: var(--text-secondary);
   font-size: var(--fs-sm);
   overflow-wrap: anywhere;
+}
+
+.onb-points {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-sm);
+}
+
+.onb-points li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.onb-points .pi {
+  color: var(--main-color);
+  font-size: var(--fs-xs);
 }
 
 .onb-switch {

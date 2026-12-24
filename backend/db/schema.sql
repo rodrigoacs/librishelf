@@ -2346,3 +2346,21 @@ INSERT INTO librishelf.schema_migrations (version) VALUES ('031_push') ON CONFLI
 ALTER TABLE librishelf.users ADD COLUMN IF NOT EXISTS apple_account_token uuid NOT NULL DEFAULT gen_random_uuid();
 CREATE UNIQUE INDEX IF NOT EXISTS uq_users_apple_account_token ON librishelf.users (apple_account_token);
 INSERT INTO librishelf.schema_migrations (version) VALUES ('032_apple') ON CONFLICT (version) DO NOTHING;
+
+-- 033_follow_approval
+-- Idempotente: pode rodar mais de uma vez.
+--
+-- Quem tem biblioteca pública pode ser seguido na hora. "Aprovar quem segue
+-- você" (follow_approval) volta ao pedido com aprovação. As contas que já
+-- existiam continuam aprovando; as novas nascem com a opção desligada. Com a
+-- biblioteca privada, o pedido sempre espera a aprovação.
+ALTER TABLE librishelf.users ADD COLUMN IF NOT EXISTS follow_approval boolean NOT NULL DEFAULT true;
+ALTER TABLE librishelf.users ALTER COLUMN follow_approval SET DEFAULT false;
+
+-- Aviso novo: "começou a seguir você"
+ALTER TABLE librishelf.follow_email_queue DROP CONSTRAINT IF EXISTS follow_email_queue_kind_check;
+ALTER TABLE librishelf.follow_email_queue
+  ADD CONSTRAINT follow_email_queue_kind_check CHECK (kind IN ('request', 'accepted', 'follower'));
+
+INSERT INTO librishelf.schema_migrations (version) VALUES ('033_follow_approval')
+ON CONFLICT (version) DO NOTHING;

@@ -129,7 +129,7 @@ export const COMMUNITY_QUERIES = {
   // ainda pode aparecer para $1 agora (privacidade, bloqueio, conta ativa),
   // com o nome atual e a situação de "seguir".
   READERS_LIVE: `
-    SELECT u.id, u.name AS username, u.show_activity AS accepts_followers, f.status AS follow_status,
+    SELECT u.id, u.name AS username, u.show_activity AS accepts_followers, u.follow_approval, f.status AS follow_status,
            ${AVATAR_FOR('u', '$1')} AS avatar_version
     FROM librishelf.users u
     LEFT JOIN librishelf.follows f ON f.follower_id = $1 AND f.followee_id = u.id
@@ -183,6 +183,27 @@ export const COMMUNITY_QUERIES = {
         SELECT 1 FROM librishelf.books m
         WHERE m.user_id = $1 AND ${SAME_BOOK('sb', 'm')}
       )
+  `,
+
+  // Resenhas públicas recentes de quem participa da comunidade, para quem
+  // ainda não tem nada no feed. A mais nova de cada pessoa, no formato do feed.
+  RECENT_REVIEWS: `
+    WITH latest AS (
+      SELECT DISTINCT ON (rv.user_id) rv.id
+      FROM librishelf.reviews rv
+      JOIN librishelf.users u ON u.id = rv.user_id
+      WHERE rv.visibility = 'public' AND rv.hidden_at IS NULL AND ${IN_COMMUNITY('u', '$1')}
+      ORDER BY rv.user_id, rv.created_at DESC
+    )
+    SELECT 'review' AS type, rv.created_at AS at, NULL AS day, b.id AS book_id, b.title, b.rating, b.cover_version, false AS reread,
+           u.name AS username, u.is_public, ${AVATAR_FOR('u', '$1')} AS avatar_version, ${AUTHORS_OF('b.id')} AS authors,
+           rv.id AS review_id, left(rv.body, 280) AS review_body, char_length(rv.body) > 280 AS review_cut, rv.has_spoiler AS review_spoiler
+    FROM latest
+    JOIN librishelf.reviews rv ON rv.id = latest.id
+    JOIN librishelf.books b ON b.id = rv.book_id
+    JOIN librishelf.users u ON u.id = rv.user_id
+    ORDER BY rv.created_at DESC
+    LIMIT $2
   `,
 
   // Livro de outro leitor (público + comunidade) para copiar para "Quero ler".

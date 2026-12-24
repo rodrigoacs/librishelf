@@ -3,6 +3,7 @@ import { visibleAvatar } from './avatarService.js'
 import * as libraryRepository from '../repositories/libraryRepository.js'
 import * as authRepository from '../repositories/authRepository.js'
 import * as socialRepository from '../repositories/socialRepository.js'
+import { needsApproval, toEvent } from './socialService.js'
 import * as readingService from './readingService.js'
 import * as reviewService from './reviewService.js'
 import * as listService from './listService.js'
@@ -18,6 +19,7 @@ const FIND_LIMIT = 24
 const RECOMMENDATION_LIMIT = 6
 const ALSO_HAVE_LIMIT = 5
 const COMMON_LIMIT = 24
+const RECENT_REVIEWS_LIMIT = 6
 
 // Classificações caras ficam alguns minutos em memória por usuário; o que muda
 // na hora (privacidade, bloqueio, seguir) é conferido a cada pedido. Testes: ttlMs = 0.
@@ -99,6 +101,7 @@ export async function publicProfile(username, viewerId) {
     username: user.name,
     avatarVersion: await visibleAvatar(user.id, viewerId),
     acceptsFollowers: Boolean(user.show_activity),
+    followNeedsApproval: needsApproval(user),
     inCommunity: Boolean(user.show_in_community),
     indexable: Boolean(user.allow_indexing),
     // Selos (['vanguarda']): aparecem ao lado do nome
@@ -175,9 +178,16 @@ export async function findReaders(viewerId, rawText) {
         totalBooks: row.total_books,
         readBooks: row.read_books,
         commonBooks: row.common_books,
+        followNeedsApproval: Boolean(person.follow_approval),
         followStatus: person.follow_status ?? null
       }
     })
+}
+
+/** Resenhas públicas recentes da comunidade, no formato do feed (para o feed vazio). */
+export async function recentReviews(viewerId) {
+  const rows = await communityRepository.recentReviews(viewerId, RECENT_REVIEWS_LIMIT)
+  return { events: rows.map(toEvent) }
 }
 
 /** "Recomendados para você" no Início. */

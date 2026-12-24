@@ -30,7 +30,8 @@ export const PUSH_QUERIES = {
     FROM librishelf.follows f
     JOIN librishelf.users a ON a.id = $2 AND a.is_active IS NOT FALSE
     WHERE (($3 = 'request' AND f.follower_id = $2 AND f.followee_id = $1 AND f.status = 'pending')
-        OR ($3 = 'accepted' AND f.follower_id = $1 AND f.followee_id = $2 AND f.status = 'accepted'))
+        OR ($3 = 'accepted' AND f.follower_id = $1 AND f.followee_id = $2 AND f.status = 'accepted')
+        OR ($3 = 'follower' AND f.follower_id = $2 AND f.followee_id = $1 AND f.status = 'accepted'))
   `,
   // Sem acesso há mais de 90 dias (a validade da sessão do app)
   DELETE_STALE: "DELETE FROM librishelf.push_devices WHERE updated_at < now() - interval '90 days'"

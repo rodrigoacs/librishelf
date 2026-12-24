@@ -55,9 +55,9 @@
         :username="user?.name || ''"
         :avatar="user?.avatarVersion ?? null"
         :books="state.books"
-        :is-public="state.isPublic"
-        :busy="busy"
-        @toggle="setPublic"
+        :joined="joined"
+        :busy="busy || joining"
+        @toggle="toggleCommunity"
         @back="go(-1)"
         @next="go(1)"
       />
@@ -87,11 +87,12 @@ import OnboardingFinish from '../components/onboarding/OnboardingFinish.vue'
 import api from '../services/api.js'
 import { currentUser, updateUser } from '../services/session.js'
 import { useToast } from '../services/toast.js'
+import { useJoinCommunity } from '../composables/useJoinCommunity.js'
 import { STEPS, stepAfter, stepNumber } from '../utils/onboarding.js'
 
 /**
  * Primeiros passos (pacote 42): como começar, os 3 primeiros livros, a
- * biblioteca pública (opcional) e o caminho até o Vanguarda. O passo fica no
+ * comunidade (opcional) e o caminho até o Vanguarda. O passo fica no
  * servidor: pular e voltar depois (aviso no Início) retoma de onde parou.
  */
 const { t } = useI18n()
@@ -99,6 +100,7 @@ const router = useRouter()
 const toast = useToast()
 
 const user = currentUser
+const { joined, joining, setJoined } = useJoinCommunity()
 const state = ref(null)
 const failed = ref(false)
 const busy = ref(false)
@@ -146,16 +148,11 @@ async function refresh() {
 const choose = start => save({ start, step: 'books' })
 const go = offset => save({ step: stepAfter(step.value, offset) })
 
-async function setPublic(isPublic) {
-  busy.value = true
+async function toggleCommunity(value) {
   try {
-    await api.setPrivacy({ isPublic })
-    state.value = { ...state.value, isPublic }
-    updateUser({ isPublic })
+    await setJoined(value)
   } catch (error) {
     toast.add({ severity: 'error', detail: error.message, life: 4000 })
-  } finally {
-    busy.value = false
   }
 }
 

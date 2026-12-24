@@ -164,7 +164,7 @@ async function follow() {
   try {
     const result = await api.follow(props.username)
     emit('viewer', { followStatus: result.status })
-    toast.add({ severity: 'success', detail: t('profile.request_sent'), life: 3000 })
+    toast.add({ severity: 'success', detail: result.status === 'accepted' ? t('discover.followed', { name: props.displayName }) : t('profile.request_sent'), life: 3000 })
   } catch (error) {
     fail(error)
   } finally {

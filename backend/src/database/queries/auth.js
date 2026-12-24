@@ -12,12 +12,12 @@ export const AUTH_QUERIES = {
   // Só por nome (sem e-mail), usado nas rotas públicas: /u/Demo e /u/demo são
   // a mesma biblioteca. Conta suspensa responde como inexistente.
   FIND_USER_BY_NAME: `
-    SELECT id, name, is_public, show_in_community, show_activity, allow_indexing, is_active
+    SELECT id, name, is_public, show_in_community, show_activity, follow_approval, allow_indexing, is_active
     FROM librishelf.users
     WHERE lower(name) = lower($1) AND is_active IS NOT FALSE
   `,
   FIND_USER_BY_ID: `
-    SELECT id, name, email, role, is_public, show_in_community, show_activity, allow_indexing, follow_emails, email_verified_at,
+    SELECT id, name, email, role, is_public, show_in_community, show_activity, follow_approval, allow_indexing, follow_emails, email_verified_at,
            avatar_version, avatar_visibility, avatar_hidden_at
     FROM librishelf.users
     WHERE id = $1
@@ -34,12 +34,12 @@ export const AUTH_QUERIES = {
   UPDATE_EMAIL: `
     UPDATE librishelf.users SET email = $2, email_verified_at = NULL, updated_at = now()
     WHERE id = $1
-    RETURNING id, name, email, role, email_verified_at, is_public, show_in_community, show_activity, allow_indexing, follow_emails
+    RETURNING id, name, email, role, email_verified_at, is_public, show_in_community, show_activity, follow_approval, allow_indexing, follow_emails
   `,
   UPDATE_NAME: `
     UPDATE librishelf.users SET name = $2, updated_at = now()
     WHERE id = $1
-    RETURNING id, name, email, role, email_verified_at, is_public, show_in_community, show_activity, allow_indexing, follow_emails
+    RETURNING id, name, email, role, email_verified_at, is_public, show_in_community, show_activity, follow_approval, allow_indexing, follow_emails
   `,
   MARK_EMAIL_VERIFIED: `
     UPDATE librishelf.users
@@ -72,7 +72,7 @@ export const AUTH_QUERIES = {
       INSERT INTO librishelf.users (name, password_hash, email,
         signup_utm_source, signup_utm_medium, signup_utm_campaign, signup_utm_content, signup_utm_term)
       VALUES ($1, $2, $3, $5, $6, $7, $8, $9)
-      RETURNING id, name, email, is_public, show_in_community, show_activity, allow_indexing, follow_emails, email_verified_at
+      RETURNING id, name, email, is_public, show_in_community, show_activity, follow_approval, allow_indexing, follow_emails, email_verified_at
     ), accepted AS (
       INSERT INTO librishelf.terms_acceptance (user_id, terms_version)
       SELECT id, $4 FROM created
@@ -94,9 +94,10 @@ export const AUTH_QUERIES = {
         show_in_community = COALESCE($3, show_in_community),
         show_activity = COALESCE($4, show_activity),
         allow_indexing = COALESCE($5, allow_indexing),
+        follow_approval = COALESCE($6, follow_approval),
         updated_at = now()
     WHERE id = $1
-    RETURNING is_public, show_in_community, show_activity, allow_indexing
+    RETURNING is_public, show_in_community, show_activity, allow_indexing, follow_approval
   `,
   MARK_LOGIN: 'UPDATE librishelf.users SET last_login_at = now(), last_seen_at = now() WHERE id = $1',
   MARK_SEEN: 'UPDATE librishelf.users SET last_seen_at = now() WHERE id = $1',

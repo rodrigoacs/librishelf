@@ -6,9 +6,12 @@ export async function followStatus(followerId, followeeId) {
   return rows[0]?.status ?? null
 }
 
-export async function requestFollow(followerId, followeeId) {
-  await db.query(q.REQUEST_FOLLOW, [followerId, followeeId])
-  return followStatus(followerId, followeeId)
+/** status: 'accepted' (na hora) ou 'pending'. → { status, changed } */
+export async function requestFollow(followerId, followeeId, status) {
+  const { rows } = await db.query(q.REQUEST_FOLLOW, [followerId, followeeId, status])
+  return rows.length
+    ? { status: rows[0].status, changed: true }
+    : { status: await followStatus(followerId, followeeId), changed: false }
 }
 
 /** Apaga o vínculo se o status estiver em `statuses`. → status apagado ou null. */

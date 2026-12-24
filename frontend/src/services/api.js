@@ -414,6 +414,11 @@ export default {
     return client.get(`/community/readers${toQuery({ q })}`)
   },
 
+  /** Resenhas públicas recentes, no formato do feed (para o feed vazio). */
+  getRecentReviews() {
+    return client.get('/community/recent-reviews')
+  },
+
   getRecommendations() {
     return client.get('/community/recommendations')
   },

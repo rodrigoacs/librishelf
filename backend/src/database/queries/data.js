@@ -5,7 +5,7 @@
 export const DATA_QUERIES = {
   EXPORT_USER: `
     SELECT name, email, to_char(created_at, 'YYYY-MM-DD"T"HH24:MI:SS') AS created_at,
-           is_public, show_in_community, show_activity, allow_indexing, follow_emails,
+           is_public, show_in_community, show_activity, follow_approval, allow_indexing, follow_emails,
            email_locale,
            email_verified_at IS NOT NULL AS email_verified,
            last_login_at, last_seen_at,

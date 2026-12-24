@@ -67,8 +67,8 @@ async function updatePassword(id, hashedPassword, changedAt = new Date()) {
   return result.rows[0] || null
 }
 
-async function setPrivacy(id, { isPublic, showInCommunity, showActivity, allowIndexing }) {
-  const result = await db.query(q.SET_PRIVACY, [id, isPublic, showInCommunity, showActivity, allowIndexing])
+async function setPrivacy(id, { isPublic, showInCommunity, showActivity, allowIndexing, followApproval }) {
+  const result = await db.query(q.SET_PRIVACY, [id, isPublic, showInCommunity, showActivity, allowIndexing, followApproval])
   return result.rows[0] || null
 }
 

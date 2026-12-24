@@ -94,6 +94,7 @@ export async function exportJson(userId) {
       isPublic: user.is_public,
       showInCommunity: user.show_in_community,
       showActivity: user.show_activity,
+      followApproval: user.follow_approval,
       allowIndexing: user.allow_indexing,
       followEmails: user.follow_emails,
       // A foto em si fica no app (Conta → Foto de perfil); aqui, se há e quem vê

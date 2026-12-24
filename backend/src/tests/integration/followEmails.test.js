@@ -127,6 +127,22 @@ describe('Pedido aceito', () => {
   })
 })
 
+describe('Seguir na hora', () => {
+  it('quem é seguido recebe "começou a seguir você"; deixar de seguir tira da fila', async () => {
+    await request(app).patch('/auth/me/visibility').set(auth('davi')).send({ isPublic: true })
+    await prefs('davi', { followEmails: true })
+    await follow('bia', 'davi')
+    expect(await waitFor(() => mailsTo('davi').length === 1)).toBe(true)
+    expect(mailsTo('davi')[0].subject).toBe('bia começou a seguir você no Librishelf')
+    expect(mailsTo('davi')[0].text).toContain('/community?tab=followers')
+
+    await follow('ana', 'davi')
+    expect(await waitFor(async () => (await queueOf('davi')).length === 1)).toBe(true)
+    await request(app).delete('/social/follow/davi').set(auth('ana'))
+    expect(await queueOf('davi')).toEqual([])
+  })
+})
+
 describe('Descadastro', () => {
   it('POST com o token desliga e limpa a fila; desfazer liga de novo', async () => {
     const token = createUnsubscribeToken(ids.ana)

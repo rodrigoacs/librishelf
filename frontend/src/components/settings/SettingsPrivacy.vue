@@ -80,6 +80,23 @@
       </template>
     </SettingsRow>
     <SettingsRow
+      v-if="showActivity"
+      :label="t('settings.approval.toggle')"
+      :help="t(isPublic ? 'settings.approval.help' : 'settings.approval.private')"
+      label-for="settings-approval-toggle"
+      help-id="settings-approval-help"
+    >
+      <template #trailing>
+        <AppSwitch
+          inputId="settings-approval-toggle"
+          :modelValue="!isPublic || followApproval"
+          :disabled="saving || !isPublic"
+          aria-describedby="settings-approval-help"
+          @update:modelValue="value => savePrivacy('followApproval', value)"
+        />
+      </template>
+    </SettingsRow>
+    <SettingsRow
       :label="t('block.listTitle')"
       :value="blockedValue"
       icon="pi pi-ban"
@@ -166,6 +183,7 @@ const toast = useToast()
 const isPublic = computed(() => Boolean(user.value?.isPublic))
 const showInCommunity = computed(() => Boolean(user.value?.showInCommunity))
 const showActivity = computed(() => Boolean(user.value?.showActivity))
+const followApproval = computed(() => Boolean(user.value?.followApproval))
 const allowIndexing = computed(() => Boolean(user.value?.allowIndexing))
 const publicUrl = computed(() => `${SITE_URL}/u/${encodeURIComponent(user.value?.name || '')}`)
 
@@ -176,6 +194,7 @@ const PRIVACY_MESSAGES = {
   isPublic: ['settings.public.on', 'settings.public.off'],
   showInCommunity: ['settings.community.on', 'settings.community.off'],
   showActivity: ['settings.activity.on', 'settings.activity.off'],
+  followApproval: ['settings.approval.on', 'settings.approval.off'],
   allowIndexing: ['settings.indexing.on', 'settings.indexing.off']
 }
 
@@ -187,7 +206,8 @@ async function savePrivacy(field, value) {
       isPublic: result.isPublic,
       showInCommunity: result.showInCommunity,
       showActivity: result.showActivity,
-      allowIndexing: result.allowIndexing
+      allowIndexing: result.allowIndexing,
+      followApproval: result.followApproval
     })
     const [onKey, offKey] = PRIVACY_MESSAGES[field]
     toast.add({ severity: 'success', detail: result[field] ? t(onKey) : t(offKey), life: 3000 })

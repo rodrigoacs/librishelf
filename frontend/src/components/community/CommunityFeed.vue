@@ -42,13 +42,12 @@
     :loading="loading"
     @action="load()"
   />
-  <EmptyState
+  <FeedStarter
     v-else-if="events.length === 0"
-    compact
-    :level="3"
-    icon="pi pi-globe"
-    :title="t('communityView.feed_empty_title')"
-    :text="t('communityView.feed_empty')"
+    :shown-spoilers="shownSpoilers"
+    @followed="emit('followed')"
+    @open="load()"
+    @reveal="revealSpoiler"
   />
 
   <div
@@ -104,8 +103,10 @@ import AppButton from '../ui/AppButton.vue'
 import AppSkeleton from '../ui/AppSkeleton.vue'
 import EmptyState from '../ui/EmptyState.vue'
 import CommunityFeedItem from './CommunityFeedItem.vue'
+import FeedStarter from './FeedStarter.vue'
 import { groupFeed, dayLabel } from '../../utils/feedGroups.js'
 
+const emit = defineEmits(['followed'])
 const { t, locale } = useI18n()
 
 const events = ref([])
@@ -179,29 +180,6 @@ defineExpose({ load, refresh })
 
 .day-title {
   margin: 0 0 var(--space-3);
-}
-
-.feed-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.feed-item {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border-radius: var(--card-radius);
-  background: var(--bg-panel);
-}
-
-.feed-item :deep(.feed-body) {
-  flex: 1;
-  min-width: 0;
 }
 
 .load-more {

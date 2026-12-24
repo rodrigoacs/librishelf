@@ -58,7 +58,7 @@ describe('cache da busca de leitores', () => {
   it('"seguir" e bloqueio valem na hora, com o cache cheio', async () => {
     await find('eu')
     await request(app).post('/social/follow/rita').set(auth('eu'))
-    expect((await find('eu')).body.find(r => r.username === 'rita').followStatus).toBe('pending')
+    expect((await find('eu')).body.find(r => r.username === 'rita').followStatus).toBe('accepted')
 
     await request(app).post('/social/blocks/eu').set(auth('caio'))
     expect((await find('eu')).body.map(r => r.username)).not.toContain('caio')

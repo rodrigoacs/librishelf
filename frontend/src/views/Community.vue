@@ -21,23 +21,21 @@
     <div class="community-content">
 
       <div
-        v-if="!user?.showActivity"
-        class="notice"
+        v-if="!joined"
+        class="notice join-notice"
         role="note"
       >
         <i
           class="pi pi-info-circle"
           aria-hidden="true"
         ></i>
-        <i18n-t
-          scope="global"
-          keypath="communityView.activity_off"
-          tag="span"
-        >
-          <template #settings>
-            <router-link :to="{ name: 'settings', query: { section: 'public' } }">{{ t('community.settings_link') }}</router-link>
-          </template>
-        </i18n-t>
+        <span class="join-text">{{ t('communityView.join_text') }}</span>
+        <AppButton
+          :label="t('settings.community.toggle')"
+          class="btn-sm btn-primary"
+          :loading="joining"
+          @click="askJoin"
+        />
       </div>
 
       <AppTabs
@@ -62,7 +60,10 @@
           @accept="name => act(name, () => api.acceptRequest(name), 'communityView.accepted')"
           @reject="name => act(name, () => api.rejectRequest(name), 'communityView.rejected')"
         />
-        <CommunityFeed ref="feed" />
+        <CommunityFeed
+          ref="feed"
+          @followed="onFollowed"
+        />
       </section>
 
       <section
@@ -126,23 +127,23 @@
     >
       <CommunityDiscover
         :active="discoverOpen"
-        @followed="loadConnections()"
+        @followed="onFollowed"
       />
     </AppDialog>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '../services/toast.js'
 import { useConfirm } from '../services/confirm.js'
 import api from '../services/api.js'
-import { currentUser as user } from '../services/session.js'
 import { refreshPendingRequests } from '../services/social.js'
 import { usePullToRefresh } from '../composables/usePullToRefresh.js'
 import { onReturn } from '../composables/useKeptScreen.js'
+import { useJoinCommunity } from '../composables/useJoinCommunity.js'
 import PageHeader from '../components/ui/PageHeader.vue'
 import PullRefresh from '../components/ui/PullRefresh.vue'
 import AppTabs from '../components/ui/AppTabs.vue'
@@ -223,6 +224,43 @@ async function act(username, request, successKey) {
   }
 }
 
+// Participar: diz o que passa a aparecer antes de ligar
+const { joined, joining, setJoined } = useJoinCommunity()
+
+function askJoin() {
+  confirm.require({
+    header: t('settings.community.toggle'),
+    message: t('communityView.join_confirm'),
+    icon: 'pi pi-users',
+    acceptLabel: t('communityView.join'),
+    rejectLabel: t('common.cancel'),
+    rejectClass: 'btn-text btn-secondary',
+    accept: join
+  })
+}
+
+async function join() {
+  try {
+    await setJoined(true)
+    toast.add({ severity: 'success', detail: t('settings.community.on'), life: 3000 })
+  } catch (error) {
+    toast.add({ severity: 'error', detail: error.message, life: 4000 })
+  }
+}
+
+// Seguiu alguém: quem aceita na hora já tem o que mostrar no feed
+function onFollowed() {
+  loadConnections()
+  if (discoverOpen.value) followedInDialog = true
+}
+
+let followedInDialog = false
+watch(discoverOpen, open => {
+  if (open || !followedInDialog) return
+  followedInDialog = false
+  feed.value?.load()
+})
+
 function confirmRemove(username) {
   confirm.require({
     message: t('communityView.remove_confirm', { name: username }),
@@ -260,6 +298,15 @@ onMounted(async () => {
 /* Visual do aviso em main.css (.notice) */
 .notice {
   margin: 0 0 var(--space-5);
+}
+
+.join-notice {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.join-text {
+  flex: 1 1 14rem;
 }
 
 .panel {

@@ -240,7 +240,7 @@ describe('Privacidade', () => {
     expect((await privacy('bia', { showActivity: 'sim' })).statusCode).toBe(400)
 
     const res = await privacy('bia', { showActivity: true })
-    expect(res.body).toEqual({ isPublic: false, showInCommunity: false, showActivity: true, allowIndexing: false })
+    expect(res.body).toEqual({ isPublic: false, showInCommunity: false, showActivity: true, allowIndexing: false, followApproval: false })
     await privacy('bia', { showActivity: false })
   })
 })
@@ -352,7 +352,7 @@ describe('Seguir com aprovação e feed', () => {
   })
 
   it('pedido fica pendente até ser aceito; feed vazio enquanto isso', async () => {
-    await privacy('bia', { showActivity: true })
+    await privacy('bia', { showActivity: true, followApproval: true })
     const res = await follow('ana', 'bia')
     expect(res.body).toEqual({ username: 'bia', status: 'pending' })
 
@@ -431,6 +431,22 @@ describe('Seguir com aprovação e feed', () => {
     expect((await request(app).delete('/social/requests/ana').set(auth('bia'))).statusCode).toBe(204)
     const conn = await request(app).get('/social/connections').set(auth('ana'))
     expect(conn.body.following).toEqual([])
+  })
+
+  it('biblioteca pública sem aprovação: segue na hora e o pedido parado passa a valer; privada sempre aprova', async () => {
+    await follow('ana', 'bia')
+    await privacy('bia', { followApproval: false })
+    expect((await follow('ana', 'bia')).body.status).toBe('accepted')
+    expect((await request(app).get('/library/public/u/bia/profile').set(auth('ana'))).body.followNeedsApproval).toBe(false)
+    // Ligar a aprovação depois não derruba quem já segue
+    await privacy('bia', { followApproval: true })
+    expect((await follow('ana', 'bia')).body.status).toBe('accepted')
+    await request(app).delete('/social/follow/bia').set(auth('ana'))
+
+    await privacy('bia', { followApproval: false, isPublic: false })
+    expect((await follow('ana', 'bia')).body.status).toBe('pending')
+    await request(app).delete('/social/follow/bia').set(auth('ana'))
+    await privacy('bia', { followApproval: true, isPublic: true })
   })
 
   it('cancelar o próprio pedido', async () => {

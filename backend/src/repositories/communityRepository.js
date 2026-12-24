@@ -52,3 +52,8 @@ export async function sourceBook(bookId, userId) {
   const { rows } = await db.query(cq.SOURCE_BOOK, [bookId, userId])
   return rows[0] ?? null
 }
+
+export async function recentReviews(viewerId, limit) {
+  const { rows } = await db.query(cq.RECENT_REVIEWS, [viewerId, limit])
+  return rows
+}

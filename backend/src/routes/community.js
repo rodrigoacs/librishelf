@@ -36,6 +36,15 @@ router.get('/recommendations', async (req, res) => {
   }
 })
 
+// Resenhas recentes da comunidade: o que o feed vazio mostra
+router.get('/recent-reviews', async (req, res) => {
+  try {
+    res.status(STATUS.OK).json(await communityService.recentReviews(req.user.id))
+  } catch (error) {
+    sendError(res, error, 'Erro ao buscar resenhas recentes')
+  }
+})
+
 // Copiar um livro da comunidade para "Quero ler".
 router.post('/books/:id/want', validateNumericId(), async (req, res) => {
   try {

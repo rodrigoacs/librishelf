@@ -1425,3 +1425,27 @@ html[data-nav="book-close"]::view-transition-new(root) {
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
+
+/* Feed em cartões (Comunidade): o feed e as resenhas recentes do feed vazio */
+.feed-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.feed-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--card-radius);
+  background: var(--bg-panel);
+}
+
+.feed-item .feed-body {
+  flex: 1;
+  min-width: 0;
+}

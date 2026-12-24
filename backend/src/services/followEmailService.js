@@ -8,7 +8,7 @@ import logger from '../utils/logger.js'
 
 /**
  * Aviso por e-mail de seguidores (opt-in na Conta): alguém pediu para seguir
- * você / aceitou o seu pedido.
+ * você, começou a seguir você ou aceitou o seu pedido.
  *
  * Cada aviso entra numa fila (follow_email_queue). Quem não recebeu nenhum
  * nas últimas N horas (FOLLOW_EMAIL_INTERVAL_HOURS, padrão 6) recebe na hora;
@@ -107,12 +107,13 @@ export async function deliver(userId) {
     return false
   }
 
-  const hasRequest = items.some(item => item.kind === 'request')
+  const has = kind => items.some(item => item.kind === kind)
+  const tab = has('request') ? 'requests' : has('follower') ? 'followers' : 'following'
   const urls = unsubscribeUrls(userId)
   const mail = followDigestEmail({
     name: user.name,
     locale: user.email_locale,
-    link: `${siteUrl()}/community?tab=${hasRequest ? 'requests' : 'following'}`,
+    link: `${siteUrl()}/community?tab=${tab}`,
     items: items.map(item => ({ kind: item.kind, actor: item.actor })),
     hours: intervalHours(),
     unsubscribe: urls.page
