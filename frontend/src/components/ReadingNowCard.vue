@@ -81,6 +81,7 @@ import BookDialog from './BookDialog.vue'
 import ReadingProgress from './book/ReadingProgress.vue'
 import { useBookOverlay } from '../composables/useBookOverlay.js'
 import { toApiDate } from '../utils/dates.js'
+import { openFinished } from '../services/story.js'
 
 /** Livro em "Lendo agora" no Início: capa, progresso, "Atualizar página" e "Terminei". */
 const props = defineProps({
@@ -113,7 +114,8 @@ async function finish() {
   saving.value = true
   try {
     await api.setReadingStatus(props.book.book_id, 'read', toApiDate(new Date()))
-    toast.add({ severity: 'success', detail: t('home.finishedToast', { title: props.book.title }), life: 3000 })
+    const { book_id: id, title, authors, cover_version: coverVersion, rating } = props.book
+    openFinished({ id, title, authors, coverVersion, rating })
     emit('updated')
   } catch (error) {
     toast.add({ severity: 'error', detail: error.message || t('bookDialog.updateFailed'), life: 4000 })

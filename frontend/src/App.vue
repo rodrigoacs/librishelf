@@ -37,8 +37,10 @@
 
     <TermsUpdateDialog v-if="needsTerms" />
 
-    <!-- Comentários de um post: carrega na primeira vez que alguém abre -->
+    <!-- Comentários de um post; livro terminado; imagem para stories -->
     <PostSheet v-if="postSheetUsed" />
+    <FinishedSheet v-if="finishedUsed" />
+    <StorySheet v-if="storyUsed" />
 
     <TabBar v-if="showNavigation && phone" />
   </div>
@@ -61,15 +63,25 @@ import TabBar from './components/TabBar.vue'
 import TermsUpdateDialog from './components/legal/TermsUpdateDialog.vue'
 import { useIsPhone } from './composables/useIsPhone.js'
 import { openedPost } from './services/posts.js'
+import { finishedBook, openedStory } from './services/story.js'
 
+const FinishedSheet = defineAsyncComponent(() => import('./components/share/FinishedSheet.vue'))
+const StorySheet = defineAsyncComponent(() => import('./components/share/StorySheet.vue'))
 const PostSheet = defineAsyncComponent(() => import('./components/community/PostSheet.vue'))
 
 const route = useRoute()
 const { t } = useI18n()
 const phone = useIsPhone()
 
-const postSheetUsed = ref(false)
-watch(openedPost, post => { if (post) postSheetUsed.value = true })
+// Cada janela carrega na primeira vez que alguém abre
+function usedOnce(source) {
+  const used = ref(false)
+  watch(source, value => { if (value) used.value = true })
+  return used
+}
+const postSheetUsed = usedOnce(openedPost)
+const finishedUsed = usedOnce(finishedBook)
+const storyUsed = usedOnce(openedStory)
 
 // Menu só para quem está logado e fora das telas cheias (login, cadastro,
 // biblioteca pública). Privacidade e 404 mostram o menu se houver sessão.

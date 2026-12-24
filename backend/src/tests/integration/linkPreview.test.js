@@ -109,3 +109,49 @@ describe('Prévia das bibliotecas públicas (Open Graph)', () => {
     expect(tag(await head('lu'), 'robots')).toBe('index, follow')
   })
 })
+
+describe('Página de uma resenha', () => {
+  const page = (id, name = 'lu') => request(app).get(`/library/public/u/${name}/reviews/${id}`)
+  const write = async (bookId, data) => (await request(app).put(`/library/${bookId}/review`).set(auth('lu')).send(data)).body.review.id
+
+  it('abre sem login, com nota e trecho na prévia e a imagem do livro', async () => {
+    const bookId = await addBook('lu', 'Duna', '2024-02-01')
+    await request(app).patch(`/library/${bookId}/rating`).set(auth('lu')).send({ rating: 4.5 })
+    const id = await write(bookId, { body: `Areia e "profecia". ${'Muita política. '.repeat(30)}` })
+
+    const res = await page(id)
+    expect(res.statusCode).toBe(200)
+    expect(res.body).toMatchObject({ review: { id, bookId, author: { username: 'lu' }, book: { title: 'Duna' }, likedByMe: false }, indexable: true })
+    await request(app).patch('/auth/me/visibility').set(auth('lu')).send({ allowIndexing: false })
+    expect((await page(id)).body.indexable).toBe(false)
+    expect(tag(await head(`lu/reviews/${id}`), 'robots')).toBe('noindex, nofollow')
+    expect((await page(id, 'oculta')).statusCode).toBe(404)
+
+    let html = await head(`lu/reviews/${id}`)
+    expect(tag(html, 'og:title')).toBe('Duna · resenha de lu')
+    expect(tag(html, 'og:description')).toContain('Areia e &quot;profecia&quot;. Muita política.')
+    expect(tag(html, 'og:description')).toMatch(/[^.]…$/)
+    expect(tag(html, 'og:url')).toMatch(new RegExp(`/u/lu/reviews/${id}$`))
+    expect(tag(html, 'og:image')).toMatch(/og-image\.png$/)
+    expect((await request(app).get(`/meta/u/lu/reviews/${id}/image.jpg`)).statusCode).toBe(404)
+
+    await uploadCover('lu', bookId, '#7a2e2e')
+    html = await head(`lu/reviews/${id}`)
+    expect(tag(html, 'og:image')).toContain(`/api/meta/u/lu/reviews/${id}/image.jpg?v=`)
+    const image = await request(app).get(`/meta/u/lu/reviews/${id}/image.jpg`)
+    expect(image.headers['content-type']).toBe('image/jpeg')
+    expect(await sharp(image.body).metadata()).toMatchObject({ width: 1200, height: 630 })
+  })
+
+  it('spoiler fica fora da prévia; resenha de seguidores não tem página', async () => {
+    const bookId = await addBook('lu', 'Messias de Duna')
+    const id = await write(bookId, { body: 'O Paul morre no fim.', hasSpoiler: true })
+    const html = await head(`lu/reviews/${id}`)
+    expect(html).not.toContain('Paul')
+    expect(tag(html, 'og:description')).toContain('A resenha tem spoiler.')
+
+    await write(bookId, { body: 'Só para vocês.', visibility: 'followers' })
+    expect((await page(id)).statusCode).toBe(404)
+    expect(tag(await head(`lu/reviews/${id}`), 'og:title')).toBe('Librishelf')
+  })
+})

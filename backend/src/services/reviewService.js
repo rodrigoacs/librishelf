@@ -111,6 +111,20 @@ export async function forPublicBook(bookId, viewerId) {
   return toApi(rows[0])
 }
 
+/** Uma resenha pública pelo link dela → { review, indexable } ou null. */
+export async function findPublic(username, reviewId, viewerId) {
+  const { rows: [row] } = await db.query(q.PUBLIC_ONE, [username, reviewId, viewerId ?? null])
+  if (!row) return null
+  const review = toApi(row)
+  return { review: { ...review, book: { ...review.book, coverVersion: row.cover_version } }, indexable: Boolean(row.allow_indexing) }
+}
+
+export async function getPublic(username, reviewId, viewerId) {
+  const found = await findPublic(username, reviewId, viewerId)
+  if (!found) throw httpError('Resenha não encontrada.', STATUS.NOT_FOUND, 'REVIEW_NOT_FOUND')
+  return found
+}
+
 /** As mais recentes do autor no perfil público + total visível. */
 export async function forProfile(authorId, viewerId) {
   const [list, count] = await Promise.all([

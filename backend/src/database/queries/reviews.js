@@ -52,6 +52,12 @@ export const REVIEW_QUERIES = {
   DELETE_OWN: 'DELETE FROM librishelf.reviews WHERE book_id = $1 AND user_id = $2',
   // Livro aberto na biblioteca pública ($1 livro, $2 leitor ou NULL)
   OF_BOOK_FOR_VIEWER: `SELECT ${REVIEW_COLUMNS('$2')} ${REVIEW_FROM} WHERE r.book_id = $1 AND ${REVIEW_VISIBLE('$2')}`,
+  // Página da resenha: $1 nome do autor, $2 resenha, $3 leitor ou NULL. Só as
+  // públicas: o link não serve para resenha de seguidores
+  PUBLIC_ONE: `
+    SELECT ${REVIEW_COLUMNS('$3')}, u.allow_indexing, b.cover_version ${REVIEW_FROM}
+    WHERE lower(u.name) = lower($1) AND r.id = $2 AND r.visibility = 'public' AND ${REVIEW_VISIBLE('$3')}
+  `,
   // Perfil público: as mais recentes do autor $1 que o leitor $2 pode ver
   OF_USER_FOR_VIEWER: `
     SELECT ${REVIEW_COLUMNS('$2')} ${REVIEW_FROM}

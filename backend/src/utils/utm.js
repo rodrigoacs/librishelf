@@ -26,7 +26,12 @@ export const REF_SOURCES = Object.freeze({
   'ig-stories': { source: 'instagram', medium: 'stories' },
   'ig-reels': { source: 'instagram', medium: 'reels' },
   'ig-post': { source: 'instagram', medium: 'post' },
-  whatsapp: { source: 'whatsapp', medium: 'compartilhamento' }
+  whatsapp: { source: 'whatsapp', medium: 'compartilhamento' },
+  // Links que os próprios leitores compartilham (frontend/src/utils/publicLinks.js)
+  'leitor-perfil': { source: 'leitor', medium: 'perfil' },
+  'leitor-livro': { source: 'leitor', medium: 'livro' },
+  'leitor-resenha': { source: 'leitor', medium: 'resenha' },
+  'leitor-lista': { source: 'leitor', medium: 'lista' }
 })
 export const REF_OTHER = Object.freeze({ source: 'outro', medium: null })
 

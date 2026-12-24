@@ -6,11 +6,12 @@ import { db } from '../database/connection.js'
 import { META_QUERIES as q } from '../database/queries.js'
 import UPLOAD_DIR from '../config/uploadDir.js'
 import * as listService from './listService.js'
+import * as reviewService from './reviewService.js'
 import { publicBio } from './profilePageService.js'
 
 /**
  * Trecho de <head> que o nginx do frontend injeta (SSI) no index.html de
- * /u/<usuário>. O SPA sozinho não serve:
+ * /u/<usuário>, das listas e das resenhas. O SPA sozinho não serve:
  *   - o Google pode nem executar o JavaScript de uma página que chega com
  *     noindex, então a decisão de aparecer em buscadores precisa estar no
  *     HTML que sai do servidor;
@@ -226,19 +227,84 @@ export async function listImage(username, listId) {
   if (!found) return null
   const { user, list } = found
   const version = listVersion(list)
-  const key = `list:${user.id}:${list.id}:${version}`
+  return cachedImage(`list:${user.id}:${list.id}:${version}`, version, async () => {
+    const files = await existingCovers(list.items.map(item => item.bookId), MAX_COVERS)
+    return files.length > 0 && buildMosaic(files)
+  })
+}
+
+// Resenhas
+
+const EXCERPT = 200
+const shorten = (text, max) => (text.length > max ? `${text.slice(0, max).replace(/\s+\S*$/, '').replace(/[.,;:]+$/, '')}…` : text)
+
+async function findReview(username, reviewId) {
+  if (typeof username !== 'string' || !USERNAME.test(username) || !LIST_ID.test(String(reviewId))) return null
+  return reviewService.findPublic(username, Number(reviewId))
+}
+
+const reviewVersion = ({ book, updatedAt }) => `${new Date(updatedAt).getTime().toString(36)}-${book.coverVersion ?? 0}-${Math.round((book.rating ?? 0) * 10)}`
+
+/** Trecho do <head> de /u/<username>/reviews/<id>. Spoiler não vai para a prévia. */
+export async function reviewHead(username, reviewId) {
+  const found = await findReview(username, reviewId)
+  if (!found) return ROBOTS_NOINDEX + defaultTags()
+  const { review, indexable } = found
+  const name = review.author.username
+  const { title, rating } = review.book
+
+  const site = siteUrl()
+  const path = `/u/${encodeURIComponent(name)}/reviews/${review.id}`
+  const stars = rating ? `Nota ${String(rating).replace('.', ',')} de 5. ` : ''
+  const excerpt = review.hasSpoiler ? 'A resenha tem spoiler.' : shorten(review.body.replace(/\s+/g, ' '), EXCERPT)
+  const tags = [
+    indexable ? ROBOTS_INDEX : ROBOTS_NOINDEX,
+    meta('og:type', 'article'),
+    meta('og:site_name', 'Librishelf'),
+    meta('og:title', `${title} · resenha de ${name}`),
+    meta('og:description', `${stars}${excerpt}`),
+    meta('og:url', `${site}${path}`),
+    meta('og:locale', 'pt_BR')
+  ]
+  if ((await existingCovers([review.bookId], 1)).length > 0) {
+    tags.push(
+      meta('og:image', `${site}/api/meta${path}/image.jpg?v=${reviewVersion(review)}`),
+      meta('og:image:type', 'image/jpeg'),
+      meta('og:image:width', String(IMAGE_WIDTH)),
+      meta('og:image:height', String(IMAGE_HEIGHT)),
+      meta('og:image:alt', `Capa de ${title}`),
+      metaName('twitter:card', 'summary_large_image')
+    )
+  } else {
+    tags.push(...siteImageTags(site))
+  }
+  return tags.join('')
+}
+
+/** Capa do livro resenhado, com a nota em estrelas → { buffer, version } ou null. */
+export async function reviewImage(username, reviewId) {
+  const found = await findReview(username, reviewId)
+  if (!found) return null
+  const { review } = found
+  const version = reviewVersion(review)
+  return cachedImage(`review:${review.id}:${version}`, version, async () => {
+    const [file] = await existingCovers([review.bookId], 1)
+    return file && buildMosaic([file], { rating: review.book.rating })
+  })
+}
+
+// Imagem
+
+/** Do cache, ou monta e guarda → { buffer, version } ou null (nada para mostrar). */
+async function cachedImage(key, version, build) {
   const cached = imageCache.get(key)
   if (cached) return { buffer: cached, version }
-
-  const files = await existingCovers(list.items.map(item => item.bookId), MAX_COVERS)
-  if (files.length === 0) return null
-  const buffer = await buildMosaic(files)
+  const buffer = await build()
+  if (!buffer) return null
   if (imageCache.size >= IMAGE_CACHE_MAX) imageCache.delete(imageCache.keys().next().value)
   imageCache.set(key, buffer)
   return { buffer, version }
 }
-
-// Imagem
 
 /** Posições das capas: uma fileira (até 5) ou duas (6 a 10), centralizadas. */
 export function layoutCovers(count) {
@@ -281,7 +347,26 @@ function backgroundSvg({ rows, height }) {
     `<rect width="100%" height="100%" fill="url(#g)"/>${bars.join('')}</svg>`)
 }
 
-async function buildMosaic(files) {
+/** Nota em cinco estrelas, desenhadas (a imagem Docker não tem fontes), centradas no pé. */
+function starsSvg(rating) {
+  const r = 26
+  const step = 66
+  const left = IMAGE_WIDTH / 2 - step * 2
+  const point = (cx, i) => {
+    const angle = -Math.PI / 2 + (i * Math.PI) / 5
+    const radius = i % 2 ? r * 0.42 : r
+    return `${(cx + Math.cos(angle) * radius).toFixed(1)},${(572 + Math.sin(angle) * radius).toFixed(1)}`
+  }
+  const stars = [0, 1, 2, 3, 4].map(i => {
+    const part = Math.min(1, Math.max(0, rating - i)) * 100
+    const points = Array.from({ length: 10 }, (_, n) => point(left + i * step, n)).join(' ')
+    return `<linearGradient id="s${i}"><stop offset="${part}%" stop-color="#fdd457"/><stop offset="${part}%" stop-color="#52525b"/></linearGradient>` +
+      `<polygon points="${points}" fill="url(#s${i})"/>`
+  })
+  return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${IMAGE_WIDTH}" height="${IMAGE_HEIGHT}">${stars.join('')}</svg>`)
+}
+
+async function buildMosaic(files, { rating = null } = {}) {
   const layout = layoutCovers(files.length)
   const covers = await Promise.all(files.map(async (file, i) => {
     const slot = layout.slots[i]
@@ -296,7 +381,7 @@ async function buildMosaic(files) {
   }))
 
   return sharp(backgroundSvg(layout))
-    .composite([...shadows, ...covers])
+    .composite([...shadows, ...covers, ...(rating ? [{ input: starsSvg(rating), left: 0, top: 0 }] : [])])
     .jpeg({ quality: 80, mozjpeg: true })
     .toBuffer()
 }
@@ -310,17 +395,10 @@ export async function libraryImage(username) {
   if (!user) return null
   const stats = await libraryStats(user.id)
   const version = versionOf(stats)
-  const key = `${user.id}:${version}`
-  const cached = imageCache.get(key)
-  if (cached) return { buffer: cached, version }
-
-  const files = await coverFiles(user.id)
-  if (files.length === 0) return null
-  const buffer = await buildMosaic(files)
-
-  if (imageCache.size >= IMAGE_CACHE_MAX) imageCache.delete(imageCache.keys().next().value)
-  imageCache.set(key, buffer)
-  return { buffer, version }
+  return cachedImage(`${user.id}:${version}`, version, async () => {
+    const files = await coverFiles(user.id)
+    return files.length > 0 && buildMosaic(files)
+  })
 }
 
 /** Só para testes. */

@@ -7,7 +7,7 @@
  * (backend/src/utils/utm.js); aqui só se guarda e repassa.
  *
  * Atalho ?ref= (links curtos do Instagram, ex.: ?ref=ig-bio): só nas rotas
- * com meta.acceptsRef (landing, cadastro, login), porque o retorno do
+ * com meta.acceptsRef (landing, cadastro, login, páginas públicas), porque o retorno do
  * pagamento usa ?ref= para outra coisa (PlanReturn.vue). Vai guardado junto,
  * como utm.ref; a API traduz para source + medium pela lista permitida
  * (backend/src/utils/utm.js → REF_SOURCES).

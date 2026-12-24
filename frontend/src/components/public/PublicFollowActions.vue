@@ -106,7 +106,6 @@
 </template>
 
 <script setup>
-import { SITE_URL } from '../../config/app.js'
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -117,7 +116,8 @@ import ReportDialog from '../review/ReportDialog.vue'
 import api from '../../services/api.js'
 import { useToast } from '../../services/toast.js'
 import { useConfirm } from '../../services/confirm.js'
-import { shareLink } from '../../utils/share.js'
+import { useShareLink } from '../../composables/useShareLink.js'
+import { profileLink } from '../../utils/publicLinks.js'
 
 /**
  * Ações do topo da página pública: seguir (ou pedir), compartilhar e o menu
@@ -140,6 +140,7 @@ const { t } = useI18n()
 const route = useRoute()
 const toast = useToast()
 const confirm = useConfirm()
+const shareLink = useShareLink()
 
 const viewer = computed(() => props.profile.viewer ?? null)
 const followStatus = computed(() => viewer.value?.followStatus ?? null)
@@ -151,12 +152,9 @@ function fail(error) {
   toast.add({ severity: 'error', detail: error.message, life: 4000 })
 }
 
-async function share() {
+function share() {
   api.trackPublicPage(props.username, 'share')
-  const url = `${SITE_URL}/u/${encodeURIComponent(props.username)}`
-  const result = await shareLink({ title: t('publicPage.shareText', { name: props.displayName }), text: props.profile.bio || undefined, url })
-  if (result === 'copied') toast.add({ severity: 'success', detail: t('publicPage.copied'), life: 3000 })
-  else if (result === 'failed') toast.add({ severity: 'error', detail: t('publicPage.shareFailed'), life: 4000 })
+  return shareLink({ title: t('publicPage.shareText', { name: props.displayName }), text: props.profile.bio || undefined, url: profileLink(props.username) })
 }
 
 async function follow() {

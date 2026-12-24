@@ -321,7 +321,7 @@ async function cancel() {
   discard()
 }
 
-defineExpose({ isDirty, discard })
+defineExpose({ isDirty, discard, review })
 
 async function save() {
   error.value = ''

@@ -55,9 +55,9 @@ test('página pública sem sessão: filtros na URL, convite e compartilhar', asy
 
   // Compartilhar leva o link da página, sem os filtros
   await page.getByRole('button', { name: 'Compartilhar' }).first().click()
-  await expect.poll(() => page.evaluate(() => window.__shared.at(-1))).toMatchObject({ url: `${new URL(baseURL).origin}${path}` })
+  await expect.poll(() => page.evaluate(() => window.__shared.at(-1))).toMatchObject({ url: `${new URL(baseURL).origin}${path}?ref=leitor-perfil` })
   if ((await page.evaluate(() => window.__shared.at(-1).type)) === 'copy') {
-    await expect(page.getByText('Link copiado.')).toBeVisible()
+    await expect(page.getByText('Link copiado')).toBeVisible()
   }
 
   // Convite para quem chega sem conta: cadastro e login voltam para a página

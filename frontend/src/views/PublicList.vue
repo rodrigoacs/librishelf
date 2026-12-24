@@ -122,7 +122,6 @@
 </template>
 
 <script setup>
-import { SITE_URL } from '../config/app.js'
 import PageHeader from '../components/ui/PageHeader.vue'
 import PublicBar from '../components/PublicBar.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -135,9 +134,9 @@ import ReaderAvatar from '../components/ReaderAvatar.vue'
 import BookDialog from '../components/BookDialog.vue'
 import ListBookRow from '../components/list/ListBookRow.vue'
 import api from '../services/api.js'
-import { useToast } from '../services/toast.js'
 import { setOverlayTitle } from '../services/pageTitle.js'
-import { shareLink } from '../utils/share.js'
+import { useShareLink } from '../composables/useShareLink.js'
+import { listLink } from '../utils/publicLinks.js'
 import { slugify } from '../utils/slug.js'
 
 /**
@@ -147,7 +146,6 @@ import { slugify } from '../utils/slug.js'
 const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
-const toast = useToast()
 
 const list = ref(null)
 const loading = ref(true)
@@ -196,12 +194,8 @@ function openBook(bookId) {
   bookDialogOpen.value = true
 }
 
-async function share() {
-  const url = `${SITE_URL}${route.path}`
-  const result = await shareLink({ title: list.value.title, text: t('lists.shareText', { title: list.value.title }), url })
-  if (result === 'copied') toast.add({ severity: 'success', summary: t('lists.linkCopied'), detail: url, life: 3500 })
-  else if (result === 'failed') toast.add({ severity: 'info', summary: t('lists.copyThis'), detail: url, life: 8000 })
-}
+const shareLink = useShareLink()
+const share = () => shareLink({ title: list.value.title, text: t('lists.shareText', { title: list.value.title }), url: listLink(username.value, list.value) })
 
 watch(() => [route.params.username, route.params.id], ([user, id], [oldUser, oldId] = []) => {
   if (user !== oldUser || id !== oldId) load()

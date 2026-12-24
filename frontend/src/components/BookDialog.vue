@@ -143,6 +143,15 @@
                       :book-id="bookId"
                       :notes="book.notes || ''"
                     />
+                    <GroupedList v-if="isRead">
+                      <GroupedRow
+                        :label="t('story.create')"
+                        :help="t('story.createHelp')"
+                        icon="pi pi-image"
+                        interactive
+                        @click="shareBook"
+                      />
+                    </GroupedList>
                   </div>
                 </template>
               </ReadingPanel>
@@ -240,6 +249,8 @@ import GroupedList from './ui/GroupedList.vue'
 import GroupedRow from './ui/GroupedRow.vue'
 import PopupMenu from './ui/PopupMenu.vue'
 import { statusOf } from '../utils/readingStatus.js'
+import { openStory } from '../services/story.js'
+import { storyOf } from '../utils/bookStory.js'
 import { fromApiDate } from '../utils/dates.js'
 import { isFullPreview } from '../utils/bookPreview.js'
 import { routeTitle, setOverlayTitle } from '../services/pageTitle.js'
@@ -315,6 +326,11 @@ async function finishReading() {
   await changeStatus('read')
   await nextTick()
   if (isRead.value) opinionEl.value?.focus({ preventScroll: true })
+}
+
+function shareBook() {
+  const { title, authors, rating } = book.value
+  openStory(storyOf({ id: props.bookId, title, authors, rating, coverVersion: currentCoverVersion.value }, reviewEditor.value?.review))
 }
 
 /** Abre a edição já no campo da anotação. */

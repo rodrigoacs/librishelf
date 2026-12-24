@@ -244,6 +244,11 @@ export default {
     return client.get(`/library/public/u/${enc(username)}/lists/${id}`)
   },
 
+  /** → { review, indexable } */
+  getPublicReview(username, id) {
+    return client.get(`/library/public/u/${enc(username)}/reviews/${id}`)
+  },
+
   // --- Resenhas ---
   getReview(bookId) {
     return client.get(`/library/${bookId}/review`)

@@ -137,6 +137,15 @@ router.get('/public/u/:username/book/:id', publicLimiter, optionalAuth, validate
   }
 })
 
+// Uma resenha pública, pelo link dela
+router.get('/public/u/:username/reviews/:id', publicLimiter, optionalAuth, validateNumericId(), async (req, res) => {
+  try {
+    res.status(STATUS.OK).json(await reviewService.getPublic(req.params.username, req.params.id, req.user?.id))
+  } catch (error) {
+    sendError(res, error, 'Erro ao carregar a resenha')
+  }
+})
+
 // Página pública de uma lista (lista pública de biblioteca pública)
 router.get('/public/u/:username/lists/:id', publicLimiter, validateNumericId(), async (req, res) => {
   try {

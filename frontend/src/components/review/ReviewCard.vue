@@ -70,7 +70,7 @@
         :id="bodyId"
         ref="bodyEl"
         class="body"
-        :class="{ clamped: !expanded && !plain }"
+        :class="{ clamped: !expanded && !plain && !full }"
         :aria-hidden="spoilerHidden ? 'true' : undefined"
         :inert="spoilerHidden || undefined"
       >{{ review.body }}</p>
@@ -103,6 +103,19 @@
         class="actions"
       >
         <button
+          v-if="canShare"
+          type="button"
+          class="icon-btn"
+          :aria-label="t('review.share')"
+          v-tooltip.top="t('review.share')"
+          @click="share"
+        >
+          <i
+            class="pi pi-share-alt"
+            aria-hidden="true"
+          ></i>
+        </button>
+        <button
           v-if="canInteract"
           type="button"
           class="icon-btn"
@@ -134,7 +147,9 @@ import ReaderName from '../ReaderName.vue'
 import StarRating from '../StarRating.vue'
 import PostActions from '../community/PostActions.vue'
 import ReportDialog from './ReportDialog.vue'
+import { useShareLink } from '../../composables/useShareLink.js'
 import { currentUser } from '../../services/session.js'
+import { reviewLink } from '../../utils/publicLinks.js'
 
 /**
  * Resenha de um leitor: texto (borrado se tiver spoiler, cortado se longo),
@@ -148,6 +163,8 @@ const props = defineProps({
   showAuthor: { type: Boolean, default: false },
   // Sem borda/fundo (dentro de outro painel)
   flat: { type: Boolean, default: false },
+  // Página da resenha: texto inteiro
+  full: { type: Boolean, default: false },
   // Moderação: texto inteiro, sem borrar e sem curtir/denunciar
   plain: { type: Boolean, default: false }
 })
@@ -170,6 +187,16 @@ watch(() => props.review, () => {
 const spoilerHidden = computed(() => !props.plain && props.review.hasSpoiler && !spoilerShown.value)
 const isOwn = computed(() => currentUser.value?.name === props.review.author?.username)
 const canInteract = computed(() => !props.plain && Boolean(currentUser.value) && !isOwn.value)
+
+// O link só abre para os outros se a resenha e a biblioteca forem públicas. No
+// livro aberto do dono (flat), quem compartilha é a linha da imagem.
+const canShare = computed(() => !props.plain && !(props.flat && isOwn.value) &&
+  props.review.visibility === 'public' && Boolean(props.review.author?.isPublic))
+const shareLink = useShareLink()
+function share() {
+  const { id, author, book } = props.review
+  return shareLink({ title: t('review.shareText', { title: book.title, name: author.username }), url: reviewLink(author.username, id) })
+}
 
 const post = computed(() => {
   const { id, likeCount, likedByMe, commentCount } = props.review
@@ -355,6 +382,11 @@ onBeforeUnmount(() => observer?.disconnect())
 .spoiler-btn:hover {
   border-color: var(--main-color);
   color: var(--main-color);
+}
+
+/* O primeiro ícone recua para alinhar com o texto; ao lado de "Ler mais", não */
+.review-foot > .text-btn + .actions {
+  margin-left: var(--space-4);
 }
 
 .review-foot {

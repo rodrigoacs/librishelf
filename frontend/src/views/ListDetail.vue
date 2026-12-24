@@ -265,7 +265,9 @@ import { currentUser } from '../services/session.js'
 import { isOffline } from '../services/network.js'
 import { useToast } from '../services/toast.js'
 import { useConfirm } from '../services/confirm.js'
-import { shareLink } from '../utils/share.js'
+import { useShareLink } from '../composables/useShareLink.js'
+import { listLink } from '../utils/publicLinks.js'
+import { openStory } from '../services/story.js'
 import { slugify } from '../utils/slug.js'
 
 /**
@@ -308,6 +310,9 @@ const moreItems = computed(() => [
   { label: t('lists.edit'), icon: 'pi pi-pencil', disabled: isOffline.value, command: () => { formOpen.value = true } },
   ...(list.value?.isPublic && currentUser.value?.isPublic
     ? [{ label: t('lists.viewPublic'), icon: 'pi pi-external-link', command: viewPublic }]
+    : []),
+  ...(list.value?.items.length
+    ? [{ label: t('story.create'), icon: 'pi pi-image', command: () => openStory({ kind: 'list', list: list.value, items: list.value.items }) }]
     : []),
   { separator: true },
   { label: t('lists.delete'), icon: 'pi pi-trash', disabled: isOffline.value, command: askDelete }
@@ -508,11 +513,8 @@ function askDelete() {
   })
 }
 
-async function share() {
-  const result = await shareLink({ title: list.value.title, text: t('lists.shareText', { title: list.value.title }), url: publicUrl.value })
-  if (result === 'copied') toast.add({ severity: 'success', summary: t('lists.linkCopied'), detail: publicUrl.value, life: 3500 })
-  else if (result === 'failed') toast.add({ severity: 'info', summary: t('lists.copyThis'), detail: publicUrl.value, life: 8000 })
-}
+const shareLink = useShareLink()
+const share = () => shareLink({ title: list.value.title, text: t('lists.shareText', { title: list.value.title }), url: listLink(currentUser.value.name, list.value) })
 
 function openBook(bookId) {
   openedBookId.value = bookId

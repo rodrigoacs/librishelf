@@ -72,7 +72,6 @@
     "recAddedToast": "\"{title}\" was added to Want to read.",
     "openBook": "Open \"{title}\"",
     "finished": "Finished",
-    "finishedToast": "\"{title}\" moved to Read.",
     "inviteTitle": "What are you reading?",
     "inviteText": "Mark a book as Reading and it shows up here, with the date you started.",
     "inviteWant": "Pick from my Want to read list",
@@ -1278,7 +1277,8 @@
     "loans": "Loans",
     "terms": "Terms of use",
     "onboarding": "First steps",
-    "landing": "Your personal library, everywhere"
+    "landing": "Your personal library, everywhere",
+    "publicReview": "Review"
   },
   "password": {
     "show": "Show password",
@@ -1600,7 +1600,9 @@
     "editAria": "Edit review",
     "deleteAria": "Delete review",
     "fromNotes": "Use the note as a review",
-    "fromNotesHint": "Opens the editor with the note text. The note stays private; the review only shows up after you save it."
+    "fromNotesHint": "Opens the editor with the note text. The note stays private; the review only shows up after you save it.",
+    "share": "Share review",
+    "shareText": "{title}: review by {name}"
   },
   "moderation": {
     "subtitle": "Moderation",
@@ -3054,8 +3056,6 @@
     "clearFilters": "Clear filters",
     "share": "Share",
     "shareText": "{name}'s library on Librishelf",
-    "copied": "Link copied.",
-    "shareFailed": "Couldn't copy the link.",
     "invite": {
       "title": "Build your own shelf on Librishelf",
       "text": "Organize your books, track your reading and follow {name}.",
@@ -3348,5 +3348,28 @@
     "comment": "{who} commented on | {who} commented on",
     "reply": "{who} also commented on | {who} also commented on",
     "follower": "{who} started following you | {who} started following you"
+  },
+  "story": {
+    "title": "Image for stories",
+    "create": "Create an image for stories",
+    "createHelp": "With the cover, your rating and part of your review",
+    "alt": "Preview of the image for {title}",
+    "finished": "Just finished",
+    "review": "My review",
+    "list": "My list",
+    "share": "Share image",
+    "link": "Share link",
+    "linkHint": "On Instagram, copy the link and paste it into the story link sticker.",
+    "privateHint": "The image has no link because this content is not public."
+  },
+  "finished": {
+    "title": "Finished reading",
+    "later": "Not now"
+  },
+  "publicReview": {
+    "by": "Review by {name}",
+    "notFound": "Review not found",
+    "notFoundText": "It may have been deleted or is no longer public.",
+    "loadFailed": "Could not load the review"
   }
 }

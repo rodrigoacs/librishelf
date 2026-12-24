@@ -1,7 +1,8 @@
 <template>
   <span class="activity">
     <PageAction
-      :label="unreadActivity ? t('activity.openNew', { n: unreadActivity }, unreadActivity) : t('activity.title')"
+      :label="t('activity.title')"
+      :aria-label="unreadActivity ? t('activity.openNew', { n: unreadActivity }, unreadActivity) : t('activity.title')"
       icon="pi pi-bell"
       round
       secondary

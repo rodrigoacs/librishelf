@@ -21,7 +21,6 @@
     "recAddedToast": "\"{title}\" entrou em Quero ler.",
     "openBook": "Abrir \"{title}\"",
     "finished": "Terminei",
-    "finishedToast": "\"{title}\" foi para Lidos.",
     "inviteTitle": "O que você está lendo?",
     "inviteText": "Marque um livro como Lendo e ele aparece aqui, com a data em que você começou.",
     "inviteWant": "Escolher na minha lista Quero ler",
@@ -1278,7 +1277,8 @@
     "loans": "Empréstimos",
     "terms": "Termos de uso",
     "onboarding": "Primeiros passos",
-    "landing": "Sua biblioteca pessoal, em todo lugar"
+    "landing": "Sua biblioteca pessoal, em todo lugar",
+    "publicReview": "Resenha"
   },
   "password": {
     "show": "Mostrar senha",
@@ -1600,7 +1600,9 @@
     "editAria": "Editar resenha",
     "deleteAria": "Excluir resenha",
     "fromNotes": "Usar a nota como resenha",
-    "fromNotesHint": "Abre o editor com o texto da nota. A nota continua privada; a resenha só aparece depois que você salvar."
+    "fromNotesHint": "Abre o editor com o texto da nota. A nota continua privada; a resenha só aparece depois que você salvar.",
+    "share": "Compartilhar resenha",
+    "shareText": "{title}: resenha de {name}"
   },
   "moderation": {
     "subtitle": "Moderação",
@@ -3054,8 +3056,6 @@
     "clearFilters": "Limpar filtros",
     "share": "Compartilhar",
     "shareText": "Biblioteca de {name} no Librishelf",
-    "copied": "Link copiado.",
-    "shareFailed": "Não deu para copiar o link.",
     "invite": {
       "title": "Monte a sua estante no Librishelf",
       "text": "Organize seus livros, acompanhe as leituras e siga {name}.",
@@ -3348,5 +3348,28 @@
     "comment": "{who} comentou em | {who} comentaram em",
     "reply": "{who} também comentou em | {who} também comentaram em",
     "follower": "{who} começou a seguir você | {who} começaram a seguir você"
+  },
+  "story": {
+    "title": "Imagem para stories",
+    "create": "Criar imagem para stories",
+    "createHelp": "Com a capa, a sua nota e o trecho da resenha",
+    "alt": "Prévia da imagem de {title}",
+    "finished": "Terminei de ler",
+    "review": "Minha resenha",
+    "list": "Minha lista",
+    "share": "Compartilhar imagem",
+    "link": "Compartilhar link",
+    "linkHint": "No Instagram, copie o link e cole na figurinha de link do story.",
+    "privateHint": "A imagem sai sem link, porque este conteúdo não está público."
+  },
+  "finished": {
+    "title": "Leitura concluída",
+    "later": "Agora não"
+  },
+  "publicReview": {
+    "by": "Resenha de {name}",
+    "notFound": "Resenha não encontrada",
+    "notFoundText": "Ela pode ter sido excluída ou não estar mais pública.",
+    "loadFailed": "Não foi possível carregar a resenha"
   }
 }
