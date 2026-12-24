@@ -88,8 +88,10 @@ import { useToast } from '../../services/toast.js'
  */
 const props = defineProps({
   visible: { type: Boolean, default: false },
-  kind: { type: String, default: 'review' }, // review | avatar | bio
+  kind: { type: String, default: 'review' }, // review | avatar | bio | comment | update
   reviewId: { type: Number, default: null },
+  // Comentário ou atualização da leitura (kind="comment" | "update")
+  targetId: { type: Number, default: null },
   username: { type: String, default: '' }
 })
 const emit = defineEmits(['update:visible'])
@@ -99,7 +101,7 @@ const toast = useToast()
 const REASONS = { review: ['spoiler', 'offensive', 'spam', 'other'], avatar: ['offensive', 'impersonation', 'spam', 'other'] }
 // A bio usa os mesmos motivos (e textos) da foto
 const isProfile = computed(() => props.kind === 'avatar' || props.kind === 'bio')
-const prefix = computed(() => ({ avatar: 'avatar', bio: 'bio' })[props.kind] ?? 'review')
+const prefix = computed(() => ({ avatar: 'avatar', bio: 'bio', comment: 'comment', update: 'comment' })[props.kind] ?? 'review')
 const reasonPrefix = computed(() => isProfile.value ? 'avatar' : 'review')
 const reasons = computed(() => REASONS[isProfile.value ? 'avatar' : 'review'])
 const MAX_NOTE = 500
@@ -123,6 +125,7 @@ async function submit() {
   try {
     if (props.kind === 'avatar') await api.reportAvatar(props.username, reason.value, note.value.trim() || undefined)
     else if (props.kind === 'bio') await api.reportBio(props.username, reason.value, note.value.trim() || undefined)
+    else if (props.targetId) await api.reportPost(props.kind, props.targetId, reason.value, note.value.trim() || undefined)
     else await api.reportReview(props.reviewId, reason.value, note.value.trim() || undefined)
     emit('update:visible', false)
     toast.add({ severity: 'success', summary: t('review.reportSent'), detail: t('review.reportSentDetail'), life: 4000 })

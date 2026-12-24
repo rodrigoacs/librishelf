@@ -262,6 +262,47 @@ export default {
     return liked ? client.post(`/reviews/${reviewId}/like`, {}) : client.delete(`/reviews/${reviewId}/like`)
   },
 
+  // --- Posts da comunidade (type: review | list | read | update) ---
+  /** → { event, comments } */
+  getPost({ type, id }) {
+    return client.get(`/posts/${type}/${id}`)
+  },
+
+  likePost({ type, id }, liked) {
+    return liked ? client.post(`/posts/${type}/${id}/like`, {}) : client.delete(`/posts/${type}/${id}/like`)
+  },
+
+  addComment({ type, id }, body) {
+    return client.post(`/posts/${type}/${id}/comments`, { body })
+  },
+
+  deleteComment(id) {
+    return client.delete(`/posts/comments/${id}`)
+  },
+
+  /** kind: comment | update; reason: spoiler | offensive | spam | other */
+  reportPost(kind, id, reason, note) {
+    return client.post(`/posts/reports/${kind}/${id}`, { reason, note })
+  },
+
+  /** O que a pessoa escreveu ao atualizar a leitura do livro. */
+  getReadingUpdates(bookId) {
+    return client.get(`/library/${bookId}/updates`)
+  },
+
+  deleteReadingUpdate(bookId, id) {
+    return client.delete(`/library/${bookId}/updates/${id}`)
+  },
+
+  adminCommentReports(status = 'open') {
+    return client.get(`/admin/comment-reports${toQuery({ status })}`)
+  },
+
+  /** kind: comment | update; action: keep | hide */
+  adminModerateComment(kind, id, action) {
+    return client.post(`/admin/comments/${kind}/${id}/${action}`)
+  },
+
   /** reason: 'spoiler' | 'offensive' | 'spam' | 'other' */
   reportReview(reviewId, reason, note) {
     return client.post(`/reviews/${reviewId}/report`, { reason, note })

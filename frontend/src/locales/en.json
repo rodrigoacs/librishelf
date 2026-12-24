@@ -973,7 +973,12 @@
     },
     "pageLeft": "Page {page} of {total} · {n} left | Page {page} of {total} · {n} left",
     "pageTotal": "Page {page} of {total}",
-    "left": "{percent}% · {n} left | {percent}% · {n} left"
+    "left": "{percent}% · {n} left | {percent}% · {n} left",
+    "comment": "Comment about your reading",
+    "commentPlaceholder": "What do you think so far? (optional)",
+    "commentFollowers": "Shows in the feed of people who follow you.",
+    "commentPrivate": "Only you can see it. To show it in the feed, accept followers in Account.",
+    "commentSaved": "Comment published"
   },
   "history": {
     "panelTitle": "Your readings",
@@ -1097,7 +1102,8 @@
     "join_text": "You can follow other people, but they cannot see you yet.",
     "join": "Join",
     "join_confirm": "Your library becomes public: anyone with the link sees your books, ratings and reviews. Other readers can find you and follow your reading. Personal notes never show up. You can change each option in Account.",
-    "starter_open": "See the feed"
+    "starter_open": "See the feed",
+    "event_update": "commented on reading"
   },
   "forgot": {
     "title": "Forgot your password",
@@ -1515,7 +1521,14 @@
     "APPLE_OTHER_ACCOUNT": "This subscription belongs to another Librishelf account.",
     "APPLE_SUBSCRIPTION_ACTIVE": "You already subscribe to Pro through the App Store. Cancel there before subscribing here.",
     "PAYMENT_REFUND_AT_APPLE": "App Store purchase: the refund is requested from Apple and shows up here on its own.",
-    "LIST_STARTER_EMPTY": "No book on your shelf fits this list."
+    "LIST_STARTER_EMPTY": "No book on your shelf fits this list.",
+    "POST_NOT_FOUND": "This post no longer exists or is not visible to you.",
+    "COMMENT_NOT_FOUND": "Comment not found.",
+    "COMMENT_EMPTY": "Write the comment before sending.",
+    "COMMENT_TOO_LONG": "A comment can have at most {max} characters.",
+    "COMMENT_OWN": "You cannot report your own comment.",
+    "POST_OWN": "You cannot like your own post.",
+    "EMAIL_NOT_VERIFIED_POSTS": "Confirm your email to like, comment or report."
   },
   "block": {
     "block": "Block {name}",
@@ -1562,8 +1575,6 @@
     "showSpoiler": "Contains spoilers: show",
     "readMore": "Read more",
     "readLess": "Read less",
-    "like": "Like review",
-    "unlike": "Unlike review",
     "likes": "No likes | 1 like | {n} likes",
     "likeFailed": "Couldn't like the review",
     "report": "Report review",
@@ -1573,7 +1584,7 @@
     "reportNote": "Details (optional)",
     "reportSend": "Send report",
     "reportSent": "Report sent",
-    "reportSentDetail": "Thanks. We'll review it.",
+    "reportSentDetail": "Thank you. We will review it.",
     "reportFailed": "Couldn't send the report.",
     "reasons": {
       "spoiler": "Unmarked spoiler",
@@ -1621,7 +1632,13 @@
     "bioRestore": "Restore the bio",
     "bioHint": "Keeping clears the reports for this bio. Removing deletes the text; the person can write another one.",
     "bioRemovedDone": "Bio removed",
-    "bioKeptDone": "Bio kept"
+    "bioKeptDone": "Bio kept",
+    "commentRemove": "Hide comment",
+    "commentKeep": "Keep visible",
+    "commentRestore": "Show comment again",
+    "commentHint": "Keeping or showing again clears the reports. Hiding takes the text down; only its author still sees it.",
+    "commentRemovedDone": "Comment hidden",
+    "commentKeptDone": "Comment visible"
   },
   "lists": {
     "total": "No lists | 1 list | {n} lists",
@@ -1885,6 +1902,15 @@
           "open": "No bios waiting for review.",
           "hidden": "No bios taken down.",
           "all": "No bios have been reported."
+        }
+      },
+      "comments": {
+        "kind": "Comments",
+        "queue": "Reported comments",
+        "empty": {
+          "open": "No comments waiting for review.",
+          "hidden": "No hidden comments.",
+          "all": "No comments have been reported."
         }
       }
     },
@@ -3280,5 +3306,32 @@
     "title": "Update Librishelf",
     "text": "This version of the app no longer works. Install the new one to continue; your books are safe in your account.",
     "action": "Update"
+  },
+  "posts": {
+    "comments": "Comments",
+    "comment": "Comment",
+    "like": "Like",
+    "unlike": "Unlike",
+    "openComments": "Comment | {n} comment | {n} comments",
+    "write": "Write a comment",
+    "send": "Send",
+    "empty": "No comments yet.",
+    "hiddenPost": "This text was hidden after reports. Only you can see it until it is reviewed.",
+    "hiddenComment": "Hidden after reports. Only you can see it until it is reviewed.",
+    "deleteTitle": "Delete comment?",
+    "deleteMessage": "This cannot be undone."
+  },
+  "comment": {
+    "report": "Report comment",
+    "reportTitle": "Report comment",
+    "reportIntro": "Tell us what is wrong. The report is anonymous to the author and goes to moderation.",
+    "reportOf": "Report {'@'}{name}'s comment",
+    "deleteOf": "Delete {'@'}{name}'s comment"
+  },
+  "updates": {
+    "title": "Reading comments",
+    "delete": "Delete reading comment",
+    "deleteMessage": "Its likes and replies will be deleted too. This cannot be undone.",
+    "showAll": "See all {n}"
   }
 }

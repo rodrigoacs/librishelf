@@ -1,5 +1,7 @@
 import * as readingRepository from '../repositories/readingRepository.js'
 import * as libraryRepository from '../repositories/libraryRepository.js'
+import { UPDATE_QUERIES } from '../database/queries.js'
+import { shortText, updatesOf, removeUpdate } from './postService.js'
 import STATUS from '../utils/statusCodes.js'
 import { httpError } from '../utils/httpError.js'
 import { normalizeReadDate, normalizeRating, normalizePageCount, today, MAX_PAGES } from '../utils/bookFields.js'
@@ -282,13 +284,17 @@ function optionalInt(value, field, min, max) {
  * PATCH /library/:id/progress — { page?, percent?, totalPages? } na leitura
  * em andamento. Com o total de páginas, página ↔ % são calculadas uma a
  * partir da outra; sem ele, guarda o que veio.
+ *
+ * Com `comment` (e `hasSpoiler`), o texto vira um post para quem segue a
+ * pessoa, com a página daquele momento. Só o comentário também vale.
  */
 export async function setProgress(bookId, userId, body = {}) {
   await ensureOwner(bookId, userId)
   const page = optionalInt(body.page, 'page', 0, MAX_PAGES)
   const percent = optionalInt(body.percent, 'percent', 0, 100)
   const totalPages = Object.hasOwn(body, 'totalPages') ? normalizePageCount(body.totalPages) : undefined
-  if (page === undefined && percent === undefined && totalPages === undefined) {
+  const comment = body.comment === undefined || body.comment === null ? null : shortText(body.comment)
+  if (page === undefined && percent === undefined && totalPages === undefined && !comment) {
     throw httpError('Informe a página, a porcentagem ou o total de páginas.', STATUS.BAD_REQUEST, 'PROGRESS_INVALID')
   }
 
@@ -322,6 +328,24 @@ export async function setProgress(bookId, userId, body = {}) {
     }
 
     const row = Object.keys(fields).length ? await readingRepository.update(client, open.id, fields) : open
-    return { reading: toApi(row), pageCount: pages ?? null }
+    let updateId = null
+    if (comment) {
+      const { rows: [update] } = await client.query(UPDATE_QUERIES.ADD,
+        [row.id, bookId, userId, comment, body.hasSpoiler === true, row.current_page, row.progress_percent])
+      updateId = update.id
+    }
+    return { reading: toApi(row), pageCount: pages ?? null, updateId }
   })
+}
+
+// Comentários da leitura (o que a pessoa escreveu ao atualizar)
+
+export async function listUpdates(bookId, userId) {
+  await ensureOwner(bookId, userId)
+  return updatesOf(bookId, userId)
+}
+
+export async function deleteUpdate(bookId, userId, updateId) {
+  await ensureOwner(bookId, userId)
+  await removeUpdate(bookId, updateId, userId)
 }

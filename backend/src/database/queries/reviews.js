@@ -2,6 +2,7 @@
 // Parte de database/queries.js, que reexporta todos os grupos.
 
 import { SAME_BOOK, NOT_BLOCKED, AUTHORS_OF, AVATAR_FOR } from './fragments.js'
+import { COMMENT_COUNT } from './posts.js'
 
 // Resenhas (migration 011)
 // Quem vê a resenha r (autor u) sendo o leitor `viewer` (id ou NULL):
@@ -27,7 +28,8 @@ const REVIEW_COLUMNS = viewer => `
   b.title, b.rating, ${AUTHORS_OF('b.id')} AS authors,
   (SELECT count(*)::int FROM librishelf.review_likes l WHERE l.review_id = r.id) AS like_count,
   (${viewer}::int IS NOT NULL AND EXISTS (
-    SELECT 1 FROM librishelf.review_likes l WHERE l.review_id = r.id AND l.user_id = ${viewer}::int)) AS liked_by_me
+    SELECT 1 FROM librishelf.review_likes l WHERE l.review_id = r.id AND l.user_id = ${viewer}::int)) AS liked_by_me,
+  ${COMMENT_COUNT("'review'", 'r.id', `${viewer}::int`)} AS comment_count
 `
 
 const REVIEW_FROM = `

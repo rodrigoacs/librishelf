@@ -425,7 +425,24 @@ router.delete('/:id/readings/:readingId', validateNumericId(), validateNumericId
   }
 })
 
-// { page?, percent?, totalPages? } na leitura em andamento
+router.get('/:id/updates', validateNumericId(), async (req, res) => {
+  try {
+    res.status(STATUS.OK).json({ updates: await readingService.listUpdates(Number(req.params.id), req.user.id) })
+  } catch (error) {
+    sendError(res, error, 'Erro ao listar comentários da leitura')
+  }
+})
+
+router.delete('/:id/updates/:updateId', validateNumericId(), validateNumericId('updateId'), async (req, res) => {
+  try {
+    await readingService.deleteUpdate(Number(req.params.id), req.user.id, Number(req.params.updateId))
+    res.status(STATUS.NO_CONTENT).send()
+  } catch (error) {
+    sendError(res, error, 'Erro ao excluir comentário da leitura')
+  }
+})
+
+// { page?, percent?, totalPages?, comment?, hasSpoiler? } na leitura em andamento
 router.patch('/:id/progress', validateNumericId(), async (req, res) => {
   try {
     res.status(STATUS.OK).json(await readingService.setProgress(Number(req.params.id), req.user.id, req.body ?? {}))

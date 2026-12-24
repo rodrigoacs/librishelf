@@ -182,6 +182,12 @@
             </button>
           </div>
         </div>
+
+        <ReadingUpdates
+          ref="updatesRef"
+          :book-id="bookId"
+          :page-count="book.page_count ?? null"
+        />
       </div>
     </template>
   </section>
@@ -194,6 +200,7 @@ import AppButton from '../ui/AppButton.vue'
 import IconButton from '../form/IconButton.vue'
 import StarRating from '../StarRating.vue'
 import ReadingProgress from './ReadingProgress.vue'
+import ReadingUpdates from './ReadingUpdates.vue'
 import GroupedList from '../ui/GroupedList.vue'
 import GroupedRow from '../ui/GroupedRow.vue'
 import ReadingEditor from './ReadingEditor.vue'
@@ -250,6 +257,7 @@ async function load() {
 }
 
 const progressRef = ref(null)
+const updatesRef = ref(null)
 const parts = computed(() => (status.value === 'read' ? ['opinion', 'readings'] : ['readings', 'opinion']))
 const notesLabel = computed(() => {
   if (props.book.notes) return t('notes.edit')
@@ -307,7 +315,9 @@ function applyBookState(state) {
   })
 }
 
-function onProgressSaved({ reading, pageCount }) {
+function onProgressSaved({ reading, pageCount, updateId }) {
+  // Dentro do v-for a ref é uma lista
+  if (updateId) [updatesRef.value].flat()[0]?.load()
   emit('changed', {
     current_page: reading.currentPage,
     progress_percent: reading.progressPercent,

@@ -65,6 +65,10 @@ router.post('/bios/:id/keep', validateNumericId(), handle('Erro ao manter aprese
   req => adminService.moderateBio(req.user.id, Number(req.params.id), 'keep')))
 router.post('/bios/:id/remove', validateNumericId(), handle('Erro ao remover apresentação',
   req => adminService.moderateBio(req.user.id, Number(req.params.id), 'remove')))
+router.get('/comment-reports', handle('Erro ao carregar denúncias de comentário', req => adminService.commentQueue(String(req.query.status ?? 'open'))))
+// kind: comment | update; action: keep | hide
+router.post('/comments/:kind/:id/:action', validateNumericId(), handle('Erro ao moderar comentário',
+  req => adminService.moderateComment(req.user.id, req.params.kind, Number(req.params.id), req.params.action)))
 router.get('/avatar-reports', handle('Erro ao carregar denúncias de foto', req => adminService.avatarQueue(String(req.query.status ?? 'open'))))
 router.get('/avatars/:id', validateNumericId(), handle('Erro ao abrir foto', req => adminService.avatar(Number(req.params.id))))
 // A foto em si (mesmo ocultada por denúncia), para quem modera

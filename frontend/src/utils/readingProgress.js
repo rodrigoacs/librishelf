@@ -12,3 +12,10 @@ export function readingPercent({ percent, page, total }) {
 export function pagesLeft({ page, total }) {
   return page != null && total ? Math.max(0, total - page) : null
 }
+
+/** "Página 100 de 200", "50% lido" ou "Página 100"; vazio se não há nada anotado. */
+export function progressText({ page = null, percent = null, pageCount = null }, t) {
+  if (page != null && pageCount) return t('progress.pageTotal', { page, total: pageCount })
+  if (percent != null) return t('progress.percentOnly', { percent })
+  return page != null ? t('progress.pageOnly', { page }) : ''
+}

@@ -1,6 +1,7 @@
 import { request } from '@playwright/test'
 import { test, expect } from '../support/test.js'
-import { createAccount } from '../support/accounts.js'
+import { createAccount, login } from '../support/accounts.js'
+import { addBook } from '../support/library.js'
 import { BASE_URL } from '../support/env.js'
 
 /** Conta nova, noutra sessão, que pede para seguir `username`. */
@@ -35,4 +36,48 @@ test('comunidade: responder aos pedidos para seguir em cima do feed', async ({ p
 
   await page.getByRole('tab', { name: 'Seguidores' }).click()
   await expect(page.getByRole('tabpanel', { name: 'Seguidores' }).getByText(`@${first.username}`)).toBeVisible()
+})
+
+test('comunidade: comentar a leitura, curtir e responder no feed', async ({ page }) => {
+  // Quem escreve: participa da comunidade e está lendo um livro
+  const writer = await createAccount(page.request, { prefix: 'esc' })
+  await page.request.patch('/api/auth/me/visibility', { data: { isPublic: true, showActivity: true } })
+  const { bookId } = await addBook(page.request, { title: 'Torto arado', author: 'Itamar Vieira Junior', pages: 264 })
+  await page.request.patch(`/api/library/${bookId}/status`, { data: { status: 'reading' } })
+
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Atualizar página de Torto arado' }).click()
+  const card = page.getByRole('article')
+  await card.getByLabel('Página atual').fill('132')
+  await card.getByRole('textbox', { name: 'Comentário sobre a leitura' }).fill('A voz da Bibiana me pegou de vez.')
+  await expect(card.getByText('Aparece no feed de quem segue você.')).toBeVisible()
+  await card.getByRole('button', { name: 'Salvar' }).click()
+  await expect(page.getByText('Comentário publicado')).toBeVisible()
+
+  // Quem segue (biblioteca pública: entra na hora) vê, curte e responde
+  await page.request.post('/api/auth/logout')
+  const reader = await createAccount(page.request, { prefix: 'lei' })
+  expect((await (await page.request.post(`/api/social/follow/${writer.username}`)).json()).status).toBe('accepted')
+  await page.goto('/community')
+  const post = page.getByRole('listitem').filter({ hasText: 'comentou a leitura de Torto arado' })
+  await expect(post).toContainText('Página 132 de 264')
+  await post.getByRole('button', { name: 'Curtir' }).click()
+  await expect(post.getByRole('button', { name: 'Descurtir' })).toContainText('1')
+  await post.getByRole('button', { name: 'Comentar' }).click()
+
+  const sheet = page.getByRole('dialog', { name: 'Comentários' })
+  await expect(sheet.getByText('Ainda não há comentários.')).toBeVisible()
+  await sheet.getByRole('textbox', { name: 'Escreva um comentário' }).fill('Também fiquei assim nessa parte.')
+  await sheet.getByRole('button', { name: 'Enviar' }).click()
+  await expect(sheet.getByRole('list', { name: 'Comentários' }).getByRole('listitem')).toContainText(`@${reader.username}`)
+  await sheet.getByRole('button', { name: 'Fechar' }).click()
+  await expect(sheet).toBeHidden()
+  await expect(post.getByRole('button', { name: '1 comentário' })).toBeVisible()
+
+  // De volta a quem escreveu: a resposta está no livro aberto
+  await login(page.request, writer)
+  await page.goto(`/books?book=${bookId}`)
+  const mine = page.getByRole('region', { name: 'Comentários da leitura' })
+  await mine.getByRole('button', { name: '1 comentário' }).click()
+  await expect(sheet.getByText('Também fiquei assim nessa parte.')).toBeVisible()
 })

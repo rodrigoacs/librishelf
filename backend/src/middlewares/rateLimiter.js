@@ -129,6 +129,15 @@ const socialLimiter = buildLimiter({
   code: 'RATE_LIMIT_ACTIONS'
 })
 
+// Comentários: o bastante para uma conversa, pouco para propaganda em massa
+const commentLimiter = buildLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 40,
+  perUser: true,
+  message: 'Muitos comentários em pouco tempo. Tente novamente em alguns minutos.',
+  code: 'RATE_LIMIT_ACTIONS'
+})
+
 // E-mails (esqueci minha senha, reenviar confirmação): poucos por hora.
 const mailLimiter = buildLimiter({
   windowMs: 60 * 60 * 1000,
@@ -162,4 +171,4 @@ const clientErrorLimiter = buildLimiter({
   code: 'RATE_LIMIT'
 })
 
-export { clientErrorLimiter, cspReportLimiter, mailLimiter, tokenLimiter, loginLimiter, registerLimiter, usernameLimiter, sensitiveLimiter, uploadLimiter, publicLimiter, metaLimiter, isbnLimiter, bookSearchLimiter, coverProxyLimiter, reportLimiter, socialLimiter }
+export { clientErrorLimiter, cspReportLimiter, mailLimiter, tokenLimiter, loginLimiter, registerLimiter, usernameLimiter, sensitiveLimiter, uploadLimiter, publicLimiter, metaLimiter, isbnLimiter, bookSearchLimiter, coverProxyLimiter, reportLimiter, socialLimiter, commentLimiter }

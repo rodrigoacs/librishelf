@@ -1,42 +1,66 @@
 <template>
-  <!-- Resenha (só no celular, que pede kinds=all): texto borrado se tiver
-       spoiler, até tocar em "Contém spoiler — mostrar" -->
-  <template v-if="item.type === 'review'">
-    <ReaderAvatar
-      :username="item.username"
-      :avatar="item.avatarVersion"
-    />
+  <!-- Texto da pessoa (resenha ou comentário ao atualizar a leitura): borrado
+       se tiver spoiler, até tocar em "Contém spoiler: mostrar" -->
+  <template v-if="text">
     <div class="feed-body">
-      <p class="feed-text">
-        <ReaderName
+      <div class="feed-head">
+        <ReaderAvatar
           :username="item.username"
-          :is-public="item.isPublic"
+          :avatar="item.avatarVersion"
+          size="feed"
         />
-        {{ ' ' + t('communityView.event_review') + ' ' }}
-        <router-link
-          v-if="item.isPublic"
-          :to="bookLink(book)"
-          class="book-link"
-        >{{ book.title }}</router-link>
-        <strong
-          v-else
-          class="book-title"
-        >{{ book.title }}</strong>
-      </p>
+        <div class="feed-head-text">
+          <p class="feed-text">
+            <ReaderName
+              :username="item.username"
+              :is-public="item.isPublic"
+            />
+            {{ ' ' + t(TEXT_EVENTS[item.type]) + ' ' }}
+            <router-link
+              v-if="item.isPublic"
+              :to="bookLink(book)"
+              class="book-link"
+            >{{ book.title }}</router-link>
+            <strong
+              v-else
+              class="book-title"
+            >{{ book.title }}</strong>
+          </p>
+          <p class="feed-meta">
+            <StarRating
+              v-if="item.type === 'review' && book.rating"
+              :model-value="book.rating"
+              size="sm"
+              readonly
+            />
+            <span v-if="place">{{ place }} ·</span>
+            <time :datetime="item.at">{{ ago }}</time>
+          </p>
+        </div>
+        <BookCover
+          :book-id="book.bookId"
+          :version="book.coverVersion"
+          :title="book.title"
+          :author="book.authors"
+          class="feed-cover head-cover"
+          aria-hidden="true"
+        />
+      </div>
       <div
         class="feed-review"
         :class="{ concealed: spoilerHidden }"
       >
         <p
           class="feed-review-text"
+          :class="{ whole: opened }"
           :aria-hidden="spoilerHidden ? 'true' : undefined"
           :inert="spoilerHidden || undefined"
-        >{{ book.review.body }}{{ book.review.truncated ? '…' : '' }}</p>
+        >{{ text.body }}{{ text.truncated ? '…' : '' }}</p>
         <button
           v-if="spoilerHidden"
           type="button"
           class="spoiler-btn"
-          @click="emit('reveal', book.review.id)"
+          @click="emit('reveal', spoilerKey)"
         >
           <i
             class="pi pi-exclamation-triangle"
@@ -45,6 +69,25 @@
           {{ t('review.showSpoiler') }}
         </button>
       </div>
+      <button
+        v-if="text.truncated && !spoilerHidden && currentUser"
+        type="button"
+        class="link-btn"
+        @click="openPost(book.post)"
+      >{{ t('review.readMore') }}</button>
+      <PostActions
+        v-if="book.post"
+        :post="book.post"
+        :opened="opened"
+      >
+        <IconButton
+          v-if="opened && item.type === 'update' && !book.post.mine"
+          icon="pi pi-flag"
+          :label="t('comment.report')"
+          title
+          @click="emit('report')"
+        />
+      </PostActions>
     </div>
   </template>
 
@@ -113,6 +156,11 @@
             </li>
           </ol>
           <p class="feed-meta">{{ t('communityView.list_books', { n: entry.list.count }, entry.list.count) }}</p>
+          <PostActions
+            v-if="entry.post"
+            :post="entry.post"
+            :opened="opened"
+          />
         </div>
       </div>
       <p
@@ -181,6 +229,11 @@
              começo do <span> o compilador do Vue descarta -->
         <span v-if="item.books.length > MANY_SHOWN">{{ t('communityView.and_more', { n: item.books.length - MANY_SHOWN }) }}</span>
       </p>
+      <PostActions
+        v-if="book.post && item.books.length === 1"
+        :post="book.post"
+        :opened="opened"
+      />
     </div>
     <div
       class="feed-covers"
@@ -201,37 +254,46 @@
 </template>
 
 <script setup>
-// Conteúdo de um evento do feed (o <li> é do CommunityFeed): resenha, lista
-// pública ou "leu/adicionou" um ou vários livros (agrupados por groupFeed).
+// Conteúdo de um evento do feed (o <li> é do CommunityFeed): resenha,
+// comentário da leitura, lista pública ou "leu/adicionou" um ou vários livros (agrupados por groupFeed).
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import StarRating from '../StarRating.vue'
 import ReaderName from '../ReaderName.vue'
 import ReaderAvatar from '../ReaderAvatar.vue'
 import BookCover from '../BookCover.vue'
+import IconButton from '../form/IconButton.vue'
+import PostActions from './PostActions.vue'
+import { openPost } from '../../services/posts.js'
+import { currentUser } from '../../services/session.js'
+import { progressText } from '../../utils/readingProgress.js'
 import { timeAgo } from '../../utils/relativeTime.js'
 
 const props = defineProps({
   item: { type: Object, required: true },
-  // Ids das resenhas com spoiler que a pessoa já mandou mostrar
-  shownSpoilers: { type: Set, required: true }
+  // Textos com spoiler que a pessoa já mandou mostrar ("review:12")
+  shownSpoilers: { type: Set, required: true },
+  // Na janela do post: texto inteiro e denunciar à mão
+  opened: { type: Boolean, default: false }
 })
 
-const emit = defineEmits(['reveal'])
+const emit = defineEmits(['reveal', 'report'])
 
 const { t, locale } = useI18n()
 
+const TEXT_EVENTS = { review: 'communityView.event_review', update: 'communityView.event_update' }
 const MANY_SHOWN = 3
 const COVERS_SHOWN = 3
 const LISTS_SHOWN = 4
 
 const book = computed(() => props.item.books[0])
-// "há 2 horas" (cartão de lista)
+// "há 2 horas" (cartões de texto e de lista)
 const ago = computed(() => (props.item.at ? timeAgo(props.item.at, { locale: locale.value }) : ''))
-const spoilerHidden = computed(() => {
-  const review = book.value.review
-  return Boolean(review?.hasSpoiler) && !props.shownSpoilers.has(review.id)
-})
+// O que a pessoa escreveu: event.review ou event.update
+const text = computed(() => book.value[props.item.type === 'update' ? 'update' : 'review'])
+const spoilerKey = computed(() => `${props.item.type}:${text.value?.id}`)
+const spoilerHidden = computed(() => Boolean(text.value?.hasSpoiler) && !props.shownSpoilers.has(spoilerKey.value))
+const place = computed(() => (props.item.type === 'update' ? progressText(text.value, t) : ''))
 
 function bookLink(entry) {
   return { name: 'public-library', params: { username: props.item.username }, query: { book: entry.bookId } }
@@ -296,7 +358,19 @@ function manySeparator(index) {
 }
 
 .feed-head-text {
+  flex: 1;
   min-width: 0;
+}
+
+.head-cover {
+  flex: none;
+  align-self: flex-start;
+}
+
+.feed-review-text.whole {
+  display: block;
+  overflow: visible;
+  white-space: pre-line;
 }
 
 .feed-head .feed-meta {

@@ -23,8 +23,10 @@
       @changed="emit('changed')"
     />
 
-    <AdminBioQueue
-      v-if="kind === 'bios'"
+    <AdminTextQueue
+      v-if="kind === 'bios' || kind === 'comments'"
+      :key="kind"
+      :kind="kind"
       :status="status"
       @open-user="id => emit('open-user', id)"
       @changed="emit('changed')"
@@ -248,7 +250,7 @@ import AppSkeleton from '../ui/AppSkeleton.vue'
 import EmptyState from '../ui/EmptyState.vue'
 import ReviewCard from '../review/ReviewCard.vue'
 import AdminAvatarQueue from './AdminAvatarQueue.vue'
-import AdminBioQueue from './AdminBioQueue.vue'
+import AdminTextQueue from './AdminTextQueue.vue'
 import api from '../../services/api.js'
 import { useToast } from '../../services/toast.js'
 import { LockedError, useAdminCall, formatDateTime } from './adminCall.js'
@@ -262,6 +264,7 @@ const status = ref('open')
 const kind = ref('reviews') // reviews | avatars | bios
 const kinds = computed(() => [
   { value: 'reviews', label: t('admin.moderation.avatars.kindReviews') },
+  { value: 'comments', label: t('admin.moderation.comments.kind') },
   { value: 'avatars', label: t('admin.moderation.avatars.kindAvatars') },
   { value: 'bios', label: t('admin.moderation.bios.kind') }
 ])

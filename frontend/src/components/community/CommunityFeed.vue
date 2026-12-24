@@ -118,12 +118,12 @@ const error = ref(false)
 // Feed agrupado por dia, com eventos repetidos juntos
 const feedDays = computed(() => groupFeed(events.value))
 
-// O feed traz também resenhas e listas públicas (kinds=all), em cartões
-const FEED_KINDS = 'all'
+// Todos os tipos de post, também os comentários da leitura
+const FEED_KINDS = 'posts'
 
 const shownSpoilers = ref(new Set())
-function revealSpoiler(reviewId) {
-  shownSpoilers.value = new Set(shownSpoilers.value).add(reviewId)
+function revealSpoiler(key) {
+  shownSpoilers.value = new Set(shownSpoilers.value).add(key)
 }
 
 async function load({ append = false } = {}) {

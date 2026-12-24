@@ -973,7 +973,12 @@
     },
     "pageLeft": "Página {page} de {total} · falta {n} | Página {page} de {total} · faltam {n}",
     "pageTotal": "Página {page} de {total}",
-    "left": "{percent}% · falta {n} | {percent}% · faltam {n}"
+    "left": "{percent}% · falta {n} | {percent}% · faltam {n}",
+    "comment": "Comentário sobre a leitura",
+    "commentPlaceholder": "O que está achando? (opcional)",
+    "commentFollowers": "Aparece no feed de quem segue você.",
+    "commentPrivate": "Só você vê. Para aparecer no feed, aceite seguidores em Conta.",
+    "commentSaved": "Comentário publicado"
   },
   "history": {
     "panelTitle": "Suas leituras",
@@ -1097,7 +1102,8 @@
     "join_text": "Você pode seguir outras pessoas, mas ainda não aparece para elas.",
     "join": "Participar",
     "join_confirm": "Sua biblioteca fica pública: quem tem o link vê seus livros, notas e resenhas. Outros leitores encontram você e podem seguir suas leituras. Anotações pessoais nunca aparecem. Você muda cada opção em Conta.",
-    "starter_open": "Ver o feed"
+    "starter_open": "Ver o feed",
+    "event_update": "comentou a leitura de"
   },
   "forgot": {
     "title": "Esqueci minha senha",
@@ -1515,7 +1521,14 @@
     "APPLE_OTHER_ACCOUNT": "Esta assinatura está em outra conta do Librishelf.",
     "APPLE_SUBSCRIPTION_ACTIVE": "Você já assina o Pro pela App Store. Cancele lá antes de assinar por aqui.",
     "PAYMENT_REFUND_AT_APPLE": "Compra da App Store: o reembolso é pedido à Apple e chega aqui sozinho.",
-    "LIST_STARTER_EMPTY": "Nenhum livro da sua estante entra nesta lista."
+    "LIST_STARTER_EMPTY": "Nenhum livro da sua estante entra nesta lista.",
+    "POST_NOT_FOUND": "Este post não existe mais ou não está visível para você.",
+    "COMMENT_NOT_FOUND": "Comentário não encontrado.",
+    "COMMENT_EMPTY": "Escreva o comentário antes de enviar.",
+    "COMMENT_TOO_LONG": "O comentário pode ter no máximo {max} caracteres.",
+    "COMMENT_OWN": "Você não pode denunciar o seu próprio comentário.",
+    "POST_OWN": "Você não pode curtir o seu próprio post.",
+    "EMAIL_NOT_VERIFIED_POSTS": "Confirme seu e-mail para curtir, comentar ou denunciar."
   },
   "block": {
     "block": "Bloquear {name}",
@@ -1562,8 +1575,6 @@
     "showSpoiler": "Contém spoiler: mostrar",
     "readMore": "Ler mais",
     "readLess": "Ler menos",
-    "like": "Curtir resenha",
-    "unlike": "Descurtir resenha",
     "likes": "Nenhuma curtida | 1 curtida | {n} curtidas",
     "likeFailed": "Não foi possível curtir",
     "report": "Denunciar resenha",
@@ -1573,7 +1584,7 @@
     "reportNote": "Detalhes (opcional)",
     "reportSend": "Enviar denúncia",
     "reportSent": "Denúncia enviada",
-    "reportSentDetail": "Obrigado. Vamos revisar a resenha.",
+    "reportSentDetail": "Obrigado. Vamos revisar.",
     "reportFailed": "Não foi possível enviar a denúncia.",
     "reasons": {
       "spoiler": "Spoiler sem aviso",
@@ -1621,7 +1632,13 @@
     "bioRestore": "Pôr a apresentação de volta",
     "bioHint": "Manter zera as denúncias desta apresentação. Remover tira o texto do ar; a pessoa pode escrever outro.",
     "bioRemovedDone": "Apresentação removida",
-    "bioKeptDone": "Apresentação mantida"
+    "bioKeptDone": "Apresentação mantida",
+    "commentRemove": "Ocultar comentário",
+    "commentKeep": "Manter visível",
+    "commentRestore": "Reexibir comentário",
+    "commentHint": "Manter ou reexibir zera as denúncias. Ocultar tira o texto do ar; só quem escreveu continua vendo.",
+    "commentRemovedDone": "Comentário ocultado",
+    "commentKeptDone": "Comentário visível"
   },
   "lists": {
     "total": "Nenhuma lista | 1 lista | {n} listas",
@@ -1885,6 +1902,15 @@
           "open": "Nenhuma apresentação esperando revisão.",
           "hidden": "Nenhuma apresentação fora do ar.",
           "all": "Nenhuma apresentação foi denunciada."
+        }
+      },
+      "comments": {
+        "kind": "Comentários",
+        "queue": "Comentários denunciados",
+        "empty": {
+          "open": "Nenhum comentário esperando revisão.",
+          "hidden": "Nenhum comentário oculto.",
+          "all": "Nenhum comentário foi denunciado."
         }
       }
     },
@@ -3280,5 +3306,32 @@
     "title": "Atualize o Librishelf",
     "text": "Esta versão do aplicativo não funciona mais. Instale a nova para continuar; seus livros estão guardados na conta.",
     "action": "Atualizar"
+  },
+  "posts": {
+    "comments": "Comentários",
+    "comment": "Comentar",
+    "like": "Curtir",
+    "unlike": "Descurtir",
+    "openComments": "Comentar | {n} comentário | {n} comentários",
+    "write": "Escreva um comentário",
+    "send": "Enviar",
+    "empty": "Ainda não há comentários.",
+    "hiddenPost": "Este texto foi ocultado depois de denúncias. Só você vê, até a revisão.",
+    "hiddenComment": "Ocultado depois de denúncias. Só você vê, até a revisão.",
+    "deleteTitle": "Excluir comentário?",
+    "deleteMessage": "Não dá para desfazer."
+  },
+  "comment": {
+    "report": "Denunciar comentário",
+    "reportTitle": "Denunciar comentário",
+    "reportIntro": "Conte o que há de errado. A denúncia é anônima para quem escreveu e vai para a moderação.",
+    "reportOf": "Denunciar comentário de {'@'}{name}",
+    "deleteOf": "Excluir comentário de {'@'}{name}"
+  },
+  "updates": {
+    "title": "Comentários da leitura",
+    "delete": "Excluir comentário da leitura",
+    "deleteMessage": "As curtidas e as respostas também serão excluídas. Não dá para desfazer.",
+    "showAll": "Ver todos os {n}"
   }
 }

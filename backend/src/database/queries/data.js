@@ -37,6 +37,34 @@ export const DATA_QUERIES = {
     WHERE l.user_id = $1
     ORDER BY l.created_at
   `,
+  // Curtidas em listas, leituras e atualizações; as de resenha estão em EXPORT_LIKES
+  EXPORT_POST_LIKES: `
+    SELECT p.type, a.name AS author, k.created_at
+    FROM librishelf.post_likes k
+    JOIN librishelf.posts p ON p.type = k.post_type AND p.id = k.post_id
+    JOIN librishelf.users a ON a.id = p.user_id
+    WHERE k.user_id = $1 ORDER BY k.created_at
+  `,
+  EXPORT_COMMENTS: `
+    SELECT c.body, c.post_type AS type, a.name AS author, c.created_at
+    FROM librishelf.comments c
+    LEFT JOIN librishelf.posts p ON p.type = c.post_type AND p.id = c.post_id
+    LEFT JOIN librishelf.users a ON a.id = p.user_id
+    WHERE c.user_id = $1 ORDER BY c.id
+  `,
+  EXPORT_UPDATES: `
+    SELECT b.title AS book, up.body, up.has_spoiler, up.page, up.percent, up.created_at
+    FROM librishelf.reading_updates up JOIN librishelf.books b ON b.id = up.book_id
+    WHERE up.user_id = $1 ORDER BY up.id
+  `,
+  EXPORT_POST_REPORTS: `
+    SELECT u.name AS author, pr.reason, pr.note, pr.created_at
+    FROM librishelf.post_reports pr
+    LEFT JOIN librishelf.comments c ON c.id = pr.comment_id
+    LEFT JOIN librishelf.reading_updates up ON up.id = pr.update_id
+    JOIN librishelf.users u ON u.id = COALESCE(c.user_id, up.user_id)
+    WHERE pr.reporter_id = $1 ORDER BY pr.created_at
+  `,
   EXPORT_REPORTS: `
     SELECT a.name AS author, bk.title AS book, rr.reason, rr.note, rr.created_at
     FROM librishelf.review_reports rr

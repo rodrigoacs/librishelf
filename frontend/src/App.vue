@@ -37,12 +37,15 @@
 
     <TermsUpdateDialog v-if="needsTerms" />
 
+    <!-- Comentários de um post: carrega na primeira vez que alguém abre -->
+    <PostSheet v-if="postSheetUsed" />
+
     <TabBar v-if="showNavigation && phone" />
   </div>
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import NavigationMenu from './components/NavigationMenu.vue'
@@ -57,10 +60,16 @@ import { updateRequired } from './services/appUpdate.js'
 import TabBar from './components/TabBar.vue'
 import TermsUpdateDialog from './components/legal/TermsUpdateDialog.vue'
 import { useIsPhone } from './composables/useIsPhone.js'
+import { openedPost } from './services/posts.js'
+
+const PostSheet = defineAsyncComponent(() => import('./components/community/PostSheet.vue'))
 
 const route = useRoute()
 const { t } = useI18n()
 const phone = useIsPhone()
+
+const postSheetUsed = ref(false)
+watch(openedPost, post => { if (post) postSheetUsed.value = true })
 
 // Menu só para quem está logado e fora das telas cheias (login, cadastro,
 // biblioteca pública). Privacidade e 404 mostram o menu se houver sessão.

@@ -121,6 +121,36 @@
         >{{ mode === 'page' ? t('progress.usePercent') : t('progress.usePages') }}</button>
       </div>
 
+      <!-- Opcional: o texto vira um post para quem segue a pessoa -->
+      <div class="comment-field">
+        <label
+          :for="`${uid}-comment`"
+          class="sr-only"
+        >{{ t('progress.comment') }}</label>
+        <textarea
+          :id="`${uid}-comment`"
+          v-model="comment"
+          rows="2"
+          maxlength="1000"
+          class="comment"
+          :placeholder="t('progress.commentPlaceholder')"
+          :aria-describedby="comment.trim() ? `${uid}-comment-help` : undefined"
+        ></textarea>
+        <template v-if="comment.trim()">
+          <label class="spoiler-check">
+            <input
+              v-model="hasSpoiler"
+              type="checkbox"
+            />
+            {{ t('review.spoiler') }}
+          </label>
+          <small
+            :id="`${uid}-comment-help`"
+            class="label"
+          >{{ t(currentUser?.showActivity ? 'progress.commentFollowers' : 'progress.commentPrivate') }}</small>
+        </template>
+      </div>
+
       <div class="editor-actions">
         <AppButton
           type="button"
@@ -150,12 +180,15 @@ import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppButton from '../ui/AppButton.vue'
 import api from '../../services/api.js'
+import { currentUser } from '../../services/session.js'
+import { useToast } from '../../services/toast.js'
 import { pagesLeft, readingPercent } from '../../utils/readingProgress.js'
 
 /**
  * Progresso da leitura em andamento: barra, "Página 150 de 600 · faltam 450" e
  * atualização rápida por página ou por %. Sem o total de páginas, dá para
- * informar junto. Emite "saved" com { reading, pageCount }.
+ * informar junto, e comentar o que está achando. Emite "saved" com
+ * { reading, pageCount, updateId }.
  */
 const props = defineProps({
   bookId: { type: Number, required: true },
@@ -173,6 +206,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['saved'])
 const { t } = useI18n()
+const toast = useToast()
 
 const uid = `progress-${Math.random().toString(36).slice(2, 8)}`
 const editing = ref(false)
@@ -184,6 +218,8 @@ const pageInput = ref(null)
 const totalInput = ref(null)
 const percentInput = ref(null)
 const firstInput = ref(null)
+const comment = ref('')
+const hasSpoiler = ref(false)
 
 const pages = computed(() => ({ page: props.currentPage, total: props.pageCount }))
 const percent = computed(() => readingPercent({ percent: props.progressPercent, ...pages.value }))
@@ -218,6 +254,8 @@ async function startEditing() {
   pageInput.value = props.currentPage
   totalInput.value = props.pageCount
   percentInput.value = percent.value
+  comment.value = ''
+  hasSpoiler.value = false
   editing.value = true
   await nextTick()
   firstInput.value?.focus()
@@ -237,8 +275,12 @@ const isInt = value => Number.isInteger(value)
 
 async function save() {
   error.value = ''
-  const body = {}
-  if (mode.value === 'page') {
+  const text = comment.value.trim()
+  const body = text ? { comment: text, hasSpoiler: hasSpoiler.value } : {}
+  // Só o comentário também vale: página ou % em branco ficam como estavam
+  const position = mode.value === 'page' ? pageInput.value : percentInput.value
+  const skipPosition = text && (position === null || position === '')
+  if (!skipPosition && mode.value === 'page') {
     if (!isInt(pageInput.value) || pageInput.value < 0) {
       error.value = t('progress.errors.page')
       return
@@ -256,7 +298,7 @@ async function save() {
       if (total !== props.pageCount) body.totalPages = total
     }
     body.page = pageInput.value
-  } else {
+  } else if (!skipPosition) {
     if (!isInt(percentInput.value) || percentInput.value < 0 || percentInput.value > 100) {
       error.value = t('progress.errors.percent')
       return
@@ -267,6 +309,7 @@ async function save() {
   saving.value = true
   try {
     const result = await api.setProgress(props.bookId, body)
+    if (result.updateId) toast.add({ severity: 'success', detail: t('progress.commentSaved'), life: 3000 })
     emit('saved', result)
     editing.value = false
   } catch (err) {
@@ -416,6 +459,47 @@ async function save() {
   text-underline-offset: 3px;
 }
 
+.comment-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.comment {
+  width: 100%;
+  min-height: 4rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font: inherit;
+  line-height: 1.4;
+  resize: vertical;
+}
+
+.comment:focus {
+  outline: none;
+  border-color: var(--main-color);
+  box-shadow: var(--focus-glow);
+}
+
+.spoiler-check {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--space-2);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.spoiler-check input {
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0;
+  accent-color: var(--main-solid);
+}
+
 .editor-actions {
   display: flex;
   align-items: center;
@@ -450,7 +534,8 @@ async function save() {
 
   .update-btn,
   .mode-btn,
-  .total-btn {
+  .total-btn,
+  .spoiler-check {
     min-height: 44px;
   }
 

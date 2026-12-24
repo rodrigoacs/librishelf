@@ -135,12 +135,13 @@
 
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useToast } from '../services/toast.js'
 import { useConfirm } from '../services/confirm.js'
 import api from '../services/api.js'
 import { refreshPendingRequests } from '../services/social.js'
+import { openPost, parsePostRef } from '../services/posts.js'
 import { usePullToRefresh } from '../composables/usePullToRefresh.js'
 import { onReturn } from '../composables/useKeptScreen.js'
 import { useJoinCommunity } from '../composables/useJoinCommunity.js'
@@ -160,6 +161,7 @@ const toast = useToast()
 const confirm = useConfirm()
 
 const route = useRoute()
+const router = useRouter()
 // ?tab=requests (aviso do Início) abre o feed com os pedidos à mostra
 const activeTab = ref('feed')
 // ?tab=discover (link do Início) abre direto a janela de Encontrar leitores
@@ -169,6 +171,16 @@ function applyQueryTab() {
   const asked = route.query.tab
   if (asked) activeTab.value = ['following', 'followers'].includes(asked) ? asked : 'feed'
   if (asked === 'discover') discoverOpen.value = true
+  openAskedPost()
+}
+
+// ?post=review-12 (aviso no celular): abre os comentários do post. Sai da URL
+// antes, para o voltar e o recarregar não abrirem de novo
+async function openAskedPost() {
+  const post = parsePostRef(route.query.post)
+  if (!post) return
+  await router.replace({ query: { ...route.query, post: undefined } })
+  openPost(post)
 }
 applyQueryTab()
 const feed = ref(null)

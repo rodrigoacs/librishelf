@@ -21,6 +21,7 @@ import profilePageRoutes from './routes/profilePage.js'
 import metaRoutes from './routes/meta.js'
 import emailRoutes from './routes/email.js'
 import reviewRoutes from './routes/reviews.js'
+import postRoutes from './routes/posts.js'
 import moderationRoutes from './routes/moderation.js'
 import listRoutes from './routes/lists.js'
 import adminRoutes from './routes/admin.js'
@@ -68,6 +69,7 @@ app.use('/social', socialRoutes)
 app.use('/meta', metaRoutes)
 app.use('/email', emailRoutes)
 app.use('/reviews', reviewRoutes)
+app.use('/posts', postRoutes)
 app.use('/moderation', moderationRoutes)
 app.use('/lists', listRoutes)
 app.use('/admin', adminRoutes)

@@ -2,6 +2,7 @@
 // Parte de database/queries.js, que reexporta todos os grupos.
 
 import { SAME_BOOK, NOT_BLOCKED, AUTHORS_OF, AVATAR_FOR } from './fragments.js'
+import { EVENT_SELECT } from './posts.js'
 
 // Usuário $X visível na comunidade para $viewer: biblioteca pública, participa da
 // comunidade, conta ativa e sem bloqueio em nenhum dos sentidos.
@@ -194,15 +195,13 @@ export const COMMUNITY_QUERIES = {
       JOIN librishelf.users u ON u.id = rv.user_id
       WHERE rv.visibility = 'public' AND rv.hidden_at IS NULL AND ${IN_COMMUNITY('u', '$1')}
       ORDER BY rv.user_id, rv.created_at DESC
+    ),
+    events AS (
+      SELECT p.type, p.created_at AS at, p.day, p.book_id, p.user_id, p.id AS item_id
+      FROM librishelf.posts p WHERE p.type = 'review' AND p.id IN (SELECT id FROM latest)
     )
-    SELECT 'review' AS type, rv.created_at AS at, NULL AS day, b.id AS book_id, b.title, b.rating, b.cover_version, false AS reread,
-           u.name AS username, u.is_public, ${AVATAR_FOR('u', '$1')} AS avatar_version, ${AUTHORS_OF('b.id')} AS authors,
-           rv.id AS review_id, left(rv.body, 280) AS review_body, char_length(rv.body) > 280 AS review_cut, rv.has_spoiler AS review_spoiler
-    FROM latest
-    JOIN librishelf.reviews rv ON rv.id = latest.id
-    JOIN librishelf.books b ON b.id = rv.book_id
-    JOIN librishelf.users u ON u.id = rv.user_id
-    ORDER BY rv.created_at DESC
+    ${EVENT_SELECT('$1', { cut: 280 })}
+    ORDER BY e.at DESC
     LIMIT $2
   `,
 

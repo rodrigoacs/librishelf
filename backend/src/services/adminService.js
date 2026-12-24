@@ -14,6 +14,7 @@ import { resolvePagination } from '../utils/pagination.js'
 import STATUS from '../utils/statusCodes.js'
 import { httpError } from '../utils/httpError.js'
 import logger from '../utils/logger.js'
+import * as postService from './postService.js'
 import * as profilePageService from './profilePageService.js'
 import { clampDays, windowStart } from './publicMetricsService.js'
 import { MIN_BOOKS } from './vanguardaService.js'
@@ -332,6 +333,17 @@ export function bioQueue(status = 'open') {
 export async function moderateBio(adminId, userId, action) {
   const result = await profilePageService.moderate(userId, action)
   await log(adminId, action === 'remove' ? 'bio.remove' : 'bio.keep', { userId })
+  return result
+}
+
+export function commentQueue(status = 'open') {
+  return postService.queue(status)
+}
+
+/** Comentário ou atualização da leitura; action: 'keep' | 'hide' */
+export async function moderateComment(adminId, kind, id, action) {
+  const result = await postService.moderate(kind, id, action)
+  await log(adminId, action === 'hide' ? 'comment.hide' : 'comment.keep', { [`${kind}Id`]: id })
   return result
 }
 

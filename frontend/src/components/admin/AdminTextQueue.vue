@@ -1,7 +1,7 @@
 <template>
   <section
-    class="bio-queue"
-    :aria-label="t('admin.moderation.bios.queue')"
+    class="text-queue"
+    :aria-label="t(`admin.moderation.${kind}.queue`)"
     :aria-busy="loading ? 'true' : 'false'"
   >
     <template v-if="loading">
@@ -27,7 +27,7 @@
         class="pi pi-check-circle"
         aria-hidden="true"
       ></i>
-      {{ t(`admin.moderation.bios.empty.${status}`) }}
+      {{ t(`admin.moderation.${kind}.empty.${status}`) }}
     </p>
     <ul
       v-else
@@ -35,7 +35,7 @@
     >
       <li
         v-for="item in items"
-        :key="item.userId"
+        :key="keyOf(item)"
         class="card"
       >
         <div class="info">
@@ -51,7 +51,7 @@
               tone="orange"
             >{{ t('admin.accounts.suspendedTag') }}</AppTag>
           </span>
-          <blockquote class="bio-text">{{ item.bio }}</blockquote>
+          <blockquote class="reported-text">{{ item.bio ?? item.body }}</blockquote>
           <span class="meta">
             <span
               v-if="item.reports.open"
@@ -61,22 +61,32 @@
               v-else
               class="count"
             >{{ t('admin.moderation.totalCount', { n: item.reports.total }, item.reports.total) }}</span>
-            <span>{{ item.reports.reasons.map(reason => t(`avatar.reasons.${reason}`)).join(', ') }}</span>
+            <span>{{ item.reports.reasons.map(reason => t(`${source.reasons}.${reason}`)).join(', ') }}</span>
           </span>
+          <ul
+            v-if="item.reports.notes?.length"
+            class="notes"
+          >
+            <li
+              v-for="note in item.reports.notes"
+              :key="note"
+            >{{ note }}</li>
+          </ul>
           <span class="actions">
             <AppButton
-              :label="t('moderation.bioRemove')"
-              icon="pi pi-trash"
+              v-if="kind === 'bios' || !item.hidden"
+              :label="t(source.texts.remove)"
+              :icon="kind === 'bios' ? 'pi pi-trash' : 'pi pi-eye-slash'"
               class="btn-danger btn-sm"
-              :loading="busy === `${item.userId}:remove`"
+              :loading="busy === `${keyOf(item)}:remove`"
               :disabled="Boolean(busy)"
               @click="act(item, 'remove')"
             />
             <AppButton
-              :label="item.hidden ? t('moderation.bioRestore') : t('moderation.bioKeep')"
+              :label="t(item.hidden ? source.texts.restore : source.texts.keep)"
               icon="pi pi-check"
               class="btn-outlined btn-secondary btn-sm"
-              :loading="busy === `${item.userId}:keep`"
+              :loading="busy === `${keyOf(item)}:keep`"
               :disabled="Boolean(busy)"
               @click="act(item, 'keep')"
             />
@@ -84,13 +94,13 @@
         </div>
       </li>
     </ul>
-    <p class="hint">{{ t('moderation.bioHint') }}</p>
+    <p class="hint">{{ t(source.texts.hint) }}</p>
   </section>
 </template>
 
 <script setup>
 import AppTag from '../ui/AppTag.vue'
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppButton from '../ui/AppButton.vue'
 import AppSkeleton from '../ui/AppSkeleton.vue'
@@ -99,14 +109,36 @@ import api from '../../services/api.js'
 import { useToast } from '../../services/toast.js'
 import { LockedError, useAdminCall } from './adminCall.js'
 
-/** Apresentações (bio) denunciadas: manter (zera as denúncias) ou remover (pacote 33). */
+/**
+ * Textos denunciados: apresentações do perfil (kind="bios") ou comentários e
+ * atualizações da leitura (kind="comments"). Manter zera as denúncias;
+ * remover apaga a apresentação e só oculta o comentário.
+ */
 const props = defineProps({
+  kind: { type: String, required: true }, // bios | comments
   status: { type: String, default: 'open' } // open | hidden | all
 })
 const emit = defineEmits(['open-user', 'changed'])
 const { t } = useI18n()
 const toast = useToast()
 const call = useAdminCall()
+
+const SOURCES = {
+  bios: {
+    load: status => api.adminBioReports(status),
+    act: (item, action) => api.adminModerateBio(item.userId, action),
+    reasons: 'avatar.reasons',
+    texts: { remove: 'moderation.bioRemove', keep: 'moderation.bioKeep', restore: 'moderation.bioRestore', hint: 'moderation.bioHint', removed: 'moderation.bioRemovedDone', kept: 'moderation.bioKeptDone' }
+  },
+  comments: {
+    load: status => api.adminCommentReports(status),
+    act: (item, action) => api.adminModerateComment(item.kind, item.id, action === 'remove' ? 'hide' : 'keep'),
+    reasons: 'review.reasons',
+    texts: { remove: 'moderation.commentRemove', keep: 'moderation.commentKeep', restore: 'moderation.commentRestore', hint: 'moderation.commentHint', removed: 'moderation.commentRemovedDone', kept: 'moderation.commentKeptDone' }
+  }
+}
+const source = computed(() => SOURCES[props.kind])
+const keyOf = item => (item.kind ? `${item.kind}:${item.id}` : item.userId)
 
 const items = ref([])
 const loading = ref(true)
@@ -117,7 +149,7 @@ async function load() {
   loading.value = true
   failed.value = false
   try {
-    items.value = await call(() => api.adminBioReports(props.status))
+    items.value = await call(() => source.value.load(props.status))
   } catch (error) {
     if (!(error instanceof LockedError)) failed.value = true
   } finally {
@@ -126,10 +158,10 @@ async function load() {
 }
 
 async function act(item, action) {
-  busy.value = `${item.userId}:${action}`
+  busy.value = `${keyOf(item)}:${action}`
   try {
-    await call(() => api.adminModerateBio(item.userId, action))
-    toast.add({ severity: 'success', summary: action === 'remove' ? t('moderation.bioRemovedDone') : t('moderation.bioKeptDone'), life: 3000 })
+    await call(() => source.value.act(item, action))
+    toast.add({ severity: 'success', summary: t(action === 'remove' ? source.value.texts.removed : source.value.texts.kept), life: 3000 })
     emit('changed')
     await load()
   } catch (error) {
@@ -144,7 +176,7 @@ onMounted(load)
 </script>
 
 <style scoped>
-.bio-queue {
+.text-queue {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -168,8 +200,14 @@ onMounted(load)
   background: var(--bg-panel);
 }
 
+.notes {
+  margin: 0;
+  padding-left: var(--space-4);
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+}
 
-.bio-text {
+.reported-text {
   margin: 0;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);

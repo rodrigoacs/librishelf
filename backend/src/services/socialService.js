@@ -121,15 +121,17 @@ export async function pendingCount(viewerId) {
   return { count: await socialRepository.pendingCount(viewerId) }
 }
 
-/**
- * kinds = 'all': inclui resenhas ("review") e listas públicas ("list"), que o
- * feed do celular mostra em cartões. Sem isso, só "added" e "read" (o feed de
- * sempre, para o desktop e para versões antigas do app em cache).
- */
+// Cada versão do app pede o que sabe mostrar: sem `kinds`, o feed de sempre;
+// 'all', o das versões em cache que já tinham resenhas e listas; 'posts', tudo.
+const FEED_KINDS = {
+  all: ['read', 'review', 'list'],
+  posts: ['read', 'review', 'list', 'update']
+}
+
 export async function feed(viewerId, page, kinds) {
   const pageNumber = Math.max(1, Number.parseInt(page, 10) || 1)
-  const withPosts = kinds === 'all'
-  const rows = await socialRepository.feed(viewerId, FEED_PAGE_SIZE + 1, (pageNumber - 1) * FEED_PAGE_SIZE, withPosts)
+  const types = Object.hasOwn(FEED_KINDS, String(kinds)) ? FEED_KINDS[kinds] : ['read']
+  const rows = await socialRepository.feed(viewerId, FEED_PAGE_SIZE + 1, (pageNumber - 1) * FEED_PAGE_SIZE, types)
 
   return {
     page: pageNumber,
@@ -138,7 +140,9 @@ export async function feed(viewerId, page, kinds) {
   }
 }
 
-/** Linha do feed (ou de "resenhas recentes") → evento da API. */
+const textOf = row => ({ id: row.item_id, body: row.body, truncated: Boolean(row.body_cut), hasSpoiler: Boolean(row.has_spoiler) })
+
+/** Linha do feed (EVENT_SELECT) → evento da API. */
 export function toEvent(row) {
   return {
     type: row.type,
@@ -155,11 +159,14 @@ export function toEvent(row) {
     title: row.title,
     authors: row.authors,
     rating: row.rating,
-    ...(row.type === 'review'
-      ? { review: { id: row.review_id, body: row.review_body, truncated: Boolean(row.review_cut), hasSpoiler: Boolean(row.review_spoiler) } }
+    // "Adicionou" não é um post: sem curtida nem comentário
+    ...(row.item_id
+      ? { post: { type: row.type, id: row.item_id, mine: row.mine, likeCount: row.like_count, likedByMe: row.liked_by_me, commentCount: row.comment_count } }
       : {}),
+    ...(row.type === 'review' ? { review: textOf(row) } : {}),
+    ...(row.type === 'update' ? { update: { ...textOf(row), page: row.page, percent: row.percent, pageCount: row.page_count } } : {}),
     ...(row.type === 'list'
-      ? { list: { id: row.list_id, ranked: Boolean(row.list_ranked), count: row.list_count, books: row.list_books || [] } }
+      ? { list: { id: row.item_id, ranked: Boolean(row.list_ranked), count: row.list_count, books: row.list_books || [] } }
       : {})
   }
 }

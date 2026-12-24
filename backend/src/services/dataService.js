@@ -46,11 +46,15 @@ async function loadExport(userId) {
 
 /** Seguir, bloqueios, curtidas e denúncias da pessoa (só no JSON). */
 async function loadSocial(userId) {
-  const [follows, blocks, likes, reports] = await Promise.all([
+  const [follows, blocks, likes, reports, postLikes, comments, updates, postReports] = await Promise.all([
     db.query(q.EXPORT_FOLLOWS, [userId]),
     db.query(q.EXPORT_BLOCKS, [userId]),
     db.query(q.EXPORT_LIKES, [userId]),
-    db.query(q.EXPORT_REPORTS, [userId])
+    db.query(q.EXPORT_REPORTS, [userId]),
+    db.query(q.EXPORT_POST_LIKES, [userId]),
+    db.query(q.EXPORT_COMMENTS, [userId]),
+    db.query(q.EXPORT_UPDATES, [userId]),
+    db.query(q.EXPORT_POST_REPORTS, [userId])
   ])
   const pick = (direction, status) => follows.rows
     .filter(row => row.direction === direction && row.status === status)
@@ -64,14 +68,19 @@ async function loadSocial(userId) {
     },
     blocked: blocks.rows.map(row => ({ username: row.username, blockedAt: row.created_at })),
     likesGiven: likes.rows.map(row => ({ review: { author: row.author, book: row.book }, likedAt: row.created_at })),
-    reportsMade: reports.rows.map(row => ({ review: { author: row.author, book: row.book }, reason: row.reason, note: row.note, reportedAt: row.created_at }))
+    reportsMade: reports.rows.map(row => ({ review: { author: row.author, book: row.book }, reason: row.reason, note: row.note, reportedAt: row.created_at })),
+    postLikesGiven: postLikes.rows.map(row => ({ post: row.type, author: row.author, likedAt: row.created_at })),
+    comments: comments.rows.map(row => ({ post: row.type, author: row.author, text: row.body, createdAt: row.created_at })),
+    readingComments: updates.rows.map(row => ({ book: row.book, text: row.body, hasSpoiler: row.has_spoiler, page: row.page, percent: row.percent, createdAt: row.created_at })),
+    commentReportsMade: postReports.rows.map(row => ({ author: row.author, reason: row.reason, note: row.note, reportedAt: row.created_at }))
   }
 }
 
 /**
  * Exportação completa (LGPD, art. 18, II e V). version 2 só acrescenta campos
  * à version 1: account.lastLoginAt/lastSeenAt, notifications, following,
- * followers, requests, blocked, likesGiven e reportsMade.
+ * followers, requests, blocked, likesGiven, reportsMade, postLikesGiven,
+ * comments, readingComments e commentReportsMade.
  */
 async function profilePageExport(userId) {
   const page = await profilePageService.get(userId)

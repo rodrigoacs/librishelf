@@ -97,52 +97,25 @@
         :aria-controls="bodyId"
         @click="expanded = !expanded"
       >{{ expanded ? t('review.readLess') : t('review.readMore') }}</button>
-      <span class="spacer"></span>
-
-      <button
-        v-if="canInteract"
-        type="button"
-        class="like-btn"
-        :class="{ liked }"
-        :aria-pressed="liked"
-        :aria-label="liked ? t('review.unlike') : t('review.like')"
-        :disabled="liking"
-        @click="toggleLike"
+      <PostActions
+        v-if="!plain"
+        :post="post"
+        class="actions"
       >
-        <i
-          :class="liked ? 'pi pi-heart-fill' : 'pi pi-heart'"
-          aria-hidden="true"
-        ></i>
-        <span
-          v-if="likeCount > 0"
-          aria-hidden="true"
-        >{{ likeCount }}</span>
-      </button>
-      <span
-        v-else-if="likeCount > 0"
-        class="like-count"
-        :aria-label="t('review.likes', { n: likeCount }, likeCount)"
-      >
-        <i
-          class="pi pi-heart"
-          aria-hidden="true"
-        ></i>
-        {{ likeCount }}
-      </span>
-
-      <button
-        v-if="canInteract"
-        type="button"
-        class="icon-btn"
-        :aria-label="t('review.report')"
-        v-tooltip.top="t('review.report')"
-        @click="reportOpen = true"
-      >
-        <i
-          class="pi pi-flag"
-          aria-hidden="true"
-        ></i>
-      </button>
+        <button
+          v-if="canInteract"
+          type="button"
+          class="icon-btn"
+          :aria-label="t('review.report')"
+          v-tooltip.top="t('review.report')"
+          @click="reportOpen = true"
+        >
+          <i
+            class="pi pi-flag"
+            aria-hidden="true"
+          ></i>
+        </button>
+      </PostActions>
     </footer>
 
     <ReportDialog
@@ -159,15 +132,14 @@ import { useI18n } from 'vue-i18n'
 import ReaderAvatar from '../ReaderAvatar.vue'
 import ReaderName from '../ReaderName.vue'
 import StarRating from '../StarRating.vue'
+import PostActions from '../community/PostActions.vue'
 import ReportDialog from './ReportDialog.vue'
-import api from '../../services/api.js'
 import { currentUser } from '../../services/session.js'
-import { useToast } from '../../services/toast.js'
 
 /**
  * Resenha de um leitor: texto (borrado se tiver spoiler, cortado se longo),
- * nota do livro, data, curtir e denunciar. Curtir/denunciar só para quem está
- * logado e não é o autor.
+ * nota do livro, data, curtir, comentar e denunciar. Curtir/denunciar só para
+ * quem está logado e não é o autor.
  */
 const props = defineProps({
   review: { type: Object, required: true },
@@ -181,7 +153,6 @@ const props = defineProps({
 })
 const emit = defineEmits(['open-book'])
 const { t, locale } = useI18n()
-const toast = useToast()
 
 const bodyId = `review-body-${Math.random().toString(36).slice(2, 8)}`
 const bodyEl = ref(null)
@@ -189,13 +160,8 @@ const expanded = ref(false)
 const overflowing = ref(false)
 const spoilerShown = ref(false)
 const reportOpen = ref(false)
-const liking = ref(false)
-const liked = ref(Boolean(props.review.likedByMe))
-const likeCount = ref(Number(props.review.likeCount || 0))
 
-watch(() => props.review, review => {
-  liked.value = Boolean(review.likedByMe)
-  likeCount.value = Number(review.likeCount || 0)
+watch(() => props.review, () => {
   spoilerShown.value = false
   expanded.value = false
   nextTick(measure)
@@ -204,6 +170,11 @@ watch(() => props.review, review => {
 const spoilerHidden = computed(() => !props.plain && props.review.hasSpoiler && !spoilerShown.value)
 const isOwn = computed(() => currentUser.value?.name === props.review.author?.username)
 const canInteract = computed(() => !props.plain && Boolean(currentUser.value) && !isOwn.value)
+
+const post = computed(() => {
+  const { id, likeCount, likedByMe, commentCount } = props.review
+  return { type: 'review', id, mine: isOwn.value, likeCount, likedByMe, commentCount }
+})
 
 const formattedDate = computed(() => {
   const date = new Date(props.review.updatedAt)
@@ -226,24 +197,6 @@ onMounted(() => {
   }
 })
 onBeforeUnmount(() => observer?.disconnect())
-
-async function toggleLike() {
-  const next = !liked.value
-  liking.value = true
-  // Muda na hora; volta se der erro
-  liked.value = next
-  likeCount.value += next ? 1 : -1
-  try {
-    const result = await api.likeReview(props.review.id, next)
-    if (typeof result?.likeCount === 'number') likeCount.value = result.likeCount
-  } catch (error) {
-    liked.value = !next
-    likeCount.value += next ? -1 : 1
-    toast.add({ severity: 'error', summary: t('review.likeFailed'), detail: error.message, life: 4000 })
-  } finally {
-    liking.value = false
-  }
-}
 </script>
 
 <style scoped>
@@ -411,7 +364,7 @@ async function toggleLike() {
   min-height: 2rem;
 }
 
-.spacer {
+.actions {
   flex: 1;
 }
 
@@ -431,7 +384,6 @@ async function toggleLike() {
   text-underline-offset: 3px;
 }
 
-.like-btn,
 .icon-btn {
   display: inline-flex;
   align-items: center;
@@ -450,35 +402,15 @@ async function toggleLike() {
   cursor: pointer;
 }
 
-.like-btn:hover,
 .icon-btn:hover {
   background: var(--bg-hover);
   color: var(--text-primary);
-}
-
-.like-btn.liked,
-.like-btn.liked:hover {
-  color: var(--red);
-}
-
-.like-btn:disabled {
-  cursor: progress;
 }
 
 .icon-btn .pi {
   font-size: var(--fs-sm);
 }
 
-.like-count {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: 0 var(--space-2);
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
-}
-
-.like-btn:focus-visible,
 .icon-btn:focus-visible,
 .text-btn:focus-visible,
 .spoiler-btn:focus-visible {
@@ -487,8 +419,6 @@ async function toggleLike() {
 }
 
 @media (pointer: coarse) {
-
-  .like-btn,
   .icon-btn {
     min-width: 44px;
     height: 44px;

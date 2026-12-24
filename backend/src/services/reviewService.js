@@ -52,7 +52,8 @@ export function toApi(row, { own = false } = {}) {
     author: { username: row.username, isPublic: row.is_public, avatarVersion: row.avatar_version ?? null },
     book: { title: row.title, authors: row.authors, rating: row.rating },
     likeCount: row.like_count,
-    likedByMe: row.liked_by_me
+    likedByMe: row.liked_by_me,
+    commentCount: row.comment_count
   }
   if (own) review.hidden = row.hidden
   return review

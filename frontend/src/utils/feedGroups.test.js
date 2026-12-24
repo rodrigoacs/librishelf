@@ -31,10 +31,12 @@ describe('groupFeed', () => {
     const [day] = groupFeed([
       { type: 'review', at: '2026-10-20T15:00:00Z', username: 'ana', bookId: 1, review: { id: 10 } },
       { type: 'review', at: '2026-10-20T14:00:00Z', username: 'ana', bookId: 2, review: { id: 11 } },
+      { type: 'update', at: '2026-10-20T13:40:00Z', username: 'ana', bookId: 1, update: { id: 3 } },
+      { type: 'update', at: '2026-10-20T13:30:00Z', username: 'ana', bookId: 1, update: { id: 4 } },
       { type: 'list', at: '2026-10-20T13:00:00Z', username: 'ana', bookId: null, list: { id: 7 } },
       { type: 'list', at: '2026-10-20T12:00:00Z', username: 'ana', bookId: null, list: { id: 8 } }
     ])
-    expect(day.items.map(i => [i.type, i.books.length])).toEqual([['review', 1], ['review', 1], ['list', 2]])
+    expect(day.items.map(i => [i.type, i.books.length])).toEqual([['review', 1], ['review', 1], ['update', 1], ['update', 1], ['list', 2]])
   })
 
   it('ignora evento sem data válida e lista vazia', () => {
