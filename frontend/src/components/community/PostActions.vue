@@ -170,7 +170,7 @@ async function like() {
   }
 
   .post-actions > .post-btn:first-child {
-    margin-left: calc((1em - 44px) / 2);
+    justify-content: flex-start;
   }
 
   .post-count {

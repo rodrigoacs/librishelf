@@ -157,7 +157,7 @@ describe('Exportar', () => {
     expect(data.blocked).toEqual([{ username: 'chato', blockedAt: expect.any(String) }])
     expect(data.likesGiven).toEqual([{ review: { author: 'amiga', book: 'Livro da Amiga' }, likedAt: expect.any(String) }])
     expect(data.reportsMade).toEqual([{ review: { author: 'amiga', book: 'Livro da Amiga' }, reason: 'spoiler', note: 'conta o fim', reportedAt: expect.any(String) }])
-    expect(data.notifications).toEqual({ followEmails: true, locale: 'en', push: { follows: true, loans: true } })
+    expect(data.notifications).toEqual({ followEmails: true, locale: 'en', push: { follows: true, loans: true, activity: true } })
     expect(data.account).toHaveProperty('lastLoginAt')
     expect(data.account).toHaveProperty('lastSeenAt')
     // Só acréscimos: o que a version 1 tinha continua
