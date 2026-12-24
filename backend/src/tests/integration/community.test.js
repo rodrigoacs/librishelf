@@ -357,7 +357,7 @@ describe('Seguir com aprovação e feed', () => {
     expect(res.body).toEqual({ username: 'bia', status: 'pending' })
 
     const count = await request(app).get('/social/requests/count').set(auth('bia'))
-    expect(count.body).toEqual({ count: 1 })
+    expect(count.body).toEqual({ count: 1, activity: 0 })
 
     const conn = await request(app).get('/social/connections').set(auth('bia'))
     expect(conn.body.requests.map(r => r.username)).toEqual(['ana'])

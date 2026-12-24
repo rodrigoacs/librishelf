@@ -9,6 +9,10 @@
     >
       <!-- "Encontrar leitores" abre numa janela (folha no celular) -->
       <template #actions>
+        <ActivityButton
+          v-model:open="activityOpen"
+          @followers="activeTab = 'followers'"
+        />
         <PageAction
           :label="t('home.findReaders')"
           icon="pi pi-user-plus"
@@ -151,6 +155,7 @@ import AppTabs from '../components/ui/AppTabs.vue'
 import AppButton from '../components/ui/AppButton.vue'
 import AppDialog from '../components/ui/AppDialog.vue'
 import PageAction from '../components/ui/PageAction.vue'
+import ActivityButton from '../components/community/ActivityButton.vue'
 import FollowRequests from '../components/community/FollowRequests.vue'
 import CommunityFeed from '../components/community/CommunityFeed.vue'
 import CommunityDiscover from '../components/community/CommunityDiscover.vue'
@@ -166,11 +171,14 @@ const router = useRouter()
 const activeTab = ref('feed')
 // ?tab=discover (link do Início) abre direto a janela de Encontrar leitores
 const discoverOpen = ref(false)
+// ?tab=activity (aviso no celular) abre os avisos
+const activityOpen = ref(false)
 
 function applyQueryTab() {
   const asked = route.query.tab
   if (asked) activeTab.value = ['following', 'followers'].includes(asked) ? asked : 'feed'
   if (asked === 'discover') discoverOpen.value = true
+  if (asked === 'activity') activityOpen.value = true
   openAskedPost()
 }
 

@@ -553,7 +553,9 @@
       "follows": "Seguidores",
       "followsHelp": "Quando alguém segue você, pede para seguir ou aceita o seu pedido.",
       "loans": "Prazo de empréstimos",
-      "loansHelp": "No dia combinado, para os empréstimos com lembrete ligado."
+      "loansHelp": "No dia combinado, para os empréstimos com lembrete ligado.",
+      "activity": "Curtidas e comentários",
+      "activityHelp": "Nos seus posts e nas conversas em que você comentou. Várias chegam num aviso só."
     },
     "search": "Buscar em Conta",
     "results": "Resultados",
@@ -3333,5 +3335,18 @@
     "delete": "Excluir comentário da leitura",
     "deleteMessage": "As curtidas e as respostas também serão excluídas. Não dá para desfazer.",
     "showAll": "Ver todos os {n}"
+  },
+  "activity": {
+    "title": "Avisos",
+    "openNew": "Avisos, {n} novo | Avisos, {n} novos",
+    "new": "Novo:",
+    "emptyTitle": "Nenhum aviso ainda",
+    "emptyText": "Curtidas, comentários e novos seguidores aparecem aqui.",
+    "two": "{first} e {second}",
+    "many": "{first} e mais {n} leitores",
+    "like": "{who} curtiu | {who} curtiram",
+    "comment": "{who} comentou em | {who} comentaram em",
+    "reply": "{who} também comentou em | {who} também comentaram em",
+    "follower": "{who} começou a seguir você | {who} começaram a seguir você"
   }
 }

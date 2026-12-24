@@ -4,6 +4,7 @@ import * as authRepository from '../repositories/authRepository.js'
 import { httpError } from '../utils/httpError.js'
 import logger from '../utils/logger.js'
 import STATUS from '../utils/statusCodes.js'
+import * as activityService from './activityService.js'
 import { sendMail } from './mailService.js'
 import { toEvent } from './socialService.js'
 
@@ -81,7 +82,8 @@ export async function like(type, id, viewerId, liked) {
   if (liked) await ensureVerified(viewerId)
   const post = await visiblePost(type, id, viewerId)
   if (post.user_id === viewerId) throw httpError('Você não pode curtir o seu próprio post.', STATUS.BAD_REQUEST, 'POST_OWN')
-  await db.query((liked ? q.LIKE : q.UNLIKE)[type], [id, viewerId])
+  const { rowCount } = await db.query((liked ? q.LIKE : q.UNLIKE)[type], [id, viewerId])
+  if (liked && rowCount) await activityService.onLike(post.user_id)
   const { rows } = await db.query(q.LIKE_COUNT, [type, id])
   return { liked, likeCount: rows[0].total }
 }
@@ -92,6 +94,7 @@ export async function comment(type, id, viewerId, body) {
   const post = await visiblePost(type, id, viewerId)
   const { rows: [created] } = await db.query(q.ADD_COMMENT[type], [id, viewerId, text])
   const { rows: [row] } = await db.query(q.COMMENT_BY_ID, [created.id, viewerId])
+  await activityService.onComment({ type, id, authorId: viewerId })
   return commentOut(row, viewerId, post.user_id)
 }
 

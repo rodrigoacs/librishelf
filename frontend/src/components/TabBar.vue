@@ -76,7 +76,7 @@ import AddBookDialog from './AddBookDialog.vue'
 import TabIcon from './nav/TabIcon.vue'
 import { closeFloating, notifyBookCreated, setTabBarHidden, tabBarHidden } from '../services/appNav.js'
 import { requestLibrarySearch } from '../services/librarySearch.js'
-import { pendingRequests } from '../services/social.js'
+import { communityBadge } from '../services/social.js'
 import { activeTab, opensKeyboard } from '../utils/tabs.js'
 import { scrollBehavior } from '../utils/motion.js'
 import { TABS, destinations } from '../utils/navigation.js'
@@ -87,7 +87,7 @@ const addOpen = ref(false)
 
 const current = computed(() => activeTab(route.name))
 
-const tabs = computed(() => destinations(TABS, t, { community: { badge: pendingRequests.value } }))
+const tabs = computed(() => destinations(TABS, t, { community: { badge: communityBadge.value } }))
 
 // Tocar de novo na aba aberta: com um livro aberto por cima, fecha o livro;
 // numa subtela volta para a raiz da aba; na raiz sobe até o topo (como no

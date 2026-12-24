@@ -17,12 +17,13 @@ export const PUSH_QUERIES = {
       AND (u.password_changed_at IS NULL OR d.updated_at >= u.password_changed_at)
       AND NOT EXISTS (SELECT 1 FROM librishelf.revoked_sessions s WHERE s.jti = d.session_jti)
   `,
-  PREFS: 'SELECT push_follows, push_loans FROM librishelf.users WHERE id = $1',
+  PREFS: 'SELECT push_follows, push_loans, push_activity FROM librishelf.users WHERE id = $1',
   SET_PREFS: `
     UPDATE librishelf.users
-    SET push_follows = COALESCE($2, push_follows), push_loans = COALESCE($3, push_loans)
+    SET push_follows = COALESCE($2, push_follows), push_loans = COALESCE($3, push_loans),
+        push_activity = COALESCE($4, push_activity)
     WHERE id = $1
-    RETURNING push_follows, push_loans
+    RETURNING push_follows, push_loans, push_activity
   `,
   // O aviso ainda vale? Pedido pode ter sido cancelado, recusado ou bloqueado
   FOLLOW: `

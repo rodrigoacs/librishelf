@@ -12,7 +12,7 @@
     v-else
     :label="label"
     :icon="icon"
-    class="btn-primary"
+    :class="secondary ? 'btn-secondary' : 'btn-primary'"
   />
 </template>
 
@@ -31,7 +31,9 @@ import { useIsPhone } from '../../composables/useIsPhone.js'
 defineProps({
   label: { type: String, required: true },
   icon: { type: String, default: '' },
-  round: { type: Boolean, default: false }
+  round: { type: Boolean, default: false },
+  // Ao lado da ação principal da tela
+  secondary: { type: Boolean, default: false }
 })
 
 const phone = useIsPhone()

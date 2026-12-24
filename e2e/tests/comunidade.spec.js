@@ -74,8 +74,18 @@ test('comunidade: comentar a leitura, curtir e responder no feed', async ({ page
   await expect(sheet).toBeHidden()
   await expect(post.getByRole('button', { name: '1 comentário' })).toBeVisible()
 
-  // De volta a quem escreveu: a resposta está no livro aberto
+  // De volta a quem escreveu: o sino avisa e leva ao post
   await login(page.request, writer)
+  await page.goto('/community')
+  await page.getByRole('button', { name: /^Avisos, \d novos$/ }).click()
+  const notices = page.getByRole('dialog', { name: 'Avisos' })
+  await expect(notices.getByRole('button', { name: `@${reader.username} curtiu Torto arado` })).toBeVisible()
+  await notices.getByRole('button', { name: `@${reader.username} comentou em Torto arado` }).click()
+  await expect(sheet.getByText('Também fiquei assim nessa parte.')).toBeVisible()
+  await sheet.getByRole('button', { name: 'Fechar' }).click()
+  await expect(page.getByRole('button', { name: 'Avisos', exact: true })).toBeVisible()
+
+  // A resposta também está no livro aberto
   await page.goto(`/books?book=${bookId}`)
   const mine = page.getByRole('region', { name: 'Comentários da leitura' })
   await mine.getByRole('button', { name: '1 comentário' }).click()

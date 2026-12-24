@@ -488,7 +488,7 @@ function manySeparator(index) {
   display: -webkit-box;
   margin: 0;
   overflow: hidden;
-  color: var(--text-secondary);
+  color: var(--text-primary);
   font-size: var(--fs-sm);
   line-height: 1.5;
   -webkit-line-clamp: 4;

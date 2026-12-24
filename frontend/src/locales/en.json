@@ -553,7 +553,9 @@
       "follows": "Followers",
       "followsHelp": "When someone follows you, asks to follow you or accepts your request.",
       "loans": "Loan due dates",
-      "loansHelp": "On the due date, for loans with the reminder on."
+      "loansHelp": "On the due date, for loans with the reminder on.",
+      "activity": "Likes and comments",
+      "activityHelp": "On your posts and in conversations you commented on. Several arrive as one notification."
     },
     "search": "Search in Account",
     "results": "Results",
@@ -3333,5 +3335,18 @@
     "delete": "Delete reading comment",
     "deleteMessage": "Its likes and replies will be deleted too. This cannot be undone.",
     "showAll": "See all {n}"
+  },
+  "activity": {
+    "title": "Notifications",
+    "openNew": "Notifications, {n} new | Notifications, {n} new",
+    "new": "New:",
+    "emptyTitle": "No notifications yet",
+    "emptyText": "Likes, comments and new followers show up here.",
+    "two": "{first} and {second}",
+    "many": "{first} and {n} more readers",
+    "like": "{who} liked | {who} liked",
+    "comment": "{who} commented on | {who} commented on",
+    "reply": "{who} also commented on | {who} also commented on",
+    "follower": "{who} started following you | {who} started following you"
   }
 }

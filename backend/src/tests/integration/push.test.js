@@ -66,9 +66,9 @@ describe('Aparelho e opções', () => {
   })
 
   it('opções começam ligadas e validam o tipo', async () => {
-    expect((await call('ana', 'get', '/push')).body).toEqual({ follows: true, loans: true })
+    expect((await call('ana', 'get', '/push')).body).toEqual({ follows: true, loans: true, activity: true })
     expect((await call('ana', 'patch', '/push').send({ follows: 'sim' })).statusCode).toBe(400)
-    expect((await call('ana', 'patch', '/push').send({ loans: false })).body).toEqual({ follows: true, loans: false })
+    expect((await call('ana', 'patch', '/push').send({ loans: false })).body).toEqual({ follows: true, loans: false, activity: true })
   })
 })
 
@@ -116,6 +116,36 @@ describe('Seguir na hora', () => {
     expect(await waitFor(async () => (await pushJobs()).at(-1).payload.kind === 'follower')).toBe(true)
     await runLast()
     expect(sent.at(-1)).toMatchObject({ body: 'bia começou a seguir você.', path: '/community?tab=followers' })
+    await call('bia', 'delete', '/social/follow/ana')
+    await call('ana', 'patch', '/auth/me/visibility').send({ isPublic: false })
+  })
+})
+
+describe('Curtidas e comentários', () => {
+  it('junta tudo num aviso, não repete e respeita a opção', async () => {
+    await call('ana', 'patch', '/auth/me/visibility').send({ isPublic: true })
+    await call('bia', 'post', '/social/follow/ana')
+    const { body: { bookId } } = await call('ana', 'post', '/library').field({ title: 'Duna', authors: 'Frank Herbert' })
+    await call('ana', 'patch', `/library/${bookId}/status`).send({ status: 'read' })
+    const reading = (await db.query('SELECT id FROM librishelf.readings WHERE book_id = $1', [bookId])).rows[0].id
+
+    const before = (await pushJobs()).filter(job => job.payload.kind === 'activity').length
+    await call('bia', 'post', `/posts/read/${reading}/comments`).send({ body: 'Que livro.' })
+    await call('bia', 'post', `/posts/read/${reading}/comments`).send({ body: 'Vou reler.' })
+    const jobs = (await pushJobs()).filter(job => job.payload.kind === 'activity')
+    expect(jobs.length - before).toBeGreaterThanOrEqual(1)
+
+    outcome = 'retry'
+    await send(jobs.at(-1).payload)
+    expect(sent.at(-1)).toMatchObject({ title: 'Duna', body: 'bia: Vou reler.', path: `/community?post=read-${reading}` })
+    outcome = 'sent'
+    expect(await runLast()).toMatchObject({ sent: 1 }) // a nova tentativa leva o mesmo aviso
+    expect(await send({ kind: 'activity', userId: ids.ana })).toEqual({ skipped: 'não vale mais' })
+
+    await call('bia', 'post', `/posts/read/${reading}/like`)
+    await call('ana', 'patch', '/push').send({ activity: false })
+    expect(await send({ kind: 'activity', userId: ids.ana })).toEqual({ skipped: 'aviso desligado' })
+    await call('ana', 'patch', '/push').send({ activity: true })
     await call('bia', 'delete', '/social/follow/ana')
     await call('ana', 'patch', '/auth/me/visibility').send({ isPublic: false })
   })

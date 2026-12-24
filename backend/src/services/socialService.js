@@ -1,3 +1,4 @@
+import * as activityService from './activityService.js'
 import * as socialRepository from '../repositories/socialRepository.js'
 import * as authRepository from '../repositories/authRepository.js'
 import STATUS from '../utils/statusCodes.js'
@@ -118,7 +119,8 @@ export async function connections(viewerId) {
 }
 
 export async function pendingCount(viewerId) {
-  return { count: await socialRepository.pendingCount(viewerId) }
+  const [count, activity] = await Promise.all([socialRepository.pendingCount(viewerId), activityService.unreadCount(viewerId)])
+  return { count, activity }
 }
 
 // Cada versão do app pede o que sabe mostrar: sem `kinds`, o feed de sempre;

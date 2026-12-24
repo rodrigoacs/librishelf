@@ -475,6 +475,15 @@ export default {
     return client.get(`/social/feed${toQuery({ page, kinds })}`)
   },
 
+  /** → { items: [{ kind, at, unread, people, actors, post?, body? }] } */
+  getActivity() {
+    return client.get('/social/activity')
+  },
+
+  markActivitySeen() {
+    return client.post('/social/activity/seen', {})
+  },
+
   getConnections() {
     return client.get('/social/connections')
   },

@@ -62,7 +62,7 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { currentUser } from '../../services/session.js'
-import { pendingRequests } from '../../services/social.js'
+import { communityBadge } from '../../services/social.js'
 import { useLogout } from '../../composables/useLogout.js'
 import { SIDEBAR, SIDEBAR_ACCOUNT, destinations } from '../../utils/navigation.js'
 import { activeDestination } from '../../utils/tabs.js'
@@ -81,7 +81,7 @@ const handleLogout = useLogout()
 // As abas do celular e, separadas, a Conta e o Admin. Cada item sabe onde
 // começa na cascata de entrada (--i), contando o separador.
 const groups = computed(() => {
-  const main = destinations(SIDEBAR, t, { community: { badge: pendingRequests.value } })
+  const main = destinations(SIDEBAR, t, { community: { badge: communityBadge.value } })
   const account = destinations(currentUser.value?.isAdmin ? [...SIDEBAR_ACCOUNT, 'admin'] : SIDEBAR_ACCOUNT, t)
   return [
     { items: main, start: 0 },

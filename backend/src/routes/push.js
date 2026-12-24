@@ -7,8 +7,8 @@ import STATUS from '../utils/statusCodes.js'
 
 /**
  * Avisos no celular (apps das lojas)
- *   GET    /push           { follows, loans }
- *   PATCH  /push           { follows?, loans? } → o mesmo do GET
+ *   GET    /push           { follows, loans, activity }
+ *   PATCH  /push           { follows?, loans?, activity? } → o mesmo do GET
  *   PUT    /push/device    { token, locale } registra este aparelho
  *   DELETE /push/device    { token }
  */

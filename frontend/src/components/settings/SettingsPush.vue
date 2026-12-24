@@ -46,7 +46,7 @@ import api from '../../services/api.js'
 import { useToast } from '../../services/toast.js'
 import { enablePush, pushStatus } from '../../services/native/push.js'
 
-const OPTIONS = ['follows', 'loans']
+const OPTIONS = ['follows', 'activity', 'loans']
 
 const { t } = useI18n()
 const toast = useToast()

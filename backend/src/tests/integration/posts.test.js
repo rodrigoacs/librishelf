@@ -189,6 +189,41 @@ describe('Denunciar e moderar', () => {
   })
 })
 
+describe('Avisos', () => {
+  const activity = async who => (await call(who, 'get', '/social/activity')).body.items
+  const unread = async who => (await call(who, 'get', '/social/requests/count')).body.activity
+
+  it('junta por post, avisa quem já comentou e zera ao ver', async () => {
+    await call('ana', 'post', '/social/activity/seen')
+    await call('bia', 'post', '/social/activity/seen')
+    for (const who of ['bia', 'edu', 'fabi']) await call(who, 'post', `/posts/update/${updateId}/like`)
+    await comment('bia', 'update', updateId, 'Primeiro')
+    await comment('edu', 'update', updateId, 'Depois da bia')
+    expect(await unread('ana')).toBe(2)
+
+    const items = (await activity('ana')).filter(item => item.unread)
+    expect(items.find(item => item.kind === 'like')).toMatchObject({ people: 3, post: { type: 'update', id: updateId, title: 'Duna' } })
+    expect(items.find(item => item.kind === 'like').actors[0].username).toBe('fabi')
+    expect(items.find(item => item.kind === 'comment')).toMatchObject({ body: 'Depois da bia' })
+    // Seguidores que entraram na hora também estão lá (já vistos)
+    expect((await activity('ana')).find(item => item.kind === 'follower')).toMatchObject({ people: 3, unread: false })
+    // Quem comentou antes recebe a resposta; quem comentou por último, nada
+    expect((await activity('bia')).filter(item => item.unread)).toMatchObject([{ kind: 'reply', body: 'Depois da bia', actors: [{ username: 'edu' }] }])
+    expect((await activity('edu')).filter(item => item.kind === 'reply' && item.body === 'Depois da bia')).toEqual([])
+
+    expect((await call('ana', 'post', '/social/activity/seen')).statusCode).toBe(204)
+    expect(await unread('ana')).toBe(0)
+  })
+
+  it('descurtir, bloquear e ocultar tiram o aviso', async () => {
+    await call('fabi', 'delete', `/posts/update/${updateId}/like`)
+    await call('ana', 'post', '/social/blocks/edu')
+    const like = (await activity('ana')).find(item => item.kind === 'like' && item.post.type === 'update')
+    expect([like.people, like.actors.map(actor => actor.username)]).toEqual([1, ['bia']])
+    await call('ana', 'delete', '/social/blocks/edu')
+  })
+})
+
 describe('Apagar', () => {
   it('voltar para "Quero ler" apaga a leitura e o que veio com ela; a exportação traz os dados', async () => {
     await comment('bia', 'update', updateId, 'Último')

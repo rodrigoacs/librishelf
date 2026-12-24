@@ -2,6 +2,7 @@ import { db } from '../database/connection.js'
 import { REVIEW_QUERIES as q } from '../database/queries.js'
 import * as libraryRepository from '../repositories/libraryRepository.js'
 import * as authRepository from '../repositories/authRepository.js'
+import { onLike } from './activityService.js'
 import { sendMail } from './mailService.js'
 import { reviewReportEmail } from './emailTemplates.js'
 import { signId, readSignedId } from '../utils/signedToken.js'
@@ -144,7 +145,8 @@ export async function like(reviewId, viewerId, liked) {
   if (liked) await ensureVerified(viewerId)
   const review = await visibleTo(reviewId, viewerId)
   if (review.user_id === viewerId) throw httpError('Você não pode curtir a sua própria resenha.', STATUS.BAD_REQUEST, 'REVIEW_OWN')
-  await db.query(liked ? q.LIKE : q.UNLIKE, [reviewId, viewerId])
+  const { rowCount } = await db.query(liked ? q.LIKE : q.UNLIKE, [reviewId, viewerId])
+  if (liked && rowCount) await onLike(review.user_id)
   const { rows } = await db.query(q.LIKE_COUNT, [reviewId])
   return { liked, likeCount: rows[0].total }
 }

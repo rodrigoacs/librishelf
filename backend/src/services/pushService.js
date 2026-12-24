@@ -1,5 +1,5 @@
 import { db } from '../database/connection.js'
-import { PUSH_QUERIES as q, COLLECTION_QUERIES as cq } from '../database/queries.js'
+import { PUSH_QUERIES as q, COLLECTION_QUERIES as cq, ACTIVITY_QUERIES as aq } from '../database/queries.js'
 import { enqueue } from '../jobs/queue.js'
 import { httpError } from '../utils/httpError.js'
 import logger from '../utils/logger.js'
@@ -22,13 +22,23 @@ const TEXTS = {
     request: ({ actor }) => ({ title: 'Pedido para seguir', body: `${actor} pediu para seguir você.` }),
     follower: ({ actor }) => ({ title: 'Novo seguidor', body: `${actor} começou a seguir você.` }),
     accepted: ({ actor }) => ({ title: 'Pedido aceito', body: `${actor} aceitou seu pedido para seguir.` }),
-    loan: ({ title, borrower }) => ({ title: 'Prazo do empréstimo', body: `${title}, com ${borrower}, vence hoje.` })
+    loan: ({ title, borrower }) => ({ title: 'Prazo do empréstimo', body: `${title}, com ${borrower}, vence hoje.` }),
+    activity: ({ kind, actor, title, body, people, total }) => {
+      if (total > 1) return { title: 'Novidades na comunidade', body: `${actor} e outros leitores curtiram ou comentaram.` }
+      if (kind === 'like') return { title, body: people > 1 ? `${actor} e mais ${people - 1} curtiram.` : `${actor} curtiu.` }
+      return { title, body: `${actor}: ${body}` }
+    }
   },
   en: {
     request: ({ actor }) => ({ title: 'Follow request', body: `${actor} asked to follow you.` }),
     follower: ({ actor }) => ({ title: 'New follower', body: `${actor} started following you.` }),
     accepted: ({ actor }) => ({ title: 'Request accepted', body: `${actor} accepted your follow request.` }),
-    loan: ({ title, borrower }) => ({ title: 'Loan due', body: `${title}, lent to ${borrower}, is due today.` })
+    loan: ({ title, borrower }) => ({ title: 'Loan due', body: `${title}, lent to ${borrower}, is due today.` }),
+    activity: ({ kind, actor, title, body, people, total }) => {
+      if (total > 1) return { title: 'News in the community', body: `${actor} and other readers liked or commented.` }
+      if (kind === 'like') return { title, body: people > 1 ? `${actor} and ${people - 1} more liked this.` : `${actor} liked this.` }
+      return { title, body: `${actor}: ${body}` }
+    }
   }
 }
 
@@ -39,18 +49,18 @@ function deviceToken(value) {
   return value
 }
 
-const prefsOut = row => ({ follows: row.push_follows, loans: row.push_loans })
+const prefsOut = row => ({ follows: row.push_follows, loans: row.push_loans, activity: row.push_activity })
 
 export async function preferences(userId) {
   const { rows: [row] } = await db.query(q.PREFS, [userId])
   return prefsOut(row)
 }
 
-export async function setPreferences(userId, { follows, loans } = {}) {
-  if ([follows, loans].some(value => value !== undefined && typeof value !== 'boolean')) {
+export async function setPreferences(userId, { follows, loans, activity } = {}) {
+  if ([follows, loans, activity].some(value => value !== undefined && typeof value !== 'boolean')) {
     throw bad('Opção de aviso inválida.', 'PUSH_PREFS_INVALID')
   }
-  const { rows: [row] } = await db.query(q.SET_PREFS, [userId, follows ?? null, loans ?? null])
+  const { rows: [row] } = await db.query(q.SET_PREFS, [userId, follows ?? null, loans ?? null, activity ?? null])
   return prefsOut(row)
 }
 
@@ -72,6 +82,21 @@ export async function notifyFollow(userId, kind, actorId) {
   if (!gateway.anyConfigured()) return
   try {
     await enqueue(PUSH_JOB, { kind, userId, actorId })
+  } catch (error) {
+    logger.error('Aviso no celular não entrou na fila', { userId, kind, message: error.message })
+  }
+}
+
+// Espera para juntar: comentário avisa em até 2 min; curtida, em até 30
+const ACTIVITY_WAIT_MIN = { comment: 2, like: 30 }
+
+/** Um job por pessoa e janela: dez curtidas seguidas viram um aviso só. */
+export async function schedulePostPush(userId, kind) {
+  if (!gateway.anyConfigured()) return
+  const wait = ACTIVITY_WAIT_MIN[kind] * 60 * 1000
+  const slot = Math.floor(Date.now() / wait) + 1
+  try {
+    await enqueue(PUSH_JOB, { kind: 'activity', userId }, { dedupeKey: `push:activity:${userId}:${kind}:${slot}`, runAt: new Date(slot * wait) })
   } catch (error) {
     logger.error('Aviso no celular não entrou na fila', { userId, kind, message: error.message })
   }
@@ -104,7 +129,17 @@ async function loanContent({ loanId, dueOn }) {
   return { params: row, pref: 'loans', path: '/books/loans', collapseId: `loan-${loanId}` }
 }
 
-const CONTENT = { request: followContent, follower: followContent, accepted: followContent, loan: loanContent }
+// Nada novo (já viu no app, apagaram, descurtiram) = sem aviso
+async function activityContent({ userId, summary }) {
+  // summary: nova tentativa do mesmo aviso
+  const row = summary ?? (await db.query(aq.TO_PUSH, [userId])).rows[0]
+  if (!row) return null
+  await db.query(aq.PUSHED, [userId])
+  const path = row.total > 1 ? '/community?tab=activity' : `/community?post=${row.post_type}-${row.post_id}`
+  return { params: row, pref: 'activity', path, collapseId: 'activity', keep: { summary: row } }
+}
+
+const CONTENT = { request: followContent, follower: followContent, accepted: followContent, loan: loanContent, activity: activityContent }
 
 /**
  * Job push.send. Falha passageira volta à fila só para os aparelhos que
@@ -132,7 +167,7 @@ export async function send(payload) {
 
   const retry = byOutcome('retry').map(({ token }) => token)
   if (retry.length && round < MAX_ROUNDS) {
-    await enqueue(PUSH_JOB, { ...payload, only: retry, round: round + 1 }, { runAt: new Date(Date.now() + RETRY_MS * round) })
+    await enqueue(PUSH_JOB, { ...payload, ...content.keep, only: retry, round: round + 1 }, { runAt: new Date(Date.now() + RETRY_MS * round) })
   }
   return { sent: byOutcome('sent').length, removed: byOutcome('dead').length, retry: retry.length }
 }

@@ -1,6 +1,7 @@
 import express from 'express'
 import { authenticateToken } from '../middlewares/auth.js'
 import { socialLimiter } from '../middlewares/rateLimiter.js'
+import * as activityService from '../services/activityService.js'
 import * as socialService from '../services/socialService.js'
 import STATUS from '../utils/statusCodes.js'
 import sendError from '../utils/sendError.js'
@@ -14,6 +15,24 @@ router.get('/feed', async (req, res) => {
     res.status(STATUS.OK).json(await socialService.feed(req.user.id, req.query.page, req.query.kinds))
   } catch (error) {
     sendError(res, error, 'Erro ao carregar o feed')
+  }
+})
+
+// Avisos: curtidas, comentários, respostas e seguidores, agrupados
+router.get('/activity', async (req, res) => {
+  try {
+    res.status(STATUS.OK).json({ items: await activityService.list(req.user.id) })
+  } catch (error) {
+    sendError(res, error, 'Erro ao carregar os avisos')
+  }
+})
+
+router.post('/activity/seen', async (req, res) => {
+  try {
+    await activityService.markSeen(req.user.id)
+    res.status(STATUS.NO_CONTENT).send()
+  } catch (error) {
+    sendError(res, error, 'Erro ao marcar os avisos como vistos')
   }
 })
 
@@ -49,6 +68,7 @@ router.delete('/blocks/:username', socialLimiter, async (req, res) => {
   }
 })
 
+// { count: pedidos para seguir, activity: avisos novos }
 router.get('/requests/count', async (req, res) => {
   try {
     res.status(STATUS.OK).json(await socialService.pendingCount(req.user.id))
