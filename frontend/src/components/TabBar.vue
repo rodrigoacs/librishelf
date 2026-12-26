@@ -294,14 +294,18 @@ onBeforeUnmount(() => {
   font-size: 1.5rem;
 }
 
-/* Telas estreitas (320 px): rótulos menores para "Comunidade" caber */
-@media (max-width: 359.98px) {
+/* Até 375 px (iPhone SE e mini): a barra vai mais perto das bordas para
+   "Comunidade" caber sem reticências */
+@media (max-width: 379.98px) {
   .tab-dock {
     right: 10px;
     left: 10px;
     gap: 6px;
   }
+}
 
+/* Telas estreitas (320 px): rótulos menores também */
+@media (max-width: 359.98px) {
   .tab-label {
     font-size: 0.625rem;
     letter-spacing: -0.01em;
