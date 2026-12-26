@@ -6,9 +6,17 @@
 # Portas só em 127.0.0.1 e fora das da produção (8080) e do dev (5173, 5433).
 name: librishelf-e2e
 
+# As mesmas restrições do docker-compose.yml: se alguma impedir o app de
+# funcionar, aparece aqui e não na VPS
+x-limits: &limits
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  mem_limit: 1g
+  pids_limit: 256
+
 services:
   db:
-    image: postgres:16-alpine
+    image: postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
     environment:
       POSTGRES_USER: librishelf
       POSTGRES_PASSWORD: librishelf
@@ -23,7 +31,7 @@ services:
 
   # Mercado Pago e caixa de e-mail falsos (Node puro, sem npm install)
   fakes:
-    image: node:24-alpine
+    image: node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
     working_dir: /e2e
     command: ["node", "fakes/server.js"]
     volumes:
@@ -44,6 +52,7 @@ services:
       retries: 20
 
   backend:
+    <<: *limits
     build:
       context: ../backend
     image: librishelf-backend-e2e
@@ -69,6 +78,7 @@ services:
           - librishelf-backend
 
   worker:
+    <<: *limits
     image: librishelf-backend-e2e
     pull_policy: never
     command: ["node", "src/worker.js"]
@@ -87,6 +97,7 @@ services:
         condition: service_healthy
 
   frontend:
+    security_opt: ["no-new-privileges:true"]
     build:
       context: ../frontend
     ports:

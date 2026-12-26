@@ -1,0 +1,38 @@
+# Atualizações de dependências, uma vez por semana e juntas por pasta. Também é
+# quem renova os SHAs das actions e os digests das imagens, que ficam fixos.
+#   https://docs.github.com/code-security/dependabot/working-with-dependabot/dependabot-options-reference
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directories: ["/backend", "/frontend", "/e2e"]
+    schedule: { interval: weekly }
+    commit-message: { prefix: chore }
+    groups:
+      npm:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    commit-message: { prefix: ci }
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # Versão maior de imagem (Node, Postgres) muda dados e comportamento: é à mão
+  - package-ecosystem: docker
+    directories: ["/backend", "/frontend"]
+    schedule: { interval: weekly }
+    commit-message: { prefix: chore }
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: docker-compose
+    directories: ["/", "/e2e"]
+    schedule: { interval: weekly }
+    commit-message: { prefix: chore }
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

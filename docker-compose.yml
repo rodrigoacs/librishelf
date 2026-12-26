@@ -1,8 +1,18 @@
+# Sem privilégios que a API e a fila não usam, e com teto: um pico de memória
+# reinicia só este container, sem levar junto o resto da máquina.
+x-limits: &limits
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  mem_limit: 1g
+  pids_limit: 256
+
 services:
   frontend:
     build:
       context: ./frontend
     container_name: librishelf-frontend
+    # O nginx sobe como root e troca de usuário: fica com as capacidades padrão
+    security_opt: ["no-new-privileges:true"]
     restart: unless-stopped
     # O nginx da VPS aponta para este container (pelo nome, na rede "proxy").
     # A porta local fica só para teste na própria máquina.
@@ -15,6 +25,7 @@ services:
       - proxy
 
   backend:
+    <<: *limits
     build:
       context: ./backend
     image: librishelf-backend
@@ -40,6 +51,7 @@ services:
   # Fila de jobs (expiração do Pro, vagas, e-mails, importação…). Mesma imagem
   # e mesmo .env do backend, outro processo. Sem porta: só fala com o banco.
   worker:
+    <<: *limits
     image: librishelf-backend
     pull_policy: never
     container_name: librishelf-worker
