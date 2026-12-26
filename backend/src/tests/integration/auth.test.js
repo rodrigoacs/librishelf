@@ -15,7 +15,7 @@ describe('Auth Endpoints', () => {
 
   const mockUser = {
     username: 'testuser',
-    password: 'password123',
+    password: 'estante-7391',
     email: 'test@example.com',
     acceptTerms: true
   }
@@ -123,7 +123,7 @@ describe('Auth Endpoints', () => {
   it('should accept registration with a password meeting the minimum policy', async () => {
     const res = await request(app)
       .post('/auth/register')
-      .send({ acceptTerms: true, username: 'goodpassuser', password: 'abcdefg1', email: 'goodpass@example.com' })
+      .send({ acceptTerms: true, username: 'goodpassuser', password: 'lombada7', email: 'goodpass@example.com' })
 
     expect(res.statusCode).toEqual(201)
   })

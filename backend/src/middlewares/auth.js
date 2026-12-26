@@ -5,6 +5,7 @@ import STATUS from '../utils/statusCodes.js'
 import * as authRepository from '../repositories/authRepository.js'
 import { sessionKey, JWT_ALGORITHMS } from '../utils/keys.js'
 import { verifyMediaToken } from '../utils/sessionToken.js'
+import { userLimiter } from './rateLimiter.js'
 
 // Último acesso: grava no máximo uma vez por hora por pessoa
 const SEEN_EVERY_MS = 60 * 60 * 1000
@@ -110,13 +111,13 @@ export async function revokeSession(req) {
   return true
 }
 
-/** Exige sessão válida: 401 caso contrário (403 fica para "sem permissão"). */
+/** Exige sessão válida: 401 caso contrário (403 fica para "sem permissão"). Já conta no limite por pessoa. */
 export async function authenticateToken(req, res, next) {
   try {
     const { user, error, code } = await resolveSession(req)
     if (!user) return res.status(STATUS.UNAUTHORIZED).json(errorBody(error, code))
     req.user = user
-    next()
+    userLimiter(req, res, next)
   } catch (err) {
     next(err)
   }

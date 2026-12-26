@@ -34,7 +34,7 @@ test('cadastro com aceite dos termos e confirmação do e-mail', async ({ page }
   // Link do e-mail de confirmação (servidor SMTP falso)
   const mail = await waitForMail(page.request, user.email, /Confirme seu e-mail/)
   const link = linkIn(mail, '/verify-email')
-  await page.goto(link.pathname + link.search)
+  await page.goto(link.pathname + link.hash)
   await expect(page.getByRole('heading', { name: 'E-mail confirmado' })).toBeVisible()
 
   // Entra com a conta nova

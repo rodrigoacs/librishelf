@@ -1,6 +1,7 @@
 import * as communityRepository from '../repositories/communityRepository.js'
 import { visibleAvatar } from './avatarService.js'
 import * as libraryRepository from '../repositories/libraryRepository.js'
+import { transaction } from '../repositories/proGrantRepository.js'
 import * as authRepository from '../repositories/authRepository.js'
 import * as socialRepository from '../repositories/socialRepository.js'
 import { needsApproval, toEvent } from './socialService.js'
@@ -216,20 +217,23 @@ export async function addToWantList(sourceId, userId) {
   if (!source) throw httpError('Livro não encontrado.', STATUS.NOT_FOUND, 'BOOK_NOT_FOUND')
   if (source.already_have) throw httpError('Este livro já está na sua estante.', STATUS.CONFLICT, 'BOOK_ALREADY_ON_SHELF')
 
-  const bookId = await libraryRepository.createBook({
-    title: source.title,
-    pubDate: source.publication_date,
-    authors: source.authors.length ? source.authors : ['Autor desconhecido'],
-    publisher: source.publisher,
-    tags: [],
-    readDate: null,
-    isbn: source.isbn,
-    user_id: userId,
-    rating: null,
-    olWorkKey: source.ol_work_key,
-    olEditionKey: source.ol_edition_key
+  const bookId = await transaction(async (client) => {
+    const id = await libraryRepository.createBook({
+      title: source.title,
+      pubDate: source.publication_date,
+      authors: source.authors.length ? source.authors : ['Autor desconhecido'],
+      publisher: source.publisher,
+      tags: [],
+      readDate: null,
+      isbn: source.isbn,
+      user_id: userId,
+      rating: null,
+      olWorkKey: source.ol_work_key,
+      olEditionKey: source.ol_edition_key
+    }, client)
+    await readingService.importReadings(id, { status: 'want' }, client)
+    return id
   })
-  await readingService.importReadings(bookId, { status: 'want' })
   forgetRankings(userId)
   return { bookId }
 }

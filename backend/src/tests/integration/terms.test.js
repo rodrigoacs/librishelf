@@ -7,7 +7,7 @@ import { clearDatabase, closeDatabase } from '../../utils/db.js'
 import { setFetch } from '../../services/mercadoPago.js'
 import { TERMS_VERSION } from '../../config/terms.js'
 
-const PASSWORD = 'senha12345'
+const PASSWORD = 'estante-7391'
 const tokens = {}
 const auth = name => ({ Authorization: `Bearer ${tokens[name]}` })
 const register = body => request(app).post('/auth/register').send({ password: PASSWORD, ...body })

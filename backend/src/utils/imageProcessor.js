@@ -10,26 +10,40 @@ const AVIF_QUALITY = 65
 const AVIF_EFFORT = 6
 const JPEG_QUALITY = 85
 
-async function isValidImage(buffer) {
-  try {
-    const metadata = await sharp(buffer).metadata()
-    return Boolean(metadata.width && metadata.height && metadata.format)
-  } catch {
-    return false
+// Cabe a foto de 48/50 MP dos celulares. Sem o limite, poucos KB comprimidos
+// abrem em centenas de MB na memória.
+export const MAX_IMAGE_PIXELS = 50_000_000
+
+// Primeiros bytes dos formatos aceitos. Conferidos antes do sharp, para o SVG
+// (que pode custar segundos com poucos bytes) nem chegar a ser lido.
+const startsWith = (text, at = 0) => buffer => buffer.toString('latin1', at, at + text.length) === text
+const SIGNATURES = [
+  startsWith('\xff\xd8\xff'), // JPEG
+  startsWith('\x89PNG'),
+  startsWith('GIF8'),
+  buffer => startsWith('RIFF')(buffer) && startsWith('WEBP', 8)(buffer),
+  startsWith('ftyp', 4) // AVIF e HEIC
+]
+
+/** Único jeito de abrir imagem enviada. → sharp pronto para usar, ou 400 IMAGE_INVALID. */
+async function openImage(buffer) {
+  if (SIGNATURES.some(matches => matches(buffer))) {
+    const image = sharp(buffer, { limitInputPixels: MAX_IMAGE_PIXELS })
+    const meta = await image.metadata().catch(() => null)
+    if (meta?.width && meta.height) return image
   }
+  throw httpError('Arquivo enviado não é uma imagem válida.', 400, 'IMAGE_INVALID')
 }
 
-async function saveBookCover(buffer, bookId) {
-  const valid = await isValidImage(buffer)
+const isValidImage = buffer => openImage(buffer).then(() => true, () => false)
 
-  if (!valid) {
-    throw httpError('Arquivo enviado não é uma imagem válida.', 400, 'IMAGE_INVALID')
-  }
+async function saveBookCover(buffer, bookId) {
+  const image = await openImage(buffer)
 
   const jpgPath = path.join(UPLOAD_DIR, `${bookId}.jpg`)
   const avifPath = path.join(UPLOAD_DIR, `${bookId}.avif`)
 
-  const resized = sharp(buffer).resize({
+  const resized = image.resize({
     width: MAX_WIDTH,
     height: MAX_HEIGHT,
     withoutEnlargement: true,
@@ -58,7 +72,6 @@ async function deleteBookCover(bookId) {
 // 2x/3x nos celulares), lg para o perfil e a folha de recorte.
 export const AVATAR_SIZES = { sm: 128, lg: 384 }
 const AVATAR_DIR = path.join(UPLOAD_DIR, 'avatars')
-const MAX_AVATAR_PIXELS = 40_000_000
 
 function avatarPath(userId, size, ext) {
   return path.join(AVATAR_DIR, `${userId}-${size}.${ext}`)
@@ -70,17 +83,8 @@ function avatarPath(userId, size, ext) {
  * foto, aparelho) para o arquivo novo. Fora do quadrado, corta no centro.
  */
 async function saveAvatar(buffer, userId) {
-  let meta
-  try {
-    meta = await sharp(buffer, { limitInputPixels: MAX_AVATAR_PIXELS }).metadata()
-  } catch {
-    meta = null
-  }
-  if (!meta?.width || !meta?.height || !meta?.format) {
-    throw httpError('Arquivo enviado não é uma imagem válida.', 400, 'IMAGE_INVALID')
-  }
+  const base = (await openImage(buffer)).rotate()
   await fs.mkdir(AVATAR_DIR, { recursive: true })
-  const base = sharp(buffer, { limitInputPixels: MAX_AVATAR_PIXELS }).rotate()
   await Promise.all(Object.entries(AVATAR_SIZES).flatMap(([size, px]) => {
     const square = base.clone().resize({ width: px, height: px, fit: 'cover', position: 'centre' })
     return [
@@ -107,17 +111,9 @@ function profileCoverPath(userId, ext) {
 }
 
 async function saveProfileCover(buffer, userId) {
-  let meta
-  try {
-    meta = await sharp(buffer, { limitInputPixels: MAX_AVATAR_PIXELS }).metadata()
-  } catch {
-    throw httpError('Arquivo enviado não é uma imagem válida.', 400, 'IMAGE_INVALID')
-  }
-  if (!meta.width || !meta.height || !meta.format) throw httpError('Arquivo enviado não é uma imagem válida.', 400, 'IMAGE_INVALID')
-
-  await fs.mkdir(PROFILE_COVER_DIR, { recursive: true })
-  const base = sharp(buffer, { limitInputPixels: MAX_AVATAR_PIXELS }).rotate()
+  const base = (await openImage(buffer)).rotate()
     .resize({ ...PROFILE_COVER_MAX, fit: 'inside', withoutEnlargement: true })
+  await fs.mkdir(PROFILE_COVER_DIR, { recursive: true })
   await Promise.all([
     base.clone().jpeg({ quality: JPEG_QUALITY, mozjpeg: true }).toFile(profileCoverPath(userId, 'jpg')),
     base.clone().avif({ quality: AVIF_QUALITY, effort: 4 }).toFile(profileCoverPath(userId, 'avif'))
@@ -129,6 +125,6 @@ async function deleteProfileCover(userId) {
 }
 
 export {
-  saveBookCover, deleteBookCover, isValidImage, saveAvatar, deleteAvatar, AVATAR_DIR,
+  saveBookCover, deleteBookCover, openImage, isValidImage, saveAvatar, deleteAvatar, AVATAR_DIR,
   saveProfileCover, deleteProfileCover, profileCoverPath, PROFILE_COVER_DIR
 }

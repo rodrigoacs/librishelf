@@ -2,12 +2,13 @@ import { preferences as pushPreferences } from './pushService.js'
 import { db } from '../database/connection.js'
 import { DATA_QUERIES as q, REVIEW_QUERIES, LIST_QUERIES } from '../database/queries.js'
 import * as libraryRepository from '../repositories/libraryRepository.js'
+import { transaction } from '../repositories/proGrantRepository.js'
 import { normalizeBookInput } from './libraryService.js'
 import * as readingService from './readingService.js'
 import * as vanguardaService from './vanguardaService.js'
 import * as collectionService from './collectionService.js'
 import * as profilePageService from './profilePageService.js'
-import { csvToObjects, toCsv } from '../utils/csv.js'
+import { csvToObjects, readHeader, toCsv } from '../utils/csv.js'
 import { normalizeIsbn13 } from '../utils/isbn.js'
 import STATUS from '../utils/statusCodes.js'
 import logger from '../utils/logger.js'
@@ -177,7 +178,9 @@ export async function exportCsv(userId) {
 }
 
 // Importar
-export const MAX_IMPORT_ROWS = 5000
+const MAX_IMPORT_ROWS = 5000
+// O Goodreads exporta 24 colunas e o Librishelf, 19
+const MAX_IMPORT_COLUMNS = 100
 const MAX_NOTES = 5000
 const MAX_REVIEW = 5000
 const GOODREADS_SHELVES = new Set(['read', 'currently-reading', 'to-read'])
@@ -320,6 +323,23 @@ export function detectFormat(headers) {
   return null
 }
 
+/**
+ * Livros de um CSV enviado → objetos. Confere as colunas antes de montar as
+ * linhas e não monta além do limite: um arquivo pequeno com milhares de colunas
+ * vazias já travava o processo.
+ */
+export function readRecords(text, headers, options = {}) {
+  if (headers.length > MAX_IMPORT_COLUMNS) {
+    throw httpError(`O arquivo tem ${headers.length} colunas; o limite é ${MAX_IMPORT_COLUMNS}.`, STATUS.BAD_REQUEST, 'CSV_TOO_WIDE', { count: headers.length, max: MAX_IMPORT_COLUMNS })
+  }
+  const { records, total } = csvToObjects(text, { ...options, maxRows: MAX_IMPORT_ROWS })
+  if (total === 0) throw httpError('O arquivo não tem nenhum livro.', STATUS.BAD_REQUEST, 'CSV_EMPTY')
+  if (total > MAX_IMPORT_ROWS) {
+    throw httpError(`O arquivo tem ${total} livros; o limite por importação é ${MAX_IMPORT_ROWS}.`, STATUS.BAD_REQUEST, 'CSV_TOO_MANY', { count: total, max: MAX_IMPORT_ROWS })
+  }
+  return records
+}
+
 export const keyOf = (title, author) => `${String(title).toLocaleLowerCase()}\u0000${String(author ?? '').toLocaleLowerCase()}`
 
 /**
@@ -347,17 +367,20 @@ export async function insertImportedBook(userId, book, seen) {
   const key = keyOf(input.title, input.authors[0])
   if ((isbn13 && isbns.has(isbn13)) || keys.has(key)) return { result: 'duplicate' }
 
-  const bookId = await libraryRepository.createBook({ ...input, user_id: userId })
-  if (input.series || input.seriesIndex !== null || input.notes || book.pages) {
-    await libraryRepository.updateExtras(bookId, { ...input, pageCount: book.pages ?? null })
-  }
-  if (book.review) {
-    await db.query(REVIEW_QUERIES.UPSERT, [bookId, userId, book.review, book.reviewSpoiler, book.reviewVisibility])
-  }
-  await readingService.importReadings(bookId, {
-    status: book.status,
-    finishedDates: book.readDates ?? (book.status === 'read' && input.readDate ? [input.readDate] : []),
-    startedOn: book.status === 'reading' ? book.startedAt : null
+  const bookId = await transaction(async (client) => {
+    const id = await libraryRepository.createBook({ ...input, user_id: userId }, client)
+    if (input.series || input.seriesIndex !== null || input.notes || book.pages) {
+      await libraryRepository.updateExtras(id, { ...input, pageCount: book.pages ?? null }, client)
+    }
+    if (book.review) {
+      await client.query(REVIEW_QUERIES.UPSERT, [id, userId, book.review, book.reviewSpoiler, book.reviewVisibility])
+    }
+    await readingService.importReadings(id, {
+      status: book.status,
+      finishedDates: book.readDates ?? (book.status === 'read' && input.readDate ? [input.readDate] : []),
+      startedOn: book.status === 'reading' ? book.startedAt : null
+    }, client)
+    return id
   })
 
   if (isbn13) isbns.add(isbn13)
@@ -372,15 +395,13 @@ export async function insertImportedBook(userId, book, seen) {
 export async function importCsv(userId, buffer) {
   if (!buffer?.length) throw httpError('Envie o arquivo CSV.', STATUS.BAD_REQUEST, 'CSV_REQUIRED')
 
-  const { headers, records } = csvToObjects(buffer.toString('utf8'))
+  const text = buffer.toString('utf8')
+  const headers = readHeader(text)
   const format = detectFormat(headers)
   if (!format) {
     throw httpError('Formato não reconhecido: envie o CSV exportado do Goodreads ou do Librishelf.', STATUS.BAD_REQUEST, 'CSV_FORMAT')
   }
-  if (records.length === 0) throw httpError('O arquivo não tem nenhum livro.', STATUS.BAD_REQUEST, 'CSV_EMPTY')
-  if (records.length > MAX_IMPORT_ROWS) {
-    throw httpError(`O arquivo tem ${records.length} livros; o limite por importação é ${MAX_IMPORT_ROWS}.`, STATUS.BAD_REQUEST, 'CSV_TOO_MANY', { count: records.length, max: MAX_IMPORT_ROWS })
-  }
+  const records = readRecords(text, headers)
 
   const { rows: existing } = await db.query(q.EXISTING_KEYS, [userId])
   const isbns = new Set(existing.map(row => row.isbn13).filter(Boolean))

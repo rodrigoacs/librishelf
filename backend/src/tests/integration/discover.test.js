@@ -9,8 +9,8 @@ const tokens = {}
 const auth = name => ({ Authorization: `Bearer ${tokens[name]}` })
 
 async function signUp(name, { publicLibrary = false, community = false, followers = false } = {}) {
-  await request(app).post('/auth/register').send({ acceptTerms: true, username: name, password: 'senha12345', email: `${name}@example.com` })
-  tokens[name] = tokenFrom(await request(app).post('/auth/login').send({ username: name, password: 'senha12345' }))
+  await request(app).post('/auth/register').send({ acceptTerms: true, username: name, password: 'estante-7391', email: `${name}@example.com` })
+  tokens[name] = tokenFrom(await request(app).post('/auth/login').send({ username: name, password: 'estante-7391' }))
   await confirmEmail(name)
   const privacy = {}
   if (publicLibrary) privacy.isPublic = true

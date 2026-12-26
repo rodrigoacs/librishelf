@@ -5,7 +5,7 @@ import { tokenFrom } from '../helpers/authToken.js'
 import { confirmEmail } from '../helpers/confirmEmail.js'
 import { clearDatabase, closeDatabase } from '../../utils/db.js'
 
-const PASSWORD = 'senha12345'
+const PASSWORD = 'estante-7391'
 const tokens = {}
 const ids = {}
 const auth = name => ({ Authorization: `Bearer ${tokens[name]}` })

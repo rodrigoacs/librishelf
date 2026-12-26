@@ -1,13 +1,13 @@
 import * as push from './pushService.js'
 import fs from 'fs/promises'
 import path from 'path'
-import sharp from 'sharp'
 import { db } from '../database/connection.js'
 import { COLLECTION_QUERIES as q } from '../database/queries.js'
+import { lockUser } from '../repositories/authRepository.js'
 import UPLOAD_DIR from '../config/uploadDir.js'
 import { enqueue } from '../jobs/queue.js'
 import * as entitlementService from './entitlementService.js'
-import { isValidImage } from '../utils/imageProcessor.js'
+import { openImage } from '../utils/imageProcessor.js'
 import { httpError } from '../utils/httpError.js'
 import STATUS from '../utils/statusCodes.js'
 import logger from '../utils/logger.js'
@@ -313,10 +313,9 @@ export const photoPath = (userId, bookId, photoId, size) => path.join(userDir(us
 
 export async function addPhoto(userId, bookId, file) {
   if (!file?.buffer) throw bad('Envie uma imagem.', 'IMAGE_REQUIRED')
-  if (!(await isValidImage(file.buffer))) throw bad('Arquivo enviado não é uma imagem válida.', 'IMAGE_INVALID')
 
   // Gira pela orientação da câmera e tira os metadados (EXIF, GPS) antes de gravar
-  const base = sharp(file.buffer).rotate()
+  const base = (await openImage(file.buffer)).rotate()
   const [lg, sm] = await Promise.all([PHOTO_SIZES.lg, PHOTO_SIZES.sm].map(max =>
     base.clone().resize({ width: max, height: max, fit: 'inside', withoutEnlargement: true })
       .jpeg({ quality: PHOTO_QUALITY, mozjpeg: true }).toBuffer({ resolveWithObject: true })))
@@ -327,7 +326,8 @@ export async function addPhoto(userId, bookId, file) {
   try {
     await client.query('BEGIN')
     await ownedBook(bookId, userId, client)
-    await client.query(q.LOCK_USER, [userId])
+    // Trava a conta enquanto confere a cota (dois envios juntos não passam do limite)
+    await lockUser(userId, client)
     const { rows: [counts] } = await client.query(q.PHOTO_COUNTS, [userId, bookId])
     if (counts.total >= quota.perAccount) {
       throw httpError(`Você chegou ao limite de ${quota.perAccount} fotos de exemplar.`, STATUS.CONFLICT, 'COPY_PHOTO_QUOTA', { max: quota.perAccount })
@@ -355,7 +355,7 @@ export async function addPhoto(userId, bookId, file) {
 }
 
 export async function photoFile(userId, bookId, photoId, size) {
-  if (!PHOTO_SIZES[size]) throw httpError('Foto não encontrada.', STATUS.NOT_FOUND, 'PHOTO_NOT_FOUND')
+  if (!Object.hasOwn(PHOTO_SIZES, size)) throw httpError('Foto não encontrada.', STATUS.NOT_FOUND, 'PHOTO_NOT_FOUND')
   const { rows: [row] } = await db.query(q.PHOTO, [photoId, bookId, userId])
   if (!row) throw httpError('Foto não encontrada.', STATUS.NOT_FOUND, 'PHOTO_NOT_FOUND')
   return photoPath(userId, bookId, photoId, size)

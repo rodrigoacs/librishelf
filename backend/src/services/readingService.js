@@ -171,7 +171,7 @@ export async function batchStatus(ids, rawStatus, rawDate) {
  * Com leitura em andamento não mexe: concluir é pelo status (o formulário
  * manda o status logo depois), e a data que vem é a da leitura anterior.
  */
-export async function applyFormReadDate(bookId, readDate, { clear = false } = {}) {
+export async function applyFormReadDate(bookId, readDate, { clear = false } = {}, outer = null) {
   await readingRepository.withTransaction(async client => {
     await readingRepository.lockBook(client, bookId)
     if (readDate && !(await readingRepository.getOpen(client, bookId))) {
@@ -182,21 +182,21 @@ export async function applyFormReadDate(bookId, readDate, { clear = false } = {}
       await readingRepository.removeFinished(client, bookId)
     }
     await readingRepository.sync(client, bookId)
-  })
+  }, outer)
 }
 
 /**
  * Importação (CSV): uma leitura concluída por data e, se "Lendo", a leitura em
  * andamento; "Quero ler" sem leituras fica como "Quero ler".
  */
-export async function importReadings(bookId, { status, finishedDates = [], startedOn = null }) {
+export async function importReadings(bookId, { status, finishedDates = [], startedOn = null }, outer = null) {
   await readingRepository.withTransaction(async client => {
     await readingRepository.lockBook(client, bookId)
     for (const date of finishedDates) await readingRepository.insert(client, bookId, { finishedOn: date })
     if (status === 'reading') await readingRepository.insert(client, bookId, { startedOn: startedOn || today() })
     if (status === 'want' && finishedDates.length === 0) await readingRepository.setWant(client, bookId, true)
     await readingRepository.sync(client, bookId)
-  })
+  }, outer)
 }
 
 // Histórico

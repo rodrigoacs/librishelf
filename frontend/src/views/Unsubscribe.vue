@@ -53,6 +53,7 @@ import AppButton from '../components/ui/AppButton.vue'
 import AuthLayout from '../components/AuthLayout.vue'
 import api from '../services/api.js'
 import { updateUser } from '../services/session.js'
+import { linkToken } from '../utils/linkToken.js'
 
 /**
  * Link "Descadastrar com um clique" do e-mail de avisos: descadastra ao abrir
@@ -97,7 +98,7 @@ async function undo() {
 }
 
 onMounted(async () => {
-  token = String(route.query.token || '')
+  token = linkToken(route)
   // Tira o token da barra de endereço/histórico.
   router.replace({ query: {} })
 

@@ -16,9 +16,9 @@ const auth = user => ({ Authorization: `Bearer ${tokens[user]}` })
 const ids = {}
 
 async function signUp(name, { verify = true, privacy } = {}) {
-  await request(app).post('/auth/register').send({ acceptTerms: true, username: name, password: 'senha12345', email: `${name}@example.com` })
+  await request(app).post('/auth/register').send({ acceptTerms: true, username: name, password: 'estante-7391', email: `${name}@example.com` })
   if (verify) await confirmEmail(name)
-  tokens[name] = tokenFrom(await request(app).post('/auth/login').send({ username: name, password: 'senha12345' }))
+  tokens[name] = tokenFrom(await request(app).post('/auth/login').send({ username: name, password: 'estante-7391' }))
   if (privacy) await request(app).patch('/auth/me/visibility').set(auth(name)).send(privacy)
   ids[name] = (await db.query('SELECT id FROM librishelf.users WHERE name = $1', [name])).rows[0].id
 }
@@ -160,7 +160,7 @@ describe('Denunciar e moderar', () => {
     const mail = testOutbox().find(m => m.to === 'moderacao@example.com')
     expect(mail.subject).toBe('Foto de perfil denunciada: ana')
     expect(mail.text).toContain('Ofensiva ou imprópria')
-    expect(mail.text).toMatch(/\/moderation\?avatar=/)
+    expect(mail.text).toMatch(/\/moderation#avatar=/)
   })
 
   it('três contas confiáveis ocultam a foto até a revisão; o link de moderação mostra e decide', async () => {
@@ -175,11 +175,11 @@ describe('Denunciar e moderar', () => {
     const mail = testOutbox().find(m => m.subject.startsWith('[Oculta]'))
     const token = decodeURIComponent(mail.text.match(/avatar=([^\s]+)/)[1])
 
-    const view = await request(app).get('/moderation/avatar').query({ token })
+    const view = await request(app).get('/moderation/avatar').set('X-Link-Token', token)
     expect(view.body.avatar).toMatchObject({ username: 'ana', hidden: true, hiddenReason: 'reports' })
     expect(view.body.reports).toHaveLength(3)
     expect(view.body.reports[0].reporter).toBeUndefined()
-    expect((await request(app).get('/moderation/avatar/image').query({ token })).statusCode).toBe(200)
+    expect((await request(app).get('/moderation/avatar/image').set('X-Link-Token', token)).statusCode).toBe(200)
 
     const queue = await avatarService.queue('hidden')
     expect(queue.map(item => item.username)).toEqual(['ana'])
@@ -217,7 +217,7 @@ describe('Conta', () => {
   it('excluir a conta apaga a foto', async () => {
     await upload('eva', await photo())
     expect(fs.existsSync(path.join(AVATAR_DIR, `${ids.eva}-sm.jpg`))).toBe(true)
-    expect((await request(app).delete('/auth/me').set(auth('eva')).send({ password: 'senha12345' })).statusCode).toBe(204)
+    expect((await request(app).delete('/auth/me').set(auth('eva')).send({ password: 'estante-7391' })).statusCode).toBe(204)
     expect(fs.existsSync(path.join(AVATAR_DIR, `${ids.eva}-sm.jpg`))).toBe(false)
   })
 })

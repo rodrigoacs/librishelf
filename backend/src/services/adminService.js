@@ -412,7 +412,7 @@ async function targetUser(adminId, id) {
 
 /** POST /admin/users/:id/suspend — { password, reason }. */
 export async function suspend(adminId, id, { password, reason } = {}) {
-  await verifyCurrentPassword(adminId, password)
+  await verifyCurrentPassword(adminId, password, { event: 'admin.failed' })
   const text = typeof reason === 'string' ? reason.trim() : ''
   if (text.length < 3 || text.length > MAX_REASON) {
     throw httpError('Explique o motivo (de 3 a 500 caracteres).', STATUS.BAD_REQUEST, 'FIELD_INVALID', { field: 'reason', min: 3, max: MAX_REASON })
@@ -426,7 +426,7 @@ export async function suspend(adminId, id, { password, reason } = {}) {
 
 /** POST /admin/users/:id/reactivate — { password }. */
 export async function reactivate(adminId, id, { password } = {}) {
-  await verifyCurrentPassword(adminId, password)
+  await verifyCurrentPassword(adminId, password, { event: 'admin.failed' })
   await targetUser(adminId, id)
   const { rows } = await db.query(q.REACTIVATE, [id])
   if (!rows[0]) throw httpError('Esta conta não está suspensa.', STATUS.CONFLICT, 'ACCOUNT_NOT_SUSPENDED')

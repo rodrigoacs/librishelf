@@ -4,10 +4,11 @@ import app from '../../app.js'
 import { db } from '../../database/connection.js'
 import { tokenFrom } from '../helpers/authToken.js'
 import { confirmEmail } from '../helpers/confirmEmail.js'
+import { waitFor } from '../helpers/waitFor.js'
 import { clearDatabase, closeDatabase } from '../../utils/db.js'
 import { purposeKey } from '../../utils/keys.js'
 
-const PASSWORD = 'senha12345'
+const PASSWORD = 'estante-7391'
 const register = (username, email) => request(app).post('/auth/register').send({ acceptTerms: true, username, email, password: PASSWORD })
 const login = username => request(app).post('/auth/login').send({ username, password: PASSWORD })
 const me = token => request(app).get('/auth/me').set('Authorization', `Bearer ${token}`)
@@ -63,8 +64,9 @@ describe('A2 · usuário e e-mail sem diferenciar maiúsculas', () => {
   it('esqueci minha senha acha a conta com o e-mail em outra caixa', async () => {
     const res = await request(app).post('/auth/password/forgot').send({ email: 'Demo@Exemplo.test' })
     expect(res.statusCode).toBe(200)
-    const { rows } = await db.query("SELECT count(*)::int AS n FROM librishelf.user_tokens t JOIN librishelf.users u ON u.id = t.user_id WHERE u.name = 'demo' AND t.purpose = 'reset_password'")
-    expect(rows[0].n).toBe(1)
+    // O link é criado depois da resposta
+    const links = await waitFor(async () => (await db.query("SELECT count(*)::int AS n FROM librishelf.user_tokens t JOIN librishelf.users u ON u.id = t.user_id WHERE u.name = 'demo' AND t.purpose = 'reset_password'")).rows[0].n)
+    expect(links).toBe(1)
   })
 })
 
@@ -100,6 +102,19 @@ describe('M1 · sair encerra a sessão no servidor', () => {
     expect(after.statusCode).toBe(401)
     expect(after.body.code).toBe('SESSION_REVOKED')
     expect((await me(second)).statusCode).toBe(200)
+  })
+
+  it('depois de trocar o nome, sair encerra também o token de antes', async () => {
+    expect((await register('nomeantigo', 'nomeantigo@exemplo.test')).statusCode).toBe(201)
+    const before = tokenFrom(await login('nomeantigo'))
+    const renamed = await request(app).patch('/auth/me/username').set('Authorization', `Bearer ${before}`).send({ password: PASSWORD, username: 'nomenovo' })
+    expect(renamed.statusCode).toBe(200)
+    const after = tokenFrom(renamed)
+    expect((await me(after)).body.user.name).toBe('nomenovo')
+
+    await request(app).post('/auth/logout').set('Authorization', `Bearer ${after}`)
+    expect((await me(after)).statusCode).toBe(401)
+    expect((await me(before)).statusCode).toBe(401)
   })
 
   it('logout sem sessão só apaga o cookie', async () => {
@@ -142,5 +157,25 @@ describe('B9 · uma chave por finalidade e algoritmo fixo', () => {
     const { header, payload } = jwt.decode(token, { complete: true })
     expect(header.alg).toBe('HS256')
     expect(typeof payload.jti).toBe('string')
+  })
+})
+
+describe('nome de usuário só com letras latinas', () => {
+  const check = async name => (await request(app).get('/auth/username-available').query({ name })).body
+
+  // 'а' e 'е' cirílicos, alfa grego, 'ı' sem pingo, letra de largura inteira
+  it.each(['m\u0430ria', 'd\u0435mo', '\u03b1na', 'mar\u0131a', '\uff41na', '\u0430dmin'])('recusa o que imita outro nome: %s', async name => {
+    expect(await check(name)).toMatchObject({ available: false, code: 'USERNAME_INVALID' })
+    expect((await register(name, `${Math.random().toString(36).slice(2)}@exemplo.test`)).body.code).toBe('USERNAME_INVALID')
+  })
+
+  it.each(['joão.pedro', 'conceição_1', 'ñandú', 'Łukasz', 'søren', 'straße', 'ana-2'])('aceita %s', async name => {
+    expect(await check(name)).toEqual({ available: true })
+  })
+
+  it('quem já tinha outro tipo de letra continua entrando', async () => {
+    await register('temporario', 'temporario@exemplo.test')
+    await db.query("UPDATE librishelf.users SET name = '\u0430\u043d\u043d\u0430' WHERE name = 'temporario'")
+    expect((await login('\u0430\u043d\u043d\u0430')).statusCode).toBe(200)
   })
 })

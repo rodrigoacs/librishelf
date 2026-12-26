@@ -29,7 +29,7 @@ router.get('/session', (req, res) => {
 
 router.post('/unlock', sensitiveLimiter, async (req, res) => {
   try {
-    await verifyCurrentPassword(req.user.id, req.body?.password)
+    await verifyCurrentPassword(req.user.id, req.body?.password, { event: 'admin.failed', ip: req.ip })
     const until = setUnlockCookie(res, req.user.id)
     await adminService.logUnlock(req.user.id)
     res.status(STATUS.OK).json({ unlocked: true, until })

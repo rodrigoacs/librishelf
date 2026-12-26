@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test'
-import { linkIn, waitForMail } from './mail.js'
+import { linkIn, tokenIn, waitForMail } from './mail.js'
 
 let sequence = 0
 
@@ -30,7 +30,7 @@ export async function createAccount(api, { prefix = 'e2e', verified = true, onbo
 
   if (verified) {
     const mail = await waitForMail(api, user.email, /Confirme seu e-mail/)
-    const token = linkIn(mail, '/verify-email').searchParams.get('token')
+    const token = tokenIn(linkIn(mail, '/verify-email'))
     expect((await api.post('/api/auth/email/verify', { data: { token } })).ok()).toBeTruthy()
   }
 

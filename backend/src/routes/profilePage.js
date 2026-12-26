@@ -26,7 +26,7 @@ const handle = (message, fn) => async (req, res) => {
   }
 }
 
-router.post('/u/:username/bio/report', reportLimiter, authenticateToken,
+router.post('/u/:username/bio/report', authenticateToken, reportLimiter,
   handle('Erro ao denunciar apresentação', req => profilePageService.reportBio(req.params.username, req.user.id, req.body ?? {})))
 
 router.use(authenticateToken)

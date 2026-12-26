@@ -7,7 +7,7 @@ import { clearDatabase, closeDatabase } from '../../utils/db.js'
 import { testOutbox } from '../../services/mailService.js'
 import * as vanguarda from '../../services/vanguardaService.js'
 
-const PASSWORD = 'senha12345'
+const PASSWORD = 'estante-7391'
 const tokens = {}
 const ids = {}
 const auth = name => ({ Authorization: `Bearer ${tokens[name]}` })
@@ -43,7 +43,7 @@ const me = async name => (await request(app).get('/auth/me').set(auth(name))).bo
 
 function verifyToken(email) {
   const mail = [...testOutbox()].reverse().find(m => m.to === email && m.text.includes('/verify-email'))
-  return mail.text.match(/\/verify-email\?token=([A-Za-z0-9_-]+)/)[1]
+  return mail.text.match(/\/verify-email#token=([A-Za-z0-9_-]+)/)[1]
 }
 
 beforeAll(clearDatabase)

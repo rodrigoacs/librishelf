@@ -13,9 +13,9 @@ const ids = {}
 const call = (who, method, path) => request(app)[method](path).set({ Authorization: `Bearer ${tokens[who]}` })
 
 async function signUp(name, { verified = true, privacy } = {}) {
-  await request(app).post('/auth/register').send({ acceptTerms: true, username: name, password: 'senha12345', email: `${name}@example.com` })
+  await request(app).post('/auth/register').send({ acceptTerms: true, username: name, password: 'estante-7391', email: `${name}@example.com` })
   if (verified) await confirmEmail(name)
-  tokens[name] = tokenFrom(await request(app).post('/auth/login').send({ username: name, password: 'senha12345' }))
+  tokens[name] = tokenFrom(await request(app).post('/auth/login').send({ username: name, password: 'estante-7391' }))
   ids[name] = (await db.query('SELECT id FROM librishelf.users WHERE name = $1', [name])).rows[0].id
   if (privacy) await call(name, 'patch', '/auth/me/visibility').send(privacy)
 }

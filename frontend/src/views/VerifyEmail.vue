@@ -49,6 +49,7 @@ import AppButton from '../components/ui/AppButton.vue'
 import AuthLayout from '../components/AuthLayout.vue'
 import api from '../services/api.js'
 import { isAuthenticated, loadSession, updateUser } from '../services/session.js'
+import { linkToken } from '../utils/linkToken.js'
 
 const { t, locale } = useI18n()
 const toast = useToast()
@@ -84,7 +85,7 @@ async function resend() {
 }
 
 onMounted(async () => {
-  const token = String(route.query.token || '')
+  const token = linkToken(route)
   // Tira o token da barra de endereço/histórico.
   router.replace({ query: {} })
 

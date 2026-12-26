@@ -15,9 +15,9 @@ const tokens = {}
 const auth = user => ({ Authorization: `Bearer ${tokens[user]}` })
 
 async function signUp(name) {
-  await request(app).post('/auth/register').send({ acceptTerms: true, username: name, password: 'senha12345', email: `${name}@example.com` })
+  await request(app).post('/auth/register').send({ acceptTerms: true, username: name, password: 'estante-7391', email: `${name}@example.com` })
   await confirmEmail(name)
-  const res = await request(app).post('/auth/login').send({ username: name, password: 'senha12345' })
+  const res = await request(app).post('/auth/login').send({ username: name, password: 'estante-7391' })
   tokens[name] = tokenFrom(res)
 }
 
@@ -460,7 +460,7 @@ describe('Seguir com aprovação e feed', () => {
     await follow('caio', 'bia')
     await request(app).post('/social/requests/caio/accept').set(auth('bia'))
 
-    const del = await request(app).delete('/auth/me').set(auth('caio')).send({ password: 'senha12345' })
+    const del = await request(app).delete('/auth/me').set(auth('caio')).send({ password: 'estante-7391' })
     expect(del.statusCode).toBe(204)
 
     const conn = await request(app).get('/social/connections').set(auth('bia'))

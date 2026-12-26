@@ -1,4 +1,4 @@
-import { resolvePagination, DEFAULT_PAGE, DEFAULT_LIMIT, MAX_LIMIT } from '../../utils/pagination.js'
+import { resolvePagination, DEFAULT_PAGE, DEFAULT_LIMIT, MAX_LIMIT, MAX_PAGE } from '../../utils/pagination.js'
 
 describe('resolvePagination', () => {
   it('usa os defaults quando page/limit não são informados', () => {
@@ -40,6 +40,10 @@ describe('resolvePagination', () => {
     const result = resolvePagination('1', '999999999')
 
     expect(result.limit).toBe(MAX_LIMIT)
+  })
+
+  it('trava a página no teto: o offset cabe no banco', () => {
+    expect(resolvePagination('99999999999999999999', '100')).toEqual({ page: MAX_PAGE, limit: 100, offset: (MAX_PAGE - 1) * 100 })
   })
 
   it('não deixa o offset ficar negativo mesmo com page negativo/zero', () => {

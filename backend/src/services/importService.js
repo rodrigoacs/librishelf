@@ -3,10 +3,10 @@ import { IMPORT_QUERIES as q, DATA_QUERIES } from '../database/queries.js'
 import * as libraryRepository from '../repositories/libraryRepository.js'
 import * as vanguardaService from './vanguardaService.js'
 import * as openLibrary from './openLibraryService.js'
-import { fromGoodreads, fromLibrishelf, detectFormat, insertImportedBook, keyOf, MAX_IMPORT_ROWS } from './dataService.js'
+import { fromGoodreads, fromLibrishelf, detectFormat, insertImportedBook, keyOf, readRecords } from './dataService.js'
 import { enqueue } from '../jobs/queue.js'
 import { PermanentJobError } from '../jobs/errors.js'
-import { csvToObjects, sniffDelimiter } from '../utils/csv.js'
+import { readHeader, sniffDelimiter } from '../utils/csv.js'
 import { saveBookCover } from '../utils/imageProcessor.js'
 import { normalizeIsbn13 } from '../utils/isbn.js'
 import { httpError } from '../utils/httpError.js'
@@ -201,25 +201,17 @@ export function fromGeneric(record, mapping) {
 /** CSV → { format, headers, records } (genérico se não for Goodreads nem Librishelf) */
 export function readFile(content) {
   const text = String(content ?? '')
-  const comma = csvToObjects(text)
-  const known = detectFormat(comma.headers)
-  if (known) return { format: known, headers: comma.headers, records: comma.records }
-  const delimiter = sniffDelimiter(text)
-  const parsed = delimiter === ',' ? comma : csvToObjects(text, { delimiter })
-  return { format: 'generic', headers: parsed.headers, records: parsed.records }
+  const comma = readHeader(text)
+  const known = detectFormat(comma)
+  const delimiter = known ? ',' : sniffDelimiter(text)
+  const headers = delimiter === ',' ? comma : readHeader(text, { delimiter })
+  return { format: known ?? 'generic', headers, records: readRecords(text, headers, { delimiter }) }
 }
 
 function toBook(format, record, mapping) {
   if (format === 'goodreads') return fromGoodreads(record)
   if (format === 'librishelf') return fromLibrishelf(record)
   return fromGeneric(record, mapping)
-}
-
-function checkSize(records) {
-  if (records.length === 0) throw httpError('O arquivo não tem nenhum livro.', STATUS.BAD_REQUEST, 'CSV_EMPTY')
-  if (records.length > MAX_IMPORT_ROWS) {
-    throw httpError(`O arquivo tem ${records.length} livros; o limite por importação é ${MAX_IMPORT_ROWS}.`, STATUS.BAD_REQUEST, 'CSV_TOO_MANY', { count: records.length, max: MAX_IMPORT_ROWS })
-  }
 }
 
 // Prévia
@@ -296,8 +288,6 @@ export async function createDraft(userId, file) {
   if (!file?.buffer?.length) throw httpError('Envie o arquivo CSV.', STATUS.BAD_REQUEST, 'CSV_REQUIRED')
   const content = file.buffer.toString('utf8')
   const { format, headers, records } = readFile(content)
-  if (headers.length === 0) throw httpError('O arquivo não tem nenhum livro.', STATUS.BAD_REQUEST, 'CSV_EMPTY')
-  checkSize(records)
 
   const mapping = format === 'generic' ? suggestMapping(headers) : null
   const filename = String(file.originalname || '').slice(0, 255) || null
@@ -373,7 +363,6 @@ export async function runImport(importId) {
   let parsed
   try {
     parsed = readFile(row.content)
-    checkSize(parsed.records)
   } catch (error) {
     await db.query(q.FAIL, [importId, JSON.stringify([{ line: null, title: null, reason: error.message }])])
     throw new PermanentJobError(`Importação ${importId}: ${error.message}`)

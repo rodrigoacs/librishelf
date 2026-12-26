@@ -88,7 +88,7 @@ export async function userBilling(userId) {
 
 /** POST /admin/users/:id/pro — { kind, days, note } (days ignorado no vitalício) */
 export async function grant(adminId, userId, { kind, days, note } = {}) {
-  const rule = GRANT_KINDS[kind]
+  const rule = Object.hasOwn(GRANT_KINDS, String(kind)) ? GRANT_KINDS[kind] : null
   if (!rule) throw httpError('Tipo de Pro inválido.', STATUS.BAD_REQUEST, 'PRO_GRANT_KIND_INVALID')
 
   let period = null

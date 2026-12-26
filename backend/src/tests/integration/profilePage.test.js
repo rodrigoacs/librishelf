@@ -6,7 +6,7 @@ import { tokenFrom } from '../helpers/authToken.js'
 import { clearDatabase, closeDatabase } from '../../utils/db.js'
 
 // Página pública (pacote 33): apresentação, favoritos, lendo agora, tema do dono.
-const PASSWORD = 'senha12345'
+const PASSWORD = 'estante-7391'
 const tokens = {}
 const ids = {}
 const auth = name => ({ Authorization: `Bearer ${tokens[name]}` })

@@ -128,28 +128,35 @@ export async function create(userId, body) {
   const { starter } = body
   if (starter !== undefined && !Object.hasOwn(STARTERS, String(starter))) throw invalid('starter')
   const input = listInput({ ...STARTERS[starter], ...body })
-  const { rows: [{ total }] } = await db.query(q.COUNT_OF_OWNER, [userId])
-  if (total >= MAX_LISTS) {
-    throw httpError(`Você pode ter no máximo ${MAX_LISTS} listas.`, STATUS.BAD_REQUEST, 'LIST_LIMIT', { max: MAX_LISTS })
-  }
   const values = [userId, input.title, input.description, input.isPublic, input.ranked]
-  if (starter) return getOwn(await createFrom(starter, userId, values), userId)
-  const { rows: [{ id }] } = await db.query(q.CREATE, values)
 
-  // Já com um livro (criar a lista a partir do livro aberto)
-  if (body.bookId !== undefined) await addItem(id, userId, body.bookId)
-  return getOwn(id, userId)
-}
-
-/** Lista e livros na mesma transação: ou nasce completa, ou não nasce. */
-function createFrom(starter, userId, values) {
-  return transaction(async client => {
-    const { rows } = await client.query(q.STARTER_IDS[starter], starterParams(starter, userId))
-    if (!rows.length) throw httpError('Nenhum livro da sua estante entra nesta lista.', STATUS.BAD_REQUEST, 'LIST_STARTER_EMPTY')
+  // Lista e livros na mesma transação: ou nasce completa, ou não nasce
+  const listId = await withLockedUser(userId, async client => {
+    const { rows: [{ total }] } = await client.query(q.COUNT_OF_OWNER, [userId])
+    if (total >= MAX_LISTS) {
+      throw httpError(`Você pode ter no máximo ${MAX_LISTS} listas.`, STATUS.BAD_REQUEST, 'LIST_LIMIT', { max: MAX_LISTS })
+    }
+    if (starter) return createFrom(starter, userId, values, client)
     const { rows: [{ id }] } = await client.query(q.CREATE, values)
-    await client.query(q.ADD_ITEMS, [id, rows.map(row => row.id)])
+    // Já com um livro (criar a lista a partir do livro aberto)
+    if (body.bookId !== undefined) await insertItem(id, userId, body.bookId, client)
     return id
   })
+  return getOwn(listId, userId)
+}
+
+/** Trava a conta enquanto confere um limite e grava: pedidos juntos não passam dele. */
+const withLockedUser = (userId, work) => transaction(async client => {
+  await authRepository.lockUser(userId, client)
+  return work(client)
+})
+
+async function createFrom(starter, userId, values, client) {
+  const { rows } = await client.query(q.STARTER_IDS[starter], starterParams(starter, userId))
+  if (!rows.length) throw httpError('Nenhum livro da sua estante entra nesta lista.', STATUS.BAD_REQUEST, 'LIST_STARTER_EMPTY')
+  const { rows: [{ id }] } = await client.query(q.CREATE, values)
+  await client.query(q.ADD_ITEMS, [id, rows.map(row => row.id)])
+  return id
 }
 
 export async function getOwn(listId, userId) {
@@ -177,16 +184,20 @@ function bookIdOf(value) {
 /** POST /lists/:id/items — { bookId }: livro da própria estante, no fim. */
 export async function addItem(listId, userId, rawBookId) {
   await ownList(listId, userId)
+  return withLockedUser(userId, client => insertItem(listId, userId, rawBookId, client))
+}
+
+async function insertItem(listId, userId, rawBookId, client) {
   const bookId = bookIdOf(rawBookId)
-  const owner = await libraryRepository.getBookOwner(bookId)
+  const owner = await libraryRepository.getBookOwner(bookId, client)
   if (!owner || owner.user_id !== userId) throw httpError('Livro não encontrado.', STATUS.NOT_FOUND, 'BOOK_NOT_FOUND')
 
-  const { rows: [{ total }] } = await db.query(q.COUNT_ITEMS, [listId])
+  const { rows: [{ total }] } = await client.query(q.COUNT_ITEMS, [listId])
   if (total >= MAX_ITEMS) {
     throw httpError(`Uma lista pode ter no máximo ${MAX_ITEMS} livros.`, STATUS.BAD_REQUEST, 'LIST_FULL', { max: MAX_ITEMS })
   }
-  const { rows } = await db.query(q.ADD_ITEM, [listId, bookId])
-  if (rows[0]) await db.query(q.TOUCH, [listId])
+  const { rows } = await client.query(q.ADD_ITEM, [listId, bookId])
+  if (rows[0]) await client.query(q.TOUCH, [listId])
   return { added: Boolean(rows[0]) }
 }
 

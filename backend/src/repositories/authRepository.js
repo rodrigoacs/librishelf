@@ -1,5 +1,6 @@
 import { db } from "../database/connection.js"
-import { AUTH_QUERIES as q } from "../database/queries.js"
+import { AUTH_QUERIES as q, TOKEN_QUERIES } from "../database/queries.js"
+import { transaction } from "./proGrantRepository.js"
 
 async function getUserByLogin(login) {
   const result = await db.query(q.FIND_USER_FOR_LOGIN, [login])
@@ -46,9 +47,20 @@ async function getUserByEmail(email) {
   return result.rows[0] || null
 }
 
-async function markEmailVerified(id) {
-  const result = await db.query(q.MARK_EMAIL_VERIFIED, [id])
+/** Para quem e em que idioma mandar um aviso da conta. */
+async function getMailTarget(id) {
+  const { rows } = await db.query(q.MAIL_TARGET, [id])
+  return rows[0] ?? null
+}
+
+async function markEmailVerified(id, client = db) {
+  const result = await client.query(q.MARK_EMAIL_VERIFIED, [id])
   return result.rows[0] || null
+}
+
+/** Dentro de transação: trava a linha da conta até o COMMIT. */
+async function lockUser(id, client) {
+  await client.query(q.LOCK_USER, [id])
 }
 
 /** Cria a conta já com o aceite dos termos na versão `termsVersion`. */
@@ -62,8 +74,8 @@ async function createUser(username, hashedPassword, email, termsVersion, utm = {
 }
 
 /** changedAt: relógio da API, comparado com o iat dos tokens (middlewares/auth.js). */
-async function updatePassword(id, hashedPassword, changedAt = new Date()) {
-  const result = await db.query(q.UPDATE_PASSWORD, [id, hashedPassword, changedAt])
+async function updatePassword(id, hashedPassword, { changedAt = new Date(), client = db } = {}) {
+  const result = await client.query(q.UPDATE_PASSWORD, [id, hashedPassword, changedAt])
   return result.rows[0] || null
 }
 
@@ -104,9 +116,16 @@ async function isNameTaken(name, exceptId) {
   return result.rowCount > 0
 }
 
+/**
+ * Troca o e-mail e apaga os links pendentes (senha e confirmação): eles foram
+ * para a caixa antiga e não provam nada sobre a nova.
+ */
 async function updateEmail(id, email) {
-  const result = await db.query(q.UPDATE_EMAIL, [id, email])
-  return result.rows[0] ?? null
+  return transaction(async (client) => {
+    const { rows } = await client.query(q.UPDATE_EMAIL, [id, email])
+    await client.query(TOKEN_QUERIES.DELETE_ALL_UNUSED, [id])
+    return rows[0] ?? null
+  })
 }
 
 async function updateName(id, name) {
@@ -125,6 +144,8 @@ export {
   markSeen,
   getUserById,
   getUserByEmail,
+  getMailTarget,
+  lockUser,
   markEmailVerified,
   getSessionById,
   revokeSession,

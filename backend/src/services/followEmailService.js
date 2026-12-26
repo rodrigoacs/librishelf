@@ -43,7 +43,7 @@ export function unsubscribeUrls(userId) {
   const token = encodeURIComponent(signId(UNSUBSCRIBE_PURPOSE, userId))
   return {
     // Página do app (link no corpo do e-mail)
-    page: `${siteUrl()}/unsubscribe?token=${token}`,
+    page: `${siteUrl()}/unsubscribe#token=${token}`,
     // Endpoint do descadastro de um clique (cabeçalho List-Unsubscribe)
     oneClick: `${siteUrl()}/api/email/unsubscribe?token=${token}`
   }

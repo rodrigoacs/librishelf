@@ -18,9 +18,9 @@ const prefs = (user, body) => request(app).patch('/auth/me/notifications').set(a
 const follow = (who, whom) => request(app).post(`/social/follow/${whom}`).set(auth(who))
 
 async function signUp(name, { verified = true } = {}) {
-  await request(app).post('/auth/register').send({ acceptTerms: true, username: name, password: 'senha12345', email: `${name}@example.com` })
+  await request(app).post('/auth/register').send({ acceptTerms: true, username: name, password: 'estante-7391', email: `${name}@example.com` })
   if (verified) await confirmEmail(name)
-  tokens[name] = tokenFrom(await request(app).post('/auth/login').send({ username: name, password: 'senha12345' }))
+  tokens[name] = tokenFrom(await request(app).post('/auth/login').send({ username: name, password: 'estante-7391' }))
   const { rows } = await db.query('SELECT id FROM librishelf.users WHERE name = $1', [name])
   ids[name] = rows[0].id
   // Aceita seguidores
@@ -70,7 +70,7 @@ describe('Pedido para seguir', () => {
     expect(mail.text).toContain('/community?tab=requests')
     expect(mail.headers).toEqual({ 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' })
     expect(mail.list.unsubscribe).toMatch(/\/api\/email\/unsubscribe\?token=\d+\.[A-Za-z0-9_-]{32}$/)
-    expect(mail.text).toMatch(/\/unsubscribe\?token=/)
+    expect(mail.text).toMatch(/\/unsubscribe#token=/)
     // A fila é limpa logo depois do envio, também fora da resposta
     expect(await waitFor(async () => (await queueOf('ana')).length === 0)).toBe(true)
   })

@@ -19,9 +19,9 @@ const visibility = (who, data) => call(who, 'patch', '/auth/me/visibility').send
 beforeAll(async () => {
   await clearDatabase()
   for (const name of ['ana', 'bia', 'caio', 'privado', 'leitor']) {
-    await request(app).post('/auth/register').send({ acceptTerms: true, username: name, password: 'senha12345', email: `${name}@example.com` })
+    await request(app).post('/auth/register').send({ acceptTerms: true, username: name, password: 'estante-7391', email: `${name}@example.com` })
     await confirmEmail(name)
-    tokens[name] = tokenFrom(await request(app).post('/auth/login').send({ username: name, password: 'senha12345' }))
+    tokens[name] = tokenFrom(await request(app).post('/auth/login').send({ username: name, password: 'estante-7391' }))
     if (name === 'leitor') continue
     const res = await call(name, 'post', '/library').field({ title: name === 'caio' ? 'DUNA (capa dura)' : 'Duna', authors: 'Frank Herbert', isbn: ISBN })
     books[name] = res.body.bookId

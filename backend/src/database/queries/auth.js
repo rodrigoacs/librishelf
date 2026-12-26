@@ -28,8 +28,11 @@ export const AUTH_QUERIES = {
     FROM librishelf.users
     WHERE lower(email) = lower($1) AND is_active IS NOT FALSE
   `,
+  MAIL_TARGET: 'SELECT name, email, email_locale FROM librishelf.users WHERE id = $1',
   EMAIL_TAKEN: 'SELECT 1 FROM librishelf.users WHERE lower(email) = lower($1) AND id <> $2',
   NAME_TAKEN: 'SELECT 1 FROM librishelf.users WHERE lower(name) = lower($1) AND id <> $2',
+  // Trava a conta até o COMMIT: trocas simultâneas esperam a vez
+  LOCK_USER: 'SELECT id FROM librishelf.users WHERE id = $1 FOR UPDATE',
   // E-mail novo começa sem confirmação.
   UPDATE_EMAIL: `
     UPDATE librishelf.users SET email = $2, email_verified_at = NULL, updated_at = now()
@@ -108,6 +111,11 @@ export const AUTH_QUERIES = {
 
 export const TOKEN_QUERIES = {
   DELETE_UNUSED: 'DELETE FROM librishelf.user_tokens WHERE user_id = $1 AND purpose = $2 AND used_at IS NULL',
+  DELETE_ALL_UNUSED: 'DELETE FROM librishelf.user_tokens WHERE user_id = $1 AND used_at IS NULL',
+  FIND_OWNER: `
+    SELECT user_id FROM librishelf.user_tokens
+    WHERE token_hash = $1 AND purpose = $2 AND used_at IS NULL AND expires_at > now()
+  `,
   INSERT: `
     INSERT INTO librishelf.user_tokens (user_id, purpose, token_hash, expires_at)
     VALUES ($1, $2, $3, $4)

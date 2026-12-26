@@ -67,6 +67,7 @@ import AppButton from '../components/ui/AppButton.vue'
 import AuthLayout from '../components/AuthLayout.vue'
 import api from '../services/api.js'
 import { clearSession } from '../services/session.js'
+import { linkToken } from '../utils/linkToken.js'
 import { isWeakPassword } from '../utils/password.js'
 
 const { t } = useI18n()
@@ -74,7 +75,7 @@ const toast = useToast()
 const route = useRoute()
 const router = useRouter()
 
-const token = computed(() => String(route.query.token || ''))
+const token = computed(() => linkToken(route))
 const missingToken = computed(() => token.value.length < 20)
 
 const password = ref('')

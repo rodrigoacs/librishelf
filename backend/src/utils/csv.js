@@ -9,13 +9,22 @@
  */
 export const DELIMITERS = [',', ';', '\t']
 
-/** Texto CSV → lista de linhas (cada linha é uma lista de campos). */
-export function parseCsv(text, { delimiter = ',' } = {}) {
+/**
+ * Percorre o CSV chamando onRow(campos) em cada linha com algum conteúdo
+ * (linhas em branco e o fim do arquivo não contam). `false` encerra a leitura.
+ */
+function eachRow(text, { delimiter = ',' }, onRow) {
   const input = String(text).replace(/^﻿/, '')
-  const rows = []
   let row = []
   let field = ''
   let inQuotes = false
+  const endRow = () => {
+    row.push(field)
+    const cells = row
+    row = []
+    field = ''
+    return cells.some(cell => cell.trim() !== '') ? onRow(cells) : undefined
+  }
 
   for (let i = 0; i < input.length; i++) {
     const char = input[i]
@@ -41,22 +50,32 @@ export function parseCsv(text, { delimiter = ',' } = {}) {
       field = ''
     } else if (char === '\n' || char === '\r') {
       if (char === '\r' && input[i + 1] === '\n') i++
-      row.push(field)
-      rows.push(row)
-      row = []
-      field = ''
+      if (endRow() === false) return
     } else {
       field += char
     }
   }
 
-  if (field !== '' || row.length > 0) {
-    row.push(field)
-    rows.push(row)
-  }
+  if (field !== '' || row.length > 0) endRow()
+}
 
-  // Linhas totalmente vazias (fim do arquivo, linhas em branco) não contam.
-  return rows.filter(cells => cells.some(cell => cell.trim() !== ''))
+/** Texto CSV → lista de linhas (cada linha é uma lista de campos). */
+export function parseCsv(text, options = {}) {
+  const rows = []
+  eachRow(text, options, (cells) => { rows.push(cells) })
+  return rows
+}
+
+const trimAll = cells => cells.map(name => name.trim())
+
+/** Nomes das colunas (a primeira linha), sem ler o resto do arquivo. */
+export function readHeader(text, options = {}) {
+  let headers = []
+  eachRow(text, options, (cells) => {
+    headers = trimAll(cells)
+    return false
+  })
+  return headers
 }
 
 /** Separador mais frequente na primeira linha (fora das aspas); vírgula no empate. */
@@ -72,13 +91,24 @@ export function sniffDelimiter(text) {
   return DELIMITERS.reduce((best, d) => (counts[d] > counts[best] ? d : best), ',')
 }
 
-/** Linhas → objetos usando a primeira linha como cabeçalho. */
-export function csvToObjects(text, options = {}) {
-  const [header, ...rows] = parseCsv(text, options)
-  if (!header) return { headers: [], records: [] }
-  const headers = header.map(name => name.trim())
-  const records = rows.map(cells => Object.fromEntries(headers.map((name, i) => [name, cells[i] ?? ''])))
-  return { headers, records }
+/**
+ * Linhas → objetos usando a primeira linha como cabeçalho. O custo é linhas ×
+ * colunas: em arquivo de usuário, confira as colunas antes (readHeader) e passe
+ * maxRows. As linhas além dele entram só na contagem (`total`).
+ */
+export function csvToObjects(text, { maxRows = Infinity, ...options } = {}) {
+  let headers = null
+  let total = 0
+  const records = []
+  eachRow(text, options, (cells) => {
+    if (!headers) {
+      headers = trimAll(cells)
+      return
+    }
+    total++
+    if (total <= maxRows) records.push(Object.fromEntries(headers.map((name, i) => [name, cells[i] ?? ''])))
+  })
+  return { headers: headers ?? [], records, total }
 }
 
 function escapeCell(value) {

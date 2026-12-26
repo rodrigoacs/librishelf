@@ -7,7 +7,7 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { resetPasswordEmail, verifyEmailEmail, emailChangedEmail, followDigestEmail, reviewReportEmail } from '../services/emailTemplates.js'
+import { resetPasswordEmail, verifyEmailEmail, emailChangedEmail, passwordChangedEmail, followDigestEmail, reviewReportEmail } from '../services/emailTemplates.js'
 import { renewalReminderEmail, trialEndingEmail, trialEndedEmail, paymentConfirmedEmail, paymentDeclinedEmail } from '../services/emailTemplates.js'
 import { loanReminderEmail } from '../services/emailTemplates.js'
 import { backupReadyEmail } from '../services/emailTemplates.js'
@@ -20,15 +20,17 @@ const token = 'exemplo_de_token_com_43_caracteres_0123456789'
 const inDays = days => new Date(Date.now() + days * 24 * 60 * 60 * 1000)
 
 const emails = {
-  'verificar-pt': verifyEmailEmail({ name: 'Rodrigo', link: `${base}/verify-email?token=${token}`, locale: 'pt' }),
-  'verificar-en': verifyEmailEmail({ name: 'Rodrigo', link: `${base}/verify-email?token=${token}`, locale: 'en' }),
-  'senha-pt': resetPasswordEmail({ name: 'Rodrigo', link: `${base}/reset-password?token=${token}`, locale: 'pt' }),
-  'senha-en': resetPasswordEmail({ name: 'Rodrigo', link: `${base}/reset-password?token=${token}`, locale: 'en' }),
+  'verificar-pt': verifyEmailEmail({ name: 'Rodrigo', link: `${base}/verify-email#token=${token}`, locale: 'pt' }),
+  'verificar-en': verifyEmailEmail({ name: 'Rodrigo', link: `${base}/verify-email#token=${token}`, locale: 'en' }),
+  'senha-pt': resetPasswordEmail({ name: 'Rodrigo', link: `${base}/reset-password#token=${token}`, locale: 'pt' }),
+  'senha-en': resetPasswordEmail({ name: 'Rodrigo', link: `${base}/reset-password#token=${token}`, locale: 'en' }),
   'email-trocado-pt': emailChangedEmail({ name: 'Rodrigo', link: `${base}/forgot-password`, locale: 'pt', newEmail: 'ro•••@gmail.com' }),
-  'seguidores-1-pt': followDigestEmail({ name: 'Rodrigo', link: `${base}/community?tab=requests`, locale: 'pt', hours: 6, unsubscribe: `${base}/unsubscribe?token=1.${token.slice(0, 32)}`, items: [{ kind: 'request', actor: 'jesteves' }] }),
-  'seguidores-varios-pt': followDigestEmail({ name: 'Rodrigo', link: `${base}/community?tab=requests`, locale: 'pt', hours: 6, unsubscribe: `${base}/unsubscribe?token=1.${token.slice(0, 32)}`, items: [{ kind: 'request', actor: 'jesteves' }, { kind: 'request', actor: 'marina.lê' }, { kind: 'accepted', actor: 'caio_r' }] }),
-  'seguidores-aceito-en': followDigestEmail({ name: 'Rodrigo', link: `${base}/community?tab=following`, locale: 'en', hours: 6, unsubscribe: `${base}/unsubscribe?token=1.${token.slice(0, 32)}`, items: [{ kind: 'accepted', actor: 'jesteves' }] }),
-  'denuncia-pt': reviewReportEmail({ name: 'moderação', link: `${base}/moderation?token=12.${token.slice(0, 32)}`, locale: 'pt', author: 'jesteves', title: 'Silas e o Inverno', excerpt: 'Demorei a engrenar, mas depois não consegui largar.\n\nO final, com a revelação de que o narrador mentia, muda tudo.', reason: 'spoiler', note: 'Conta o final sem marcar como spoiler.', total: 3, hidden: true }),
+  'senha-trocada-pt': passwordChangedEmail({ name: 'Rodrigo', link: `${base}/forgot-password`, locale: 'pt' }),
+  'senha-trocada-en': passwordChangedEmail({ name: 'Rodrigo', link: `${base}/forgot-password`, locale: 'en' }),
+  'seguidores-1-pt': followDigestEmail({ name: 'Rodrigo', link: `${base}/community?tab=requests`, locale: 'pt', hours: 6, unsubscribe: `${base}/unsubscribe#token=1.${token.slice(0, 32)}`, items: [{ kind: 'request', actor: 'jesteves' }] }),
+  'seguidores-varios-pt': followDigestEmail({ name: 'Rodrigo', link: `${base}/community?tab=requests`, locale: 'pt', hours: 6, unsubscribe: `${base}/unsubscribe#token=1.${token.slice(0, 32)}`, items: [{ kind: 'request', actor: 'jesteves' }, { kind: 'request', actor: 'marina.lê' }, { kind: 'accepted', actor: 'caio_r' }] }),
+  'seguidores-aceito-en': followDigestEmail({ name: 'Rodrigo', link: `${base}/community?tab=following`, locale: 'en', hours: 6, unsubscribe: `${base}/unsubscribe#token=1.${token.slice(0, 32)}`, items: [{ kind: 'accepted', actor: 'jesteves' }] }),
+  'denuncia-pt': reviewReportEmail({ name: 'moderação', link: `${base}/moderation#token=12.${token.slice(0, 32)}`, locale: 'pt', author: 'jesteves', title: 'Silas e o Inverno', excerpt: 'Demorei a engrenar, mas depois não consegui largar.\n\nO final, com a revelação de que o narrador mentia, muda tudo.', reason: 'spoiler', note: 'Conta o final sem marcar como spoiler.', total: 3, hidden: true }),
   'renovacao-anual-pt': renewalReminderEmail({ name: 'Rodrigo', link: `${base}/pricing?offer=annual`, locale: 'pt', plan: 'annual', endsAt: inDays(7), amountCents: 4990 }),
   'renovacao-fundador-pt': renewalReminderEmail({ name: 'Rodrigo', link: `${base}/pricing?offer=founder_annual`, locale: 'pt', plan: 'founder_annual', endsAt: inDays(7), amountCents: 3990 }),
   'renovacao-fundador-en': renewalReminderEmail({ name: 'Rodrigo', link: `${base}/pricing?offer=founder_annual`, locale: 'en', plan: 'founder_annual', endsAt: inDays(7), amountCents: 3990 }),

@@ -192,7 +192,7 @@ import api from '../../services/api.js'
 import { useToast } from '../../services/toast.js'
 import { useConfirm } from '../../services/confirm.js'
 import { currentUser as user, isEmailVerified as emailVerified, updateUser, setUser } from '../../services/session.js'
-import { USERNAME_PATTERN, EMAIL_PATTERN } from '../../utils/accountRules.js'
+import { isValidUsername, EMAIL_PATTERN } from '../../utils/accountRules.js'
 import { focusFirstError } from '../../utils/formState.js'
 
 const { t, locale } = useI18n()
@@ -305,7 +305,7 @@ function validateAccount() {
   const required = t('settings.errors.required')
   if (!value) errors.value = required
   else if (accountDialog.field === 'email' && !EMAIL_PATTERN.test(value)) errors.value = t('settings.errors.email')
-  else if (accountDialog.field === 'username' && !USERNAME_PATTERN.test(value)) errors.value = t('register.invalidUsername')
+  else if (accountDialog.field === 'username' && !isValidUsername(value)) errors.value = t('register.invalidUsername')
   else errors.value = ''
   errors.password = accountDialog.password ? '' : required
   return !errors.value && !errors.password

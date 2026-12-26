@@ -10,7 +10,7 @@ import { drain } from '../../jobs/worker.js'
 import { HANDLERS, RECURRING } from '../../jobs/registry.js'
 import { suggestMapping, ratingOf, dateOf, fromGeneric } from '../../services/importService.js'
 
-const PASSWORD = 'senha12345'
+const PASSWORD = 'estante-7391'
 const tokens = {}
 const ids = {}
 const auth = name => ({ Authorization: `Bearer ${tokens[name]}` })
@@ -51,6 +51,32 @@ beforeAll(async () => {
 afterAll(async () => {
   delete process.env.IMPORT_COVER_PAUSE_MS
   await closeDatabase()
+})
+
+describe('arquivo feito para travar o servidor', () => {
+  // O custo de montar os objetos é linhas × colunas: 14 KB já davam 2 s
+  const wide = (columns, rows) => `title${','.repeat(columns - 1)}\n${'x\n'.repeat(rows)}`
+
+  test('colunas demais: recusa antes de montar as linhas', async () => {
+    const started = Date.now()
+    const res = await upload('ana', wide(200_000, 1_000_000))
+    expect(res.statusCode).toBe(400)
+    expect(res.body).toMatchObject({ code: 'CSV_TOO_WIDE', params: { count: 200_000, max: 100 } })
+    expect(Date.now() - started).toBeLessThan(2000)
+  })
+
+  test('o mesmo na importação direta (formato Librishelf com colunas a mais)', async () => {
+    const csv = `title,authors${','.repeat(5000)}\n${'x,y\n'.repeat(4900)}`
+    const res = await request(app).post('/library/import').set(auth('ana')).attach('file', Buffer.from(csv), 'l.csv')
+    expect(res.statusCode).toBe(400)
+    expect(res.body.code).toBe('CSV_TOO_WIDE')
+  })
+
+  test('linhas demais: recusa e diz quantas são', async () => {
+    const res = await upload('ana', wide(100, 5001))
+    expect(res.statusCode).toBe(400)
+    expect(res.body).toMatchObject({ code: 'CSV_TOO_MANY', params: { count: 5001, max: 5000 } })
+  })
 })
 
 describe('funções do CSV genérico', () => {

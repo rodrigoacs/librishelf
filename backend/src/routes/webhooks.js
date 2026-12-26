@@ -1,6 +1,6 @@
 import express from 'express'
 import * as webhookService from '../services/webhookService.js'
-import { publicLimiter } from '../middlewares/rateLimiter.js'
+import { publicLimiter, webhookLimiter } from '../middlewares/rateLimiter.js'
 import STATUS from '../utils/statusCodes.js'
 import sendError from '../utils/sendError.js'
 
@@ -8,7 +8,7 @@ import sendError from '../utils/sendError.js'
 // da assinatura (x-signature). Público em {APP_URL}/api/webhooks/mercadopago.
 const router = express.Router()
 
-router.post('/mercadopago', async (req, res) => {
+router.post('/mercadopago', webhookLimiter, async (req, res) => {
   try {
     await webhookService.receive(req)
     // Repetida ou nova, a resposta é a mesma: recebido

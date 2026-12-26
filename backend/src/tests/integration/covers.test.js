@@ -17,9 +17,9 @@ let cover
 let bookId
 
 async function signUp(name) {
-  await request(app).post('/auth/register').send({ acceptTerms: true, username: name, password: 'senha12345', email: `${name}@example.com` })
+  await request(app).post('/auth/register').send({ acceptTerms: true, username: name, password: 'estante-7391', email: `${name}@example.com` })
   await confirmEmail(name)
-  const res = await request(app).post('/auth/login').send({ username: name, password: 'senha12345' })
+  const res = await request(app).post('/auth/login').send({ username: name, password: 'estante-7391' })
   tokens[name] = tokenFrom(res)
 }
 

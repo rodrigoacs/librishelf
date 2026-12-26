@@ -184,7 +184,7 @@ export async function like(reviewId, viewerId, liked) {
 
 export function moderationLink(reviewId) {
   const token = signId(MODERATION_PURPOSE, reviewId, { ttlDays: MODERATION_LINK_DAYS })
-  return `${siteUrl()}/moderation?token=${encodeURIComponent(token)}`
+  return `${siteUrl()}/moderation#token=${encodeURIComponent(token)}`
 }
 
 /** POST /reviews/:id/report — { reason, note? }. Uma denúncia por pessoa. */
@@ -213,7 +213,7 @@ export async function report(reviewId, viewerId, raw = {}) {
 async function notifyAdmin(reviewId, { reason, note, total, hidden }) {
   const to = process.env.ADMIN_EMAIL?.trim()
   if (!to) {
-    logger.warn('Resenha denunciada (ADMIN_EMAIL não definido: sem e-mail)', { reviewId, reason, total, hidden, link: moderationLink(reviewId) })
+    logger.warn('Resenha denunciada (ADMIN_EMAIL não definido: sem e-mail)', { reviewId, reason, total, hidden })
     return
   }
   try {

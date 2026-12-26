@@ -27,3 +27,6 @@ export function linkIn(message, path) {
   expect(link, `link ${path} no e-mail "${message.subject}"`).toBeTruthy()
   return new URL(link)
 }
+
+/** Token do link: vem depois do "#" (não chega ao servidor nem aos logs). */
+export const tokenIn = link => new URLSearchParams(link.hash.slice(1)).get('token')

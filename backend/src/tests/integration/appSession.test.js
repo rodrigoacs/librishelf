@@ -7,7 +7,7 @@ import { tokenFrom } from '../helpers/authToken.js'
 
 const APP = 'android/1.0.0'
 const DAY = 24 * 60 * 60
-const reader = { username: 'leitora', password: 'password123', email: 'leitora@example.com', acceptTerms: true }
+const reader = { username: 'leitora', password: 'estante-7391', email: 'leitora@example.com', acceptTerms: true }
 
 const fromApp = (method, path, token) => {
   const req = request(app)[method](path).set('X-Librishelf-App', APP)

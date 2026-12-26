@@ -8,7 +8,7 @@ import * as publicMetricsService from '../services/publicMetricsService.js'
 import * as onboardingService from '../services/onboardingService.js'
 import STATUS from '../utils/statusCodes.js'
 import sendError from '../utils/sendError.js'
-import { loginLimiter, registerLimiter, usernameLimiter, sensitiveLimiter, mailLimiter, tokenLimiter } from '../middlewares/rateLimiter.js'
+import { loginLimiter, loginAccountLimiter, registerLimiter, usernameLimiter, sensitiveLimiter, mailLimiter, mailAccountLimiter, tokenLimiter } from '../middlewares/rateLimiter.js'
 import { authenticateToken, revokeSession } from '../middlewares/auth.js'
 import { AUTH_COOKIE_NAME, authCookieOptions } from '../config/cookieOptions.js'
 import { clearUnlockCookie } from '../middlewares/admin.js'
@@ -50,13 +50,13 @@ function sendSession(req, res, { token, user }) {
   res.status(STATUS.OK).json({ user })
 }
 
-const isApp = req => ({ app: Boolean(req.appClient) })
+const clientOf = req => ({ app: Boolean(req.appClient), ip: req.ip })
 
-router.post('/login', loginLimiter, async (req, res) => {
+router.post('/login', loginLimiter, loginAccountLimiter, async (req, res) => {
   try {
     const { username, password } = req.body ?? {}
 
-    sendSession(req, res, await authService.loginUser(username, password, isApp(req)))
+    sendSession(req, res, await authService.loginUser(username, password, clientOf(req)))
   } catch (error) {
     sendError(res, error, 'Erro no login')
   }
@@ -134,7 +134,7 @@ router.put('/password', authenticateToken, sensitiveLimiter, async (req, res) =>
     const { currentPassword, newPassword } = req.body ?? {}
 
     // Sessão atual continua com um token novo; as demais caem no middleware.
-    sendSession(req, res, await authService.changePassword(req.user.id, currentPassword, newPassword, isApp(req)))
+    sendSession(req, res, await authService.changePassword(req.user.id, currentPassword, newPassword, clientOf(req)))
   } catch (error) {
     sendError(res, error, 'Erro ao trocar senha')
   }
@@ -143,7 +143,7 @@ router.put('/password', authenticateToken, sensitiveLimiter, async (req, res) =>
 // --- Esqueci minha senha -----------------------------------------------------
 
 // Sempre 200 com a mesma mensagem: não revela se o e-mail tem conta.
-router.post('/password/forgot', mailLimiter, async (req, res) => {
+router.post('/password/forgot', mailLimiter, mailAccountLimiter, async (req, res) => {
   try {
     const { email, locale } = req.body ?? {}
     await authService.requestPasswordReset(email, locale)
@@ -200,7 +200,7 @@ router.patch('/me/email', authenticateToken, sensitiveLimiter, async (req, res) 
 router.patch('/me/username', authenticateToken, sensitiveLimiter, async (req, res) => {
   try {
     const { username, password } = req.body ?? {}
-    sendSession(req, res, await authService.changeUsername(req.user.id, password, username, isApp(req)))
+    sendSession(req, res, await authService.changeUsername(req.user, password, username, clientOf(req)))
   } catch (error) {
     sendError(res, error, 'Erro ao trocar nome de usuário')
   }

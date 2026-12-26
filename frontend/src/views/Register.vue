@@ -107,7 +107,7 @@ import AuthLayout from '../components/AuthLayout.vue'
 import api from '../services/api.js'
 import { SITE_HOST } from '../config/app.js'
 import { useUsernameCheck } from '../composables/useUsernameCheck.js'
-import { USERNAME_PATTERN, EMAIL_PATTERN } from '../utils/accountRules.js'
+import { isValidUsername, EMAIL_PATTERN } from '../utils/accountRules.js'
 import { focusFirstError as focusFirstWith } from '../utils/formState.js'
 import { readUtm, clearUtm } from '../utils/utm.js'
 
@@ -149,6 +149,7 @@ const CODE_FIELDS = {
   PASSWORD_TOO_LONG: 'password',
   PASSWORD_NEEDS_LETTER: 'password',
   PASSWORD_NEEDS_NUMBER: 'password',
+  PASSWORD_TOO_COMMON: 'password',
   TERMS_REQUIRED: 'terms'
 }
 
@@ -157,7 +158,7 @@ const focusFirstError = () => focusFirstWith(errors, FIELDS)
 function validate() {
   const required = t('settings.errors.required')
   const cleanName = name.value.trim()
-  errors.name = !cleanName ? required : (USERNAME_PATTERN.test(cleanName) ? '' : t('register.invalidUsername'))
+  errors.name = !cleanName ? required : (isValidUsername(cleanName) ? '' : t('register.invalidUsername'))
   errors.email = !email.value.trim() ? required : (EMAIL_PATTERN.test(email.value.trim()) ? '' : t('settings.errors.email'))
   errors.password = !password.value ? required : (isWeakPassword(password.value) ? t('register.passwordTooWeak') : '')
   errors.terms = acceptTerms.value ? '' : t('register.acceptTermsRequired')

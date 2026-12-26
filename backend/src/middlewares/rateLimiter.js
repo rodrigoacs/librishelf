@@ -1,9 +1,25 @@
+import crypto from 'node:crypto'
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit'
 import STATUS from '../utils/statusCodes.js'
 import { errorBody } from '../utils/httpError.js'
+import logger from '../utils/logger.js'
 import { rateLimited } from '../utils/metrics.js'
+import { originTag } from '../utils/originTag.js'
 
-function buildLimiter({ windowMs, max, message, code, perUser = false }) {
+const keyByIp = req => ipKeyGenerator(req.ip)
+// Rotas autenticadas contam por usuário (vários usuários atrás do mesmo IP não
+// se bloqueiam); as abertas, por IP.
+const keyByUser = req => (req.user?.id ? `user:${req.user.id}` : keyByIp(req))
+
+/** Pela conta informada no corpo (com hash: o campo pode ser enorme). */
+const keyByField = field => (req) => {
+  const value = req.body?.[field]
+  if (typeof value !== 'string' || !value.trim()) return keyByIp(req)
+  const account = value.trim().replace(/^@/, '').toLowerCase()
+  return `${field}:${crypto.createHash('sha256').update(account).digest('base64url')}`
+}
+
+function buildLimiter({ windowMs, max, message, code, perUser = false, key = perUser ? keyByUser : keyByIp, failuresOnly = false }) {
   return rateLimit({
     windowMs,
     max,
@@ -12,13 +28,14 @@ function buildLimiter({ windowMs, max, message, code, perUser = false }) {
     // Testes (integração e ponta a ponta) fazem dezenas de cadastros e logins
     // do mesmo IP em poucos minutos
     skip: () => ['test', 'e2e'].includes(process.env.NODE_ENV),
-    // Rotas autenticadas contam por usuário (vários usuários atrás do mesmo IP
-    // não se bloqueiam); as abertas, por IP.
-    keyGenerator: perUser
-      ? (req) => (req.user?.id ? `user:${req.user.id}` : ipKeyGenerator(req.ip))
-      : (req) => ipKeyGenerator(req.ip),
+    keyGenerator: key,
+    skipSuccessfulRequests: failuresOnly,
     handler: (req, res) => {
       rateLimited(code, req.ip)
+      // Só o primeiro da janela: quem insiste não enche o log
+      if (req.rateLimit.used === req.rateLimit.limit + 1) {
+        logger.warn('Limite de requisições atingido', { code, userId: req.user?.id, origin: originTag(req.ip) })
+      }
       res.status(STATUS.TOO_MANY_REQUESTS).json(errorBody(message, code))
     }
   })
@@ -27,6 +44,17 @@ function buildLimiter({ windowMs, max, message, code, perUser = false }) {
 const loginLimiter = buildLimiter({
   windowMs: 15 * 60 * 1000,
   max: 10,
+  message: 'Muitas tentativas de login. Tente novamente em alguns minutos.',
+  code: 'RATE_LIMIT_LOGIN'
+})
+
+// Por conta, para quem troca de IP a cada tentativa. Só senha errada conta, e a
+// espera é curta: bloquear de vez deixaria qualquer um trancar a conta alheia.
+const loginAccountLimiter = buildLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  key: keyByField('username'),
+  failuresOnly: true,
   message: 'Muitas tentativas de login. Tente novamente em alguns minutos.',
   code: 'RATE_LIMIT_LOGIN'
 })
@@ -63,6 +91,33 @@ const uploadLimiter = buildLimiter({
   perUser: true,
   message: 'Muitos envios em pouco tempo. Tente novamente em alguns minutos.',
   code: 'RATE_LIMIT_UPLOAD'
+})
+
+// Prévia da importação: relê o CSV inteiro a cada coluna escolhida.
+const importPreviewLimiter = buildLimiter({
+  windowMs: 60 * 1000,
+  max: 30,
+  perUser: true,
+  message: 'Muitas requisições. Tente novamente em instantes.',
+  code: 'RATE_LIMIT'
+})
+
+// Toda rota com login (middlewares/auth.js). Bem acima do uso normal: segura
+// script em repetição, inclusive nas rotas sem limite próprio.
+const userLimiter = buildLimiter({
+  windowMs: 60 * 1000,
+  max: 300,
+  perUser: true,
+  message: 'Muitas requisições. Tente novamente em instantes.',
+  code: 'RATE_LIMIT'
+})
+
+// Avisos do Mercado Pago, por IP. Folgado: recusado aqui, ele só reenvia em 15 min.
+const webhookLimiter = buildLimiter({
+  windowMs: 60 * 1000,
+  max: 300,
+  message: 'Muitas requisições. Tente novamente em instantes.',
+  code: 'RATE_LIMIT'
 })
 
 // Rotas públicas (biblioteca compartilhada, mosaico): sem login, por IP.
@@ -146,6 +201,16 @@ const mailLimiter = buildLimiter({
   code: 'RATE_LIMIT_EMAIL'
 })
 
+// Por endereço: ninguém enche a caixa de outra pessoa trocando de IP. Conta
+// igual para e-mail sem conta, então o limite também não revela nada.
+const mailAccountLimiter = buildLimiter({
+  windowMs: 60 * 60 * 1000,
+  max: 3,
+  key: keyByField('email'),
+  message: 'Muitos pedidos de e-mail. Tente novamente mais tarde.',
+  code: 'RATE_LIMIT_EMAIL'
+})
+
 // Links recebidos por e-mail (redefinir senha, confirmar e-mail): sem chute em massa.
 const tokenLimiter = buildLimiter({
   windowMs: 15 * 60 * 1000,
@@ -171,4 +236,4 @@ const clientErrorLimiter = buildLimiter({
   code: 'RATE_LIMIT'
 })
 
-export { clientErrorLimiter, cspReportLimiter, mailLimiter, tokenLimiter, loginLimiter, registerLimiter, usernameLimiter, sensitiveLimiter, uploadLimiter, publicLimiter, metaLimiter, isbnLimiter, bookSearchLimiter, coverProxyLimiter, reportLimiter, socialLimiter, commentLimiter }
+export { clientErrorLimiter, cspReportLimiter, mailLimiter, mailAccountLimiter, tokenLimiter, loginLimiter, loginAccountLimiter, registerLimiter, usernameLimiter, sensitiveLimiter, uploadLimiter, importPreviewLimiter, userLimiter, webhookLimiter, publicLimiter, metaLimiter, isbnLimiter, bookSearchLimiter, coverProxyLimiter, reportLimiter, socialLimiter, commentLimiter }

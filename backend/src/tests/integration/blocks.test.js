@@ -8,9 +8,9 @@ const tokens = {}
 const auth = user => ({ Authorization: `Bearer ${tokens[user]}` })
 
 async function signUp(name) {
-  await request(app).post('/auth/register').send({ acceptTerms: true, username: name, password: 'senha12345', email: `${name}@example.com` })
+  await request(app).post('/auth/register').send({ acceptTerms: true, username: name, password: 'estante-7391', email: `${name}@example.com` })
   await confirmEmail(name)
-  tokens[name] = tokenFrom(await request(app).post('/auth/login').send({ username: name, password: 'senha12345' }))
+  tokens[name] = tokenFrom(await request(app).post('/auth/login').send({ username: name, password: 'estante-7391' }))
   // Biblioteca pública + comunidade + aceita seguidores
   await request(app).patch('/auth/me/visibility').set(auth(name)).send({ isPublic: true, showInCommunity: true, showActivity: true })
 }
@@ -32,7 +32,7 @@ afterAll(async () => {
 
 describe('Códigos de erro', () => {
   it('erro controlado leva code e params', async () => {
-    const res = await request(app).post('/auth/register').send({ acceptTerms: true, username: 'x'.repeat(60), password: 'senha12345', email: 'x@example.com' })
+    const res = await request(app).post('/auth/register').send({ acceptTerms: true, username: 'x'.repeat(60), password: 'estante-7391', email: 'x@example.com' })
     expect(res.statusCode).toBe(400)
     expect(res.body).toMatchObject({ code: 'USERNAME_TOO_LONG', params: { max: expect.any(Number) } })
     expect(typeof res.body.error).toBe('string')
@@ -54,13 +54,13 @@ describe('Códigos de erro', () => {
 
 describe('Nomes reservados', () => {
   it.each(['admin', 'Suporte', 's.u.p.o.r.t.e', 'librishelf_oficial', 'Ádmin'])('"%s" não pode ser cadastrado', async (name) => {
-    const res = await request(app).post('/auth/register').send({ acceptTerms: true, username: name, password: 'senha12345', email: `r${Date.now()}@example.com` })
+    const res = await request(app).post('/auth/register').send({ acceptTerms: true, username: name, password: 'estante-7391', email: `r${Date.now()}@example.com` })
     expect(res.statusCode).toBe(400)
     expect(res.body.code).toBe('USERNAME_RESERVED')
   })
 
   it('nem usado na troca de nome', async () => {
-    const res = await request(app).patch('/auth/me/username').set(auth('teo')).send({ username: 'moderador', password: 'senha12345' })
+    const res = await request(app).patch('/auth/me/username').set(auth('teo')).send({ username: 'moderador', password: 'estante-7391' })
     expect(res.statusCode).toBe(400)
     expect(res.body.code).toBe('USERNAME_RESERVED')
   })

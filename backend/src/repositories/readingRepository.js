@@ -20,7 +20,9 @@ const COLUMNS = `
   progress_updated_at
 `
 
-export async function withTransaction(fn) {
+/** `outer`: transação já aberta por quem chama; a leitura entra nela. */
+export async function withTransaction(fn, outer = null) {
+  if (outer) return fn(outer)
   const client = await db.connect()
   try {
     await client.query('BEGIN')

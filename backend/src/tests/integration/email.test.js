@@ -3,15 +3,26 @@ import app from '../../app.js'
 import { db } from '../../database/connection.js'
 import { tokenFrom } from '../helpers/authToken.js'
 import { clearDatabase, closeDatabase } from '../../utils/db.js'
+import { waitFor } from '../helpers/waitFor.js'
+import { requestPasswordReset } from '../../services/authService.js'
 import { testOutbox } from '../../services/mailService.js'
 
-const PASSWORD = 'senha12345'
+const PASSWORD = 'estante-7391'
 
 function lastLink(to, path) {
   const mail = [...testOutbox()].reverse().find(m => m.to === to && m.text.includes(path))
   if (!mail) return null
-  const match = mail.text.match(new RegExp(`${path}\\?token=([A-Za-z0-9_-]+)`))
+  const match = mail.text.match(new RegExp(`${path}#token=([A-Za-z0-9_-]+)`))
   return { mail, token: match?.[1] }
+}
+
+/** Pede o link de senha e espera o e-mail, que sai depois da resposta. */
+async function forgot(email) {
+  const before = testOutbox().length
+  const res = await request(app).post('/auth/password/forgot').send({ email })
+  expect(res.statusCode).toBe(200)
+  await waitFor(() => testOutbox().length > before)
+  return lastLink(email, '/reset-password').token
 }
 
 async function register(name, locale) {
@@ -125,8 +136,17 @@ describe('Esqueci minha senha', () => {
     expect(known.statusCode).toBe(200)
     expect(unknown.statusCode).toBe(200)
     expect(known.body).toEqual(unknown.body)
+    await waitFor(() => testOutbox().length > before)
     expect(testOutbox().length).toBe(before + 1)
     expect(lastLink('ana@example.com', '/reset-password').mail.subject).toBe('Redefinir sua senha do Librishelf')
+  })
+
+  it('não espera o envio, que só existe quando há conta (o tempo entregaria)', async () => {
+    const before = testOutbox().length
+    await requestPasswordReset('ana@example.com')
+    expect(testOutbox().length).toBe(before)
+    await waitFor(() => testOutbox().length > before)
+    expect(testOutbox().length).toBe(before + 1)
   })
 
   it('e-mail malformado → 400', async () => {
@@ -154,10 +174,8 @@ describe('Esqueci minha senha', () => {
   })
 
   it('só o último link vale; vencido não serve', async () => {
-    await request(app).post('/auth/password/forgot').send({ email: 'bob@example.com' })
-    const first = lastLink('bob@example.com', '/reset-password').token
-    await request(app).post('/auth/password/forgot').send({ email: 'bob@example.com' })
-    const second = lastLink('bob@example.com', '/reset-password').token
+    const first = await forgot('bob@example.com')
+    const second = await forgot('bob@example.com')
 
     expect((await request(app).post('/auth/password/reset').send({ token: first, newPassword: 'novaSenha2026' })).statusCode).toBe(400)
 
@@ -167,12 +185,54 @@ describe('Esqueci minha senha', () => {
 
   it('redefinir pelo e-mail também confirma o e-mail', async () => {
     await register('edu')
-    await request(app).post('/auth/password/forgot').send({ email: 'edu@example.com' })
-    const { token } = lastLink('edu@example.com', '/reset-password')
+    const token = await forgot('edu@example.com')
     await request(app).post('/auth/password/reset').send({ token, newPassword: 'novaSenha2026' })
 
     const me = await request(app).get('/auth/me').set({ Authorization: `Bearer ${tokenFrom(await login('edu', 'novaSenha2026'))}` })
     expect(me.body.user.emailVerified).toBe(true)
+  })
+})
+
+describe('Trocar o e-mail invalida os links enviados ao anterior', () => {
+  const reset = (token, newPassword = 'novaSenha2026') => request(app).post('/auth/password/reset').send({ token, newPassword })
+  const changeEmail = (session, email) => request(app).patch('/auth/me/email').set('Authorization', `Bearer ${session}`).send({ password: PASSWORD, email })
+  const verifiedAt = async name => (await db.query('SELECT email_verified_at FROM librishelf.users WHERE name = $1', [name])).rows[0].email_verified_at
+
+  it('o link de senha do endereço antigo não troca a senha nem confirma o novo', async () => {
+    await register('fabi')
+    const session = tokenFrom(await login('fabi'))
+    const token = await forgot('fabi@example.com')
+
+    expect((await changeEmail(session, 'alheio@example.com')).statusCode).toBe(200)
+
+    expect((await reset(token)).body.code).toBe('LINK_INVALID')
+    expect(await verifiedAt('fabi')).toBeNull()
+    expect((await login('fabi')).statusCode).toBe(200)
+  })
+
+  it('o link de confirmação do endereço antigo não confirma o novo', async () => {
+    await register('gabi')
+    const { token } = lastLink('gabi@example.com', '/verify-email')
+    const session = tokenFrom(await login('gabi'))
+    expect((await changeEmail(session, 'gabi.nova@example.com')).statusCode).toBe(200)
+
+    expect((await request(app).post('/auth/email/verify').send({ token })).statusCode).toBe(400)
+    expect(await verifiedAt('gabi')).toBeNull()
+  })
+
+  it('usar o link antigo ao mesmo tempo que a troca nunca confirma o e-mail novo', async () => {
+    await register('hugo')
+    for (let round = 0; round < 8; round++) {
+      const session = tokenFrom(await login('hugo'))
+      const { rows: [{ email }] } = await db.query("SELECT email FROM librishelf.users WHERE name = 'hugo'")
+      const token = await forgot(email)
+      const next = `hugo${round}@example.com`
+
+      const [changed] = await Promise.all([changeEmail(session, next), reset(token, PASSWORD)])
+
+      const { rows: [user] } = await db.query("SELECT email, email_verified_at FROM librishelf.users WHERE name = 'hugo'")
+      if (changed.statusCode === 200) expect(user).toEqual({ email: next, email_verified_at: null })
+    }
   })
 })
 

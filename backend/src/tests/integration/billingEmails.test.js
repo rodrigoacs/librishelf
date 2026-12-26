@@ -14,7 +14,7 @@ import { HANDLERS, RECURRING, RetryLaterError } from '../../jobs/registry.js'
 import { drain, runOnce } from '../../jobs/worker.js'
 
 const DAY = 24 * 60 * 60 * 1000
-const PASSWORD = 'senha12345'
+const PASSWORD = 'estante-7391'
 const W = 'teste-emails'
 const sendJobs = () => drain(W, { types: ['email.send'] })
 const mailsTo = name => testOutbox().filter(mail => mail.to === `${name}@example.com`)

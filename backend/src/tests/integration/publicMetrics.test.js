@@ -7,7 +7,7 @@ import { clearDatabase, closeDatabase } from '../../utils/db.js'
 import { appDay } from '../../utils/appTime.js'
 
 // Métricas da página pública (pacote 41): contagem por dono e por dia, sem visitante.
-const PASSWORD = 'senha12345'
+const PASSWORD = 'estante-7391'
 const tokens = {}
 const ids = {}
 const auth = name => ({ Authorization: `Bearer ${tokens[name]}` })

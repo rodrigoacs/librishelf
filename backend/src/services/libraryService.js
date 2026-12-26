@@ -1,4 +1,5 @@
 import * as libraryRepository from '../repositories/libraryRepository.js'
+import { transaction } from '../repositories/proGrantRepository.js'
 import * as authRepository from '../repositories/authRepository.js'
 import STATUS from '../utils/statusCodes.js'
 import { deleteBookCover, saveBookCover } from '../utils/imageProcessor.js'
@@ -231,12 +232,15 @@ async function addNewBook(bookData) {
     }
   }
 
-  const bookId = await libraryRepository.createBook(bookData)
-  if (bookData.series || bookData.seriesIndex !== null || bookData.notes || bookData.pageCount) {
-    await libraryRepository.updateExtras(bookId, bookData)
-  }
-  // Data de leitura no cadastro = primeira leitura do histórico
-  if (bookData.readDate) await readingService.applyFormReadDate(bookId, bookData.readDate)
+  const bookId = await transaction(async (client) => {
+    const id = await libraryRepository.createBook(bookData, client)
+    if (bookData.series || bookData.seriesIndex !== null || bookData.notes || bookData.pageCount) {
+      await libraryRepository.updateExtras(id, bookData, client)
+    }
+    // Data de leitura no cadastro = primeira leitura do histórico
+    if (bookData.readDate) await readingService.applyFormReadDate(id, bookData.readDate, {}, client)
+    return id
+  })
   // Chegar ao 10º livro pode completar o registro efetivo (Vanguarda)
   await vanguardaService.checkSafely(bookData.user_id)
   return bookId
@@ -254,21 +258,22 @@ async function updateBookDetails(bookId, userId, rawBook) {
     input.rating = current?.rating ?? null
   }
 
-  await libraryRepository.updateBook(bookId, input)
-  // readDate = data da última leitura; sem data, o histórico fica como está
-  // (update_book grava a coluna direto; o resumo volta a refletir as leituras)
-  const body0 = rawBook ?? {}
-  const explicitNull = Object.hasOwn(body0, 'readDate') && (body0.readDate === null || body0.readDate === '')
-  await readingService.applyFormReadDate(bookId, input.readDate, { clear: explicitNull })
-
-  // Série, volume e anotação: campo que não veio (cliente antigo) fica como estava.
   const body = rawBook ?? {}
-  const current = await libraryRepository.getExtras(bookId)
-  await libraryRepository.updateExtras(bookId, {
-    series: Object.hasOwn(body, 'series') ? input.series : current?.series ?? null,
-    seriesIndex: Object.hasOwn(body, 'seriesIndex') ? input.seriesIndex : current?.series_index ?? null,
-    notes: Object.hasOwn(body, 'notes') ? input.notes : current?.notes ?? null,
-    pageCount: Object.hasOwn(body, 'pageCount') ? input.pageCount : current?.page_count ?? null
+  await transaction(async (client) => {
+    await libraryRepository.updateBook(bookId, input, client)
+    // readDate = data da última leitura; sem data, o histórico fica como está
+    // (update_book grava a coluna direto; o resumo volta a refletir as leituras)
+    const explicitNull = Object.hasOwn(body, 'readDate') && (body.readDate === null || body.readDate === '')
+    await readingService.applyFormReadDate(bookId, input.readDate, { clear: explicitNull }, client)
+
+    // Série, volume e anotação: campo que não veio (cliente antigo) fica como estava.
+    const current = await libraryRepository.getExtras(bookId, client)
+    await libraryRepository.updateExtras(bookId, {
+      series: Object.hasOwn(body, 'series') ? input.series : current?.series ?? null,
+      seriesIndex: Object.hasOwn(body, 'seriesIndex') ? input.seriesIndex : current?.series_index ?? null,
+      notes: Object.hasOwn(body, 'notes') ? input.notes : current?.notes ?? null,
+      pageCount: Object.hasOwn(body, 'pageCount') ? input.pageCount : current?.page_count ?? null
+    }, client)
   })
   return true
 }

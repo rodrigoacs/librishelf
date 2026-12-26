@@ -6,7 +6,7 @@ import { tokenFrom } from '../helpers/authToken.js'
 import { clearDatabase, closeDatabase } from '../../utils/db.js'
 
 // Onboarding (pacote 42): estado no servidor, pular e retomar.
-const PASSWORD = 'senha12345'
+const PASSWORD = 'estante-7391'
 const tokens = {}
 const auth = name => ({ Authorization: `Bearer ${tokens[name]}` })
 

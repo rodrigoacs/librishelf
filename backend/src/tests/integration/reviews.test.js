@@ -4,6 +4,7 @@ import { db } from '../../database/connection.js'
 import { testOutbox } from '../../services/mailService.js'
 import { confirmEmail } from '../helpers/confirmEmail.js'
 import { tokenFrom } from '../helpers/authToken.js'
+import { captureLogs } from '../helpers/captureLogs.js'
 import { clearDatabase, closeDatabase } from '../../utils/db.js'
 import { signId } from '../../utils/signedToken.js'
 
@@ -12,9 +13,9 @@ const auth = user => ({ Authorization: `Bearer ${tokens[user]}` })
 const ISBN = '9780140328721'
 
 async function signUp(name, visibility) {
-  await request(app).post('/auth/register').send({ acceptTerms: true, username: name, password: 'senha12345', email: `${name}@example.com` })
+  await request(app).post('/auth/register').send({ acceptTerms: true, username: name, password: 'estante-7391', email: `${name}@example.com` })
   await confirmEmail(name)
-  tokens[name] = tokenFrom(await request(app).post('/auth/login').send({ username: name, password: 'senha12345' }))
+  tokens[name] = tokenFrom(await request(app).post('/auth/login').send({ username: name, password: 'estante-7391' }))
   await request(app).patch('/auth/me/visibility').set(auth(name)).send(visibility)
 }
 
@@ -178,13 +179,21 @@ describe('Denunciar e moderar', () => {
     expect(mail.subject).toBe('Resenha denunciada: Fantastic Mr. Fox')
     expect(mail.text).toContain('Motivo: Spoiler sem aviso')
     expect(mail.text).toContain('Conta o final')
-    moderationToken = decodeURIComponent(mail.text.match(/\/moderation\?token=(\S+)/)[1])
+    moderationToken = decodeURIComponent(mail.text.match(/\/moderation#token=(\S+)/)[1])
 
     expect((await report('davi', reviewId, { reason: 'spam' })).body.duplicate).toBe(true)
   })
 
-  it('denúncias de contas novas não ocultam sozinhas', async () => {
-    await report('caio', reviewId, { reason: 'offensive' })
+  it('denúncias de contas novas não ocultam sozinhas; sem ADMIN_EMAIL, o link não vai para o log', async () => {
+    const admin = process.env.ADMIN_EMAIL
+    delete process.env.ADMIN_EMAIL
+    const lines = await captureLogs(async () => {
+      await report('caio', reviewId, { reason: 'offensive' })
+      await new Promise(resolve => setTimeout(resolve, 50))
+    })
+    process.env.ADMIN_EMAIL = admin
+    expect(lines.some(line => line.message?.startsWith('Resenha denunciada'))).toBe(true)
+    expect(JSON.stringify(lines)).not.toMatch(/moderation|token/)
     const { rows: [counts] } = await db.query('SELECT count(*)::int AS n FROM librishelf.review_reports WHERE review_id = $1', [reviewId])
     expect(counts.n).toBe(2)
     expect((await publicBook('ana', ids.ana)).review).not.toBeNull()
@@ -203,7 +212,7 @@ describe('Denunciar e moderar', () => {
 
   it('link de moderação: vê denúncias, mantém (reexibe e zera a conta) ou oculta', async () => {
     expect((await request(app).get('/moderation/review?token=1.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx')).body.code).toBe('MODERATION_TOKEN_INVALID')
-    const view = (await request(app).get(`/moderation/review?token=${encodeURIComponent(moderationToken)}`)).body
+    const view = (await request(app).get('/moderation/review').set('X-Link-Token', moderationToken)).body
     expect(view.review).toMatchObject({ id: reviewId, hidden: true, hiddenReason: 'reports' })
     expect(view.reports).toHaveLength(3)
     // O link pode ser encaminhado: não mostra quem denunciou
@@ -213,7 +222,7 @@ describe('Denunciar e moderar', () => {
       expect((await request(app).get(`/moderation/review?token=${encodeURIComponent(token)}`)).body.code).toBe('MODERATION_TOKEN_INVALID')
     }
 
-    const kept = (await request(app).post(`/moderation/review/show?token=${encodeURIComponent(moderationToken)}`)).body
+    const kept = (await request(app).post('/moderation/review/show').set('X-Link-Token', moderationToken)).body
     expect(kept.review.hidden).toBe(false)
     expect((await publicBook('ana', ids.ana)).review).not.toBeNull()
 

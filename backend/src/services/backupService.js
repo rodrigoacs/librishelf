@@ -67,7 +67,7 @@ export async function saveSettings(userId, body = {}) {
   const enabled = 'enabled' in body ? bool(body.enabled, 'enabled') : (current?.enabled ?? false)
   const notify = 'notify' in body ? bool(body.notify, 'notify') : (current?.notify ?? true)
   const frequency = body.frequency ?? current?.frequency ?? 'weekly'
-  if (!FREQUENCY_DAYS[frequency]) throw httpError('Opção de backup inválida.', STATUS.BAD_REQUEST, 'BACKUP_OPTION_INVALID', { field: 'frequency' })
+  if (!Object.hasOwn(FREQUENCY_DAYS, String(frequency))) throw httpError('Opção de backup inválida.', STATUS.BAD_REQUEST, 'BACKUP_OPTION_INVALID', { field: 'frequency' })
 
   let next = current?.next_run_at ?? null
   if (!enabled) next = null

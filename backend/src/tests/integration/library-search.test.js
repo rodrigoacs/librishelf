@@ -19,8 +19,8 @@ async function search(text) {
 
 beforeAll(async () => {
   await clearDatabase()
-  await request(app).post('/auth/register').send({ acceptTerms: true, username: 'busca', password: 'senha12345', email: 'busca@example.com' })
-  auth = { Authorization: `Bearer ${tokenFrom(await request(app).post('/auth/login').send({ username: 'busca', password: 'senha12345' }))}` }
+  await request(app).post('/auth/register').send({ acceptTerms: true, username: 'busca', password: 'estante-7391', email: 'busca@example.com' })
+  auth = { Authorization: `Bearer ${tokenFrom(await request(app).post('/auth/login').send({ username: 'busca', password: 'estante-7391' }))}` }
 
   await addBook({ title: 'Fundação', authors: 'Isaac Asimov', isbn: '9788576570653' })
   await addBook({ title: 'Eu, Robô', authors: 'Isaac Asimov' })

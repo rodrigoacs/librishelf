@@ -146,7 +146,7 @@ async function getAllBooksByUser(userId, filters = {}) {
     'recent': 'b.id'
   }
 
-  const dbSortField = sortMapping[sortField] || 'b.id'
+  const dbSortField = Object.hasOwn(sortMapping, String(sortField)) ? sortMapping[sortField] : 'b.id'
   const dbSortOrder = sortOrder.toUpperCase() === 'ASC' ? 'ASC' : 'DESC'
 
   // Sem nota/data vai para o fim nas duas direções; b.id desempata (paginação estável).
@@ -191,7 +191,8 @@ async function findBookByIsbn(isbn, userId) {
   return result.rows[0] || null
 }
 
-async function createBook(bookInfo) {
+// `client`: para rodar dentro da transação de quem chama
+async function createBook(bookInfo, client = db) {
   const params = [
     bookInfo.title,
     bookInfo.pubDate,
@@ -207,7 +208,7 @@ async function createBook(bookInfo) {
   ]
 
   try {
-    const result = await db.query(q.ADD_BOOK_FUNC, params)
+    const result = await client.query(q.ADD_BOOK_FUNC, params)
     return result.rows[0].book_id
   } catch (err) {
     throw toIsbnConflictError(err)
@@ -232,12 +233,12 @@ async function linkOpenLibrary(bookId, isbn13, { olWorkKey, olEditionKey }) {
   return rowCount > 0
 }
 
-async function getBookOwner(bookId) {
-  const result = await db.query(q.GET_OWNER, [bookId])
+async function getBookOwner(bookId, client = db) {
+  const result = await client.query(q.GET_OWNER, [bookId])
   return result.rows[0] || null
 }
 
-async function updateBook(bookId, bookInfo) {
+async function updateBook(bookId, bookInfo, client = db) {
   const pubDate = bookInfo.pubDate ?? null
   const readDate = bookInfo.readDate ?? null
   const params = [
@@ -255,7 +256,7 @@ async function updateBook(bookId, bookInfo) {
   ]
 
   try {
-    await db.query(q.UPDATE_BOOK_FUNC, params)
+    await client.query(q.UPDATE_BOOK_FUNC, params)
     return true
   } catch (err) {
     throw toIsbnConflictError(err)
@@ -274,12 +275,12 @@ async function updateRating(bookId, rating) {
 
 
 
-async function updateExtras(bookId, { series, seriesIndex, notes, pageCount = null }) {
-  await db.query(q.UPDATE_EXTRAS, [series, seriesIndex, notes, pageCount, bookId])
+async function updateExtras(bookId, { series, seriesIndex, notes, pageCount = null }, client = db) {
+  await client.query(q.UPDATE_EXTRAS, [series, seriesIndex, notes, pageCount, bookId])
 }
 
-async function getExtras(bookId) {
-  const result = await db.query(q.GET_EXTRAS, [bookId])
+async function getExtras(bookId, client = db) {
+  const result = await client.query(q.GET_EXTRAS, [bookId])
   return result.rows[0] ?? null
 }
 

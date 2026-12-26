@@ -11,8 +11,3 @@ export function avatarUrl(username, version, size = 'sm', ext = 'jpg') {
   if (!username || !Number.isFinite(version)) return null
   return withMedia(`${API_URL}/avatars/${encodeURIComponent(username)}/${size}.${ext}?v=${version}`)
 }
-
-/** Link de moderação: a foto mesmo oculta (vale só para a versão denunciada). */
-export function moderationAvatarUrl(token) {
-  return `${API_URL}/moderation/avatar/image?token=${encodeURIComponent(token)}`
-}

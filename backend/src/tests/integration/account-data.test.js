@@ -8,7 +8,7 @@ import { parseCsv } from '../../utils/csv.js'
 import { splitSeries } from '../../services/dataService.js'
 import { db } from '../../database/connection.js'
 
-const PASSWORD = 'senha12345'
+const PASSWORD = 'estante-7391'
 let auth
 
 async function signUp(name) {

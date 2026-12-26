@@ -10,7 +10,7 @@ import { sign, buildManifest } from '../../utils/mercadoPagoSignature.js'
 import { drain } from '../../jobs/worker.js'
 import logger from '../../utils/logger.js'
 
-const PASSWORD = 'senha12345'
+const PASSWORD = 'estante-7391'
 const SECRET = 'segredo-do-webhook-de-teste'
 const tokens = {}
 const ids = {}

@@ -1,5 +1,7 @@
 /** Regras dos exemplos da landing: empréstimo na estante e prévia da página pública. */
 
+import { isValidUsername } from './accountRules.js'
+
 const DAY = 24 * 60 * 60 * 1000
 
 // Dias em relação a hoje. O primeiro, já atrasado, é o que aparece ao abrir a página
@@ -20,5 +22,5 @@ export const USERNAME_MAX = 50
 
 /** Só o que o cadastro aceita no nome (mesma regra do authService.js do backend). */
 export function cleanUsername(text) {
-  return text.replace(/[^\p{L}\p{N}._-]/gu, '').slice(0, USERNAME_MAX)
+  return [...text.normalize('NFC')].filter(isValidUsername).join('').slice(0, USERNAME_MAX)
 }

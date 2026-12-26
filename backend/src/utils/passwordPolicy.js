@@ -1,3 +1,5 @@
+import { isCommonPassword } from './commonPasswords.js'
+
 const MIN_LENGTH = 8
 // bcrypt só considera os primeiros 72 bytes; acima disso duas senhas
 // diferentes com o mesmo prefixo virariam o mesmo hash.
@@ -18,6 +20,10 @@ function validatePassword(password) {
 
   if (!/[0-9]/.test(password)) {
     return { valid: false, reason: 'A senha precisa conter pelo menos um número.', code: 'PASSWORD_NEEDS_NUMBER' }
+  }
+
+  if (isCommonPassword(password)) {
+    return { valid: false, reason: 'Esta senha é muito comum. Escolha outra.', code: 'PASSWORD_TOO_COMMON' }
   }
 
   return { valid: true }

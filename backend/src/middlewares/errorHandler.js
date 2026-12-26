@@ -1,6 +1,7 @@
 import logger from '../utils/logger.js'
 import STATUS from '../utils/statusCodes.js'
 import { errorBody } from '../utils/httpError.js'
+import { asClientError } from '../utils/databaseError.js'
 import { serverError } from '../utils/metrics.js'
 import { recordServerError } from '../services/errorReportService.js'
 
@@ -17,8 +18,9 @@ const BODY_ERRORS = {
 
 // Último middleware: status < 500 manda a mensagem ao cliente; 500 vira
 // mensagem genérica e o detalhe fica no log (mesmo corpo do sendError.js).
-export default (err, req, res, next) => {
-  if (res.headersSent) return next(err)
+export default (thrown, req, res, next) => {
+  if (res.headersSent) return next(thrown)
+  const err = asClientError(thrown)
 
   const bodyError = BODY_ERRORS[err.type]
   if (bodyError) {

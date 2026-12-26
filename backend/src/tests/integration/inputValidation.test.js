@@ -3,6 +3,9 @@ import app from '../../app.js'
 import { db } from '../../database/connection.js'
 import { tokenFrom } from '../helpers/authToken.js'
 import { confirmEmail } from '../helpers/confirmEmail.js'
+import { saveSettings } from '../../services/backupService.js'
+import { grant } from '../../services/adminBillingService.js'
+import { photoFile } from '../../services/collectionService.js'
 import { clearDatabase, closeDatabase } from '../../utils/db.js'
 
 const tokens = {}
@@ -10,9 +13,9 @@ const auth = user => ({ Authorization: `Bearer ${tokens[user]}` })
 const thisYear = new Date().getUTCFullYear()
 
 async function signUp(name) {
-  await request(app).post('/auth/register').send({ acceptTerms: true, username: name, password: 'senha12345', email: `${name}@example.com` })
+  await request(app).post('/auth/register').send({ acceptTerms: true, username: name, password: 'estante-7391', email: `${name}@example.com` })
   await confirmEmail(name)
-  tokens[name] = tokenFrom(await request(app).post('/auth/login').send({ username: name, password: 'senha12345' }))
+  tokens[name] = tokenFrom(await request(app).post('/auth/login').send({ username: name, password: 'estante-7391' }))
 }
 
 async function addBook(user, fields = {}) {
@@ -191,5 +194,47 @@ describe('M10 · data do aparelho', () => {
     expect(server.isCurrentYear).toBe(true)
     const far = (await request(app).get(`/dashboard/year/${thisYear}?current=${thisYear + 5}`).set(auth('ana'))).body
     expect(far.isCurrentYear).toBe(true)
+  })
+})
+
+describe('SEC-11 · valor estranho não vira erro 500', () => {
+  const get = path => request(app).get(path).set(auth('ana'))
+
+  it.each(['constructor', 'toString', '__proto__', 'hasOwnProperty'])('ordenar por %s cai na ordem padrão', async sort => {
+    const res = await get(`/library?sort=${sort}`)
+    expect(res.statusCode).toBe(200)
+    expect(res.body.result.map(book => book.id)).toEqual((await get('/library')).body.result.map(book => book.id))
+  })
+
+  it('página enorme responde vazia', async () => {
+    const res = await get('/library?page=99999999999999999999')
+    expect(res.statusCode).toBe(200)
+    expect(res.body.result).toEqual([])
+  })
+
+  it('byte nulo → 400 TEXT_INVALID, sem registro de erro', async () => {
+    const before = (await db.query('SELECT count(*)::int AS n FROM librishelf.error_reports')).rows[0].n
+    const responses = [
+      await get('/library?search=a%00b'),
+      await get('/library?author=a%00b'),
+      await get('/auth/username-available?name=a%00b'),
+      await get('/community/u/a%00b'),
+      await request(app).post('/auth/login').send({ username: 'a\u0000b', password: 'x' }),
+      await addBook('ana', { title: 'Livro \u0000' }),
+      await put('ana', bookId, { title: 'Livro \u0000' })
+    ]
+    for (const res of responses) expect(res.statusCode).toBeLessThan(500)
+    expect(responses[0].statusCode).toBe(400)
+    expect(responses[0].body.code).toBe('TEXT_INVALID')
+    expect(responses[4].body.code).toBe('TEXT_INVALID')
+    expect(responses[5].body.code).toBe('TEXT_INVALID')
+    expect((await db.query('SELECT count(*)::int AS n FROM librishelf.error_reports')).rows[0].n).toBe(before)
+  })
+
+  it('opções com nome herdado do JavaScript são recusadas', async () => {
+    const { rows: [{ id }] } = await db.query("SELECT id FROM librishelf.users WHERE name = 'ana'")
+    await expect(saveSettings(id, { frequency: 'constructor' })).rejects.toMatchObject({ errorCode: 'BACKUP_OPTION_INVALID' })
+    await expect(grant(id, id, { kind: 'constructor' })).rejects.toMatchObject({ errorCode: 'PRO_GRANT_KIND_INVALID' })
+    await expect(photoFile(id, bookId, 1, 'constructor')).rejects.toMatchObject({ errorCode: 'PHOTO_NOT_FOUND' })
   })
 })

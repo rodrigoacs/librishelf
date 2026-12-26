@@ -5,8 +5,8 @@ import { db } from '../../database/connection.js'
 import { tokenFrom } from '../helpers/authToken.js'
 import { clearDatabase, closeDatabase } from '../../utils/db.js'
 
-const owner = { username: 'owner', password: 'senha12345', email: 'owner@example.com', acceptTerms: true }
-const other = { username: 'other', password: 'senha12345', email: 'other@example.com', acceptTerms: true }
+const owner = { username: 'owner', password: 'estante-7391', email: 'owner@example.com', acceptTerms: true }
+const other = { username: 'other', password: 'estante-7391', email: 'other@example.com', acceptTerms: true }
 
 async function registerAndLogin(user) {
   await request(app).post('/auth/register').send(user)

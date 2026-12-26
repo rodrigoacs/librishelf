@@ -62,7 +62,7 @@ router.get('/:username/:file', async (req, res, next) => {
 })
 
 // Denunciar a foto: { reason: offensive | impersonation | spam | other, note? }
-router.post('/:username/report', reportLimiter, authenticateToken, async (req, res) => {
+router.post('/:username/report', authenticateToken, reportLimiter, async (req, res) => {
   try {
     res.status(STATUS.OK).json(await avatarService.report(req.params.username, req.user.id, req.body ?? {}))
   } catch (error) {

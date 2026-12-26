@@ -10,7 +10,7 @@ import { addMonth, GRACE_DAYS } from '../../services/subscriptionService.js'
 import * as queue from '../../jobs/queue.js'
 import { drain } from '../../jobs/worker.js'
 
-const PASSWORD = 'senha12345'
+const PASSWORD = 'estante-7391'
 const SECRET = 'segredo-do-webhook-de-teste'
 const DAY_MS = 24 * 60 * 60 * 1000
 const tokens = {}

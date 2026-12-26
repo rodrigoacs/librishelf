@@ -105,7 +105,7 @@ export async function removeFiles(userId) {
 
 export function moderationLink(version) {
   const token = signId(MODERATION_PURPOSE, version, { ttlDays: MODERATION_LINK_DAYS })
-  return `${siteUrl()}/moderation?avatar=${encodeURIComponent(token)}`
+  return `${siteUrl()}/moderation#avatar=${encodeURIComponent(token)}`
 }
 
 /** POST /avatars/:username/report — { reason, note? }. Uma por pessoa e por foto. */
@@ -138,13 +138,12 @@ export async function report(username, reporterId, raw = {}) {
 
 async function notifyAdmin(version, { username, reason, note, total, hidden }) {
   const to = process.env.ADMIN_EMAIL?.trim()
-  const link = moderationLink(version)
   if (!to) {
-    logger.warn('Foto de perfil denunciada (ADMIN_EMAIL não definido: sem e-mail)', { username, reason, total, hidden, link })
+    logger.warn('Foto de perfil denunciada (ADMIN_EMAIL não definido: sem e-mail)', { username, reason, total, hidden })
     return
   }
   try {
-    const mail = avatarReportEmail({ name: 'moderação', link, locale: 'pt', username, reason, note, total, hidden })
+    const mail = avatarReportEmail({ name: 'moderação', link: moderationLink(version), locale: 'pt', username, reason, note, total, hidden })
     await sendMail({ to, subject: mail.subject, text: mail.text, html: mail.html })
   } catch (err) {
     logger.error('E-mail de denúncia de foto não foi enviado', { username, message: err.message })

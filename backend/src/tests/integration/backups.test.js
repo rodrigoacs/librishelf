@@ -13,7 +13,7 @@ import { backupPath, sweep } from '../../services/backupService.js'
 
 // Backup automático (pacote 30): com Pro escreve; sem Pro lê e baixa, a
 // escrita recebe PRO_REQUIRED e nada é excluído.
-const PASSWORD = 'senha12345'
+const PASSWORD = 'estante-7391'
 const tokens = {}
 const ids = {}
 const auth = name => ({ Authorization: `Bearer ${tokens[name]}` })

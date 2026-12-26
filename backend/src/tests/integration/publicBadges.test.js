@@ -5,7 +5,7 @@ import { confirmEmail } from '../helpers/confirmEmail.js'
 import { tokenFrom } from '../helpers/authToken.js'
 import { clearDatabase, closeDatabase } from '../../utils/db.js'
 
-const PASSWORD = 'senha12345'
+const PASSWORD = 'estante-7391'
 
 async function publicUser(name) {
   await request(app).post('/auth/register').send({ acceptTerms: true, username: name, password: PASSWORD, email: `${name}@example.com` })

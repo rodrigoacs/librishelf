@@ -7,7 +7,7 @@ import { clearDatabase, closeDatabase } from '../../utils/db.js'
 import { testOutbox } from '../../services/mailService.js'
 import * as metrics from '../../utils/metrics.js'
 
-const PASSWORD = 'senha12345'
+const PASSWORD = 'estante-7391'
 const tokens = {}
 let unlock = ''
 const auth = user => ({ Authorization: `Bearer ${tokens[user]}` })

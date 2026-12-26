@@ -1,4 +1,4 @@
-import { parseCsv, csvToObjects, toCsv, sniffDelimiter } from '../../utils/csv.js'
+import { parseCsv, readHeader, csvToObjects, toCsv, sniffDelimiter } from '../../utils/csv.js'
 import { fromGoodreads } from '../../services/dataService.js'
 
 describe('CSV', () => {
@@ -15,6 +15,17 @@ describe('CSV', () => {
     const { headers, records } = csvToObjects('a,b,c\n1,2\n')
     expect(headers).toEqual(['a', 'b', 'c'])
     expect(records).toEqual([{ a: '1', b: '2', c: '' }])
+  })
+
+  it('para de montar linhas no limite, mas conta todas', () => {
+    const { records, total } = csvToObjects('a\n1\n2\n\n3\n4\n', { maxRows: 2 })
+    expect(records).toEqual([{ a: '1' }, { a: '2' }])
+    expect(total).toBe(4)
+  })
+
+  it('o cabeçalho sai sem ler o resto', () => {
+    expect(readHeader('\n Título ;Autor\nDuna;Herbert\n', { delimiter: ';' })).toEqual(['Título', 'Autor'])
+    expect(readHeader('')).toEqual([])
   })
 
   it('escreve e lê de volta igual', () => {

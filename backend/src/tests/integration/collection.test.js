@@ -11,7 +11,7 @@ import { drain } from '../../jobs/worker.js'
 import { photoPath } from '../../services/collectionService.js'
 
 // Coleção (pacote 28): empréstimo grátis; exemplar, fotos e lembrete são Pro.
-const PASSWORD = 'senha12345'
+const PASSWORD = 'estante-7391'
 const tokens = {}
 const ids = {}
 const auth = name => ({ Authorization: `Bearer ${tokens[name]}` })

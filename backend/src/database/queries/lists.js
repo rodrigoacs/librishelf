@@ -196,8 +196,6 @@ export const COLLECTION_QUERIES = {
     WHERE book_id = $1 AND user_id = $2 ORDER BY id
   `,
   PHOTO: 'SELECT id, book_id, user_id FROM librishelf.copy_photos WHERE id = $1 AND book_id = $2 AND user_id = $3',
-  // Trava a conta enquanto confere a cota (dois envios juntos não passam do limite)
-  LOCK_USER: 'SELECT id FROM librishelf.users WHERE id = $1 FOR UPDATE',
   PHOTO_COUNTS: `
     SELECT count(*)::int AS total, count(*) FILTER (WHERE book_id = $2)::int AS in_book
     FROM librishelf.copy_photos WHERE user_id = $1

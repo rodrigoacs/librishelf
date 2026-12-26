@@ -13,7 +13,7 @@
       >{{ message }}</p>
     </div>
 
-    <!-- Foto de perfil denunciada (?avatar=<token>) -->
+    <!-- Foto de perfil denunciada (#avatar=<token>) -->
     <template v-if="data && kind === 'avatar'">
       <p
         class="state"
@@ -157,7 +157,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import AppButton from '../components/ui/AppButton.vue'
@@ -165,7 +165,7 @@ import AuthLayout from '../components/AuthLayout.vue'
 import ReviewCard from '../components/review/ReviewCard.vue'
 import api from '../services/api.js'
 import { useToast } from '../services/toast.js'
-import { moderationAvatarUrl } from '../utils/avatars.js'
+import { linkToken } from '../utils/linkToken.js'
 
 /**
  * Link do e-mail de denúncia (vai para ADMIN_EMAIL): mostra a resenha e as
@@ -182,7 +182,7 @@ const errorMessage = ref('')
 const data = ref(null)
 const busy = ref('')
 let token = ''
-// Resenha (?token=) ou foto de perfil (?avatar=)
+// Resenha (#token=) ou foto de perfil (#avatar=)
 const kind = ref('review')
 const avatarImage = ref('')
 
@@ -224,14 +224,15 @@ async function act(hide) {
 }
 
 onMounted(async () => {
-  kind.value = route.query.avatar ? 'avatar' : 'review'
-  token = String(route.query.avatar || route.query.token || '')
+  const avatarToken = linkToken(route, 'avatar')
+  kind.value = avatarToken ? 'avatar' : 'review'
+  token = avatarToken || linkToken(route)
   // Tira o token da barra de endereço/histórico (o link do e-mail continua valendo)
   router.replace({ query: {} })
   try {
     if (kind.value === 'avatar') {
-      avatarImage.value = moderationAvatarUrl(token)
       data.value = await api.getAvatarModeration(token)
+      if (data.value.avatar.version !== null) avatarImage.value = URL.createObjectURL(await api.getAvatarModerationImage(token))
     } else {
       data.value = await api.getModeration(token)
     }
@@ -241,6 +242,8 @@ onMounted(async () => {
     state.value = 'failed'
   }
 })
+
+onUnmounted(() => URL.revokeObjectURL(avatarImage.value))
 </script>
 
 <style scoped>

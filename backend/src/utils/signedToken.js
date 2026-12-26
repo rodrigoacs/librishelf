@@ -49,3 +49,9 @@ export function readSignedId(purpose, token, { requireExpiry = false } = {}) {
   if (expiresAt && expiresAt * 1000 < Date.now()) return null
   return id
 }
+
+/**
+ * Token do link de e-mail numa chamada da API: no cabeçalho, para não ficar nos
+ * registros de acesso. A query atende quem abriu o app antes dessa mudança.
+ */
+export const linkTokenOf = req => String(req.get('x-link-token') ?? req.query.token ?? '')

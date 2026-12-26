@@ -21,7 +21,7 @@ const call = (user, method, path, platform = 'ios') => request(app)[method](path
 const pushJobs = async () => (await db.query("SELECT id, payload FROM librishelf.jobs WHERE type = 'push.send' ORDER BY id")).rows
 
 async function login(name) {
-  const res = await request(app).post('/auth/login').set('X-Librishelf-App', 'ios/1.0.0').send({ username: name, password: 'senha12345' })
+  const res = await request(app).post('/auth/login').set('X-Librishelf-App', 'ios/1.0.0').send({ username: name, password: 'estante-7391' })
   tokens[name] = res.body.token
   ids[name] = res.body.user.id
 }
@@ -38,7 +38,7 @@ beforeAll(async () => {
   setSenders({ ios: record('ios'), android: record('android') })
   await clearDatabase()
   for (const name of ['ana', 'bia']) {
-    await request(app).post('/auth/register').send({ acceptTerms: true, username: name, password: 'senha12345', email: `${name}@example.com` })
+    await request(app).post('/auth/register').send({ acceptTerms: true, username: name, password: 'estante-7391', email: `${name}@example.com` })
     await confirmEmail(name)
     await login(name)
     await call(name, 'patch', '/auth/me/visibility').send({ showActivity: true })

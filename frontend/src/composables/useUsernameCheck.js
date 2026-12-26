@@ -1,7 +1,7 @@
 import { onBeforeUnmount, ref, watch } from 'vue'
 import api from '../services/api.js'
 import { translateApiError } from '../services/fetchClient.js'
-import { USERNAME_PATTERN } from '../utils/accountRules.js'
+import { isValidUsername } from '../utils/accountRules.js'
 
 const PAUSE_MS = 400
 
@@ -18,7 +18,7 @@ export function useUsernameCheck(name, onRefused) {
     clearTimeout(timer)
     free.value = ''
     const wanted = value.trim()
-    if (USERNAME_PATTERN.test(wanted)) timer = setTimeout(() => check(wanted), PAUSE_MS)
+    if (isValidUsername(wanted)) timer = setTimeout(() => check(wanted), PAUSE_MS)
   })
 
   async function check(wanted) {

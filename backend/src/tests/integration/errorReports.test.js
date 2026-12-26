@@ -9,7 +9,7 @@ import { drain } from '../../jobs/worker.js'
 import * as errorReports from '../../services/errorReportService.js'
 import { waitFor } from '../helpers/waitFor.js'
 
-const PASSWORD = 'senha12345'
+const PASSWORD = 'estante-7391'
 let token = ''
 let unlock = ''
 const asAdmin = () => ({ Authorization: `Bearer ${token}`, Cookie: unlock })

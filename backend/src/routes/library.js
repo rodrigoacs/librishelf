@@ -17,7 +17,7 @@ import STATUS from '../utils/statusCodes.js'
 import { errorBody } from '../utils/httpError.js'
 import UPLOAD_DIR from '../config/uploadDir.js'
 import { isValidImage } from '../utils/imageProcessor.js'
-import { uploadLimiter, publicLimiter } from '../middlewares/rateLimiter.js'
+import { uploadLimiter, importPreviewLimiter, publicLimiter } from '../middlewares/rateLimiter.js'
 import sendError from '../utils/sendError.js'
 import logger from '../utils/logger.js'
 import { track } from '../utils/metrics.js'
@@ -210,7 +210,7 @@ router.post('/imports', uploadLimiter, handleUpload(csvUpload.single('file')), t
   importRoute('Erro ao ler o arquivo', req => importService.createDraft(req.user.id, req.file)))
 router.get('/imports/:id', validateNumericId(), importRoute('Erro ao abrir a importação',
   req => importService.get(req.user.id, Number(req.params.id))))
-router.post('/imports/:id/preview', validateNumericId(), importRoute('Erro ao montar a prévia',
+router.post('/imports/:id/preview', importPreviewLimiter, validateNumericId(), importRoute('Erro ao montar a prévia',
   req => importService.preview(req.user.id, Number(req.params.id), req.body ?? {})))
 router.post('/imports/:id/start', uploadLimiter, validateNumericId(), track('import.csv'), importRoute('Erro ao começar a importação',
   req => importService.start(req.user.id, Number(req.params.id), req.body ?? {})))

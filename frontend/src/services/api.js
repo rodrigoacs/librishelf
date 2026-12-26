@@ -5,6 +5,9 @@ import { API_URL } from '../config/site.js'
 
 const enc = encodeURIComponent
 
+// Token dos links de e-mail: no cabeçalho, fora dos registros de acesso
+const withLinkToken = token => ({ headers: { 'X-Link-Token': token } })
+
 /**
  * Monta a query string repetindo o parâmetro para listas (author=A&author=B).
  * Nomes de autor e editora podem ter vírgula, então nunca são juntados com ",".
@@ -93,11 +96,11 @@ export default {
 
   /** Descadastro pelo link do e-mail (sem login). */
   unsubscribe(token) {
-    return client.post(`/email/unsubscribe?token=${enc(token)}`, {})
+    return client.post('/email/unsubscribe', { token })
   },
 
   resubscribe(token) {
-    return client.post(`/email/resubscribe?token=${enc(token)}`, {})
+    return client.post('/email/resubscribe', { token })
   },
 
   /** Troca o e-mail (pede a senha atual); locale = idioma do e-mail de confirmação. */
@@ -119,8 +122,9 @@ export default {
   },
 
   /** Baixa um arquivo da API como Blob, com o nome que o servidor deu. */
-  async download(endpoint, fallbackName) {
-    const response = await fetch(`${API_URL}${endpoint}`, requestAuth())
+  async download(endpoint, fallbackName, { headers } = {}) {
+    const auth = requestAuth()
+    const response = await fetch(`${API_URL}${endpoint}`, { ...auth, headers: { ...auth.headers, ...headers } })
     if (!response.ok) {
       let message = i18n.global.t('settings.exportFailed')
       try {
@@ -378,21 +382,26 @@ export default {
   },
 
   getAvatarModeration(token) {
-    return client.get(`/moderation/avatar?token=${encodeURIComponent(token)}`)
+    return client.get('/moderation/avatar', withLinkToken(token))
+  },
+
+  /** A foto mesmo oculta (o token só vale para a versão denunciada) → Blob */
+  async getAvatarModerationImage(token) {
+    return (await this.download('/moderation/avatar/image', 'avatar.jpg', withLinkToken(token))).blob
   },
 
   /** action: keep | remove */
   moderateAvatarByLink(token, action) {
-    return client.post(`/moderation/avatar/${action}?token=${encodeURIComponent(token)}`, {})
+    return client.post(`/moderation/avatar/${action}`, {}, withLinkToken(token))
   },
 
   // Moderação pelo link do e-mail de denúncia (sem login)
   getModeration(token) {
-    return client.get(`/moderation/review?token=${enc(token)}`)
+    return client.get('/moderation/review', withLinkToken(token))
   },
 
   moderateReview(token, hide) {
-    return client.post(`/moderation/review/${hide ? 'hide' : 'show'}?token=${enc(token)}`, {})
+    return client.post(`/moderation/review/${hide ? 'hide' : 'show'}`, {}, withLinkToken(token))
   },
 
   // --- Leituras (histórico) e progresso ---

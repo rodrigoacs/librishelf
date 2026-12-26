@@ -13,20 +13,23 @@ import bcrypt from 'bcrypt'
 import crypto from 'node:crypto'
 import * as tokenRepository from '../repositories/tokenRepository.js'
 import { sendMail } from './mailService.js'
-import { resetPasswordEmail, verifyEmailEmail, emailChangedEmail } from './emailTemplates.js'
+import { resetPasswordEmail, verifyEmailEmail, emailChangedEmail, passwordChangedEmail } from './emailTemplates.js'
+import { securityEvent } from './securityEvents.js'
 import * as followEmailService from './followEmailService.js'
 import { errorBody, httpError } from '../utils/httpError.js'
 import { isReservedUsername } from '../utils/reservedNames.js'
+import { isValidUsername } from '../utils/username.js'
 import { isValidEmail, normalizeEmail } from '../utils/email.js'
 import { issueMediaToken, issueSessionToken, renewAppToken } from '../utils/sessionToken.js'
 import { TERMS_VERSION } from '../config/terms.js'
 import { sanitizeUtm } from '../utils/utm.js'
 
+// Mínimo da OWASP para o bcrypt. Subir só para contas novas entregaria, pelo
+// tempo do login, quais são antigas e quais não existem (DUMMY_HASH).
+//   https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
 const BCRYPT_ROUNDS = 10
 const UNIQUE_VIOLATION = '23505'
 const MAX_USERNAME_LENGTH = 50
-// Mesmo formato aceito pela rota pública /u/:username no frontend.
-const USERNAME_PATTERN = /^[\p{L}\p{N}._-]+$/u
 
 // Hash fixo usado quando o usuário não existe: o bcrypt.compare roda com o
 // mesmo custo e a resposta leva o mesmo tempo, sem permitir enumerar usuários.
@@ -54,9 +57,11 @@ async function createLinkToken(userId, purpose, ttlMs) {
   return raw
 }
 
-async function consumeLinkToken(raw, purpose) {
-  if (typeof raw !== 'string' || raw.length < 20 || raw.length > 200) return null
-  return tokenRepository.consumeToken(hashToken(raw), purpose)
+const looksLikeLinkToken = raw => typeof raw === 'string' && raw.length >= 20 && raw.length <= 200
+
+/** Gasta o link e roda `apply(userId, client)` junto; null se ele não vale. */
+async function consumeLinkToken(raw, purpose, apply) {
+  return looksLikeLinkToken(raw) ? tokenRepository.consumeToken(hashToken(raw), purpose, apply) : null
 }
 
 /** Só para o app, no /auth/me: token das imagens e, uma vez por semana, o de sessão novo. */
@@ -84,7 +89,8 @@ function toProfile(user) {
   }
 }
 
-async function verifyCurrentPassword(userId, password) {
+/** event e ip: como a recusa entra no log de segurança (securityEvents.js). */
+async function verifyCurrentPassword(userId, password, { event = 'password.failed', ip } = {}) {
   if (typeof password !== 'string' || password.length === 0) {
     throw httpError('Informe a senha atual.', STATUS.BAD_REQUEST, 'CURRENT_PASSWORD_REQUIRED')
   }
@@ -93,6 +99,7 @@ async function verifyCurrentPassword(userId, password) {
   const isValid = await bcrypt.compare(password, user?.password_hash || DUMMY_HASH)
 
   if (!user || !isValid) {
+    securityEvent(event, { userId, ip })
     throw httpError('Senha atual incorreta.', STATUS.UNAUTHORIZED, 'CURRENT_PASSWORD_WRONG')
   }
 
@@ -100,7 +107,7 @@ async function verifyCurrentPassword(userId, password) {
 }
 
 /** app: sessão longa, para o token guardado no aparelho (utils/sessionToken.js). */
-async function loginUser(username, password, { app = false } = {}) {
+async function loginUser(username, password, { app = false, ip } = {}) {
   if (!isNonEmptyString(username) || typeof password !== 'string' || password.length === 0) {
     throw httpError('Informe usuário e senha.', STATUS.BAD_REQUEST, 'CREDENTIALS_REQUIRED')
   }
@@ -113,6 +120,7 @@ async function loginUser(username, password, { app = false } = {}) {
   const isPasswordValid = await bcrypt.compare(password, user?.password_hash || DUMMY_HASH)
 
   if (!user || !isPasswordValid) {
+    securityEvent('login.failed', { userId: user?.id, ip })
     throw httpError('Usuário ou senha inválidos.', STATUS.UNAUTHORIZED, 'INVALID_CREDENTIALS')
   }
 
@@ -140,10 +148,10 @@ function assertUsername(name) {
     throw httpError(`O usuário pode ter no máximo ${MAX_USERNAME_LENGTH} caracteres.`, STATUS.BAD_REQUEST, 'USERNAME_TOO_LONG', { max: MAX_USERNAME_LENGTH })
   }
 
-  // Letras, números, ponto, hífen e sublinhado. Isso também impede "@" (o login
-  // aceita usuário OU e-mail no mesmo campo) e barras no link público.
-  if (!USERNAME_PATTERN.test(name)) {
-    throw httpError('O usuário só pode ter letras, números, ponto, hífen e sublinhado.', STATUS.BAD_REQUEST, 'USERNAME_INVALID')
+  // Isso também impede "@" (o login aceita usuário OU e-mail no mesmo campo) e
+  // barras no link público.
+  if (!isValidUsername(name)) {
+    throw httpError('O usuário só pode ter letras de A a Z (com ou sem acento), números, ponto, hífen e sublinhado.', STATUS.BAD_REQUEST, 'USERNAME_INVALID')
   }
 
   if (isReservedUsername(name)) {
@@ -229,7 +237,7 @@ async function deliverVerification(user, locale) {
   const raw = await createLinkToken(user.id, 'verify_email', VERIFY_TTL_MS)
   const mail = verifyEmailEmail({
     name: user.name,
-    link: `${appUrl()}/verify-email?token=${raw}`,
+    link: `${appUrl()}/verify-email#token=${raw}`,
     locale
   })
   await sendMail({ to: user.email, ...mail })
@@ -251,9 +259,8 @@ async function resendVerification(userId, locale) {
 }
 
 async function verifyEmail(token) {
-  const userId = await consumeLinkToken(token, 'verify_email')
+  const userId = await consumeLinkToken(token, 'verify_email', authRepository.markEmailVerified)
   if (!userId) throw httpError(INVALID_LINK, STATUS.BAD_REQUEST, 'LINK_INVALID')
-  await authRepository.markEmailVerified(userId)
   logger.info('E-mail confirmado', { userId })
   // Registro efetivo = e-mail confirmado + 10 livros: pode ter virado agora
   await vanguardaService.checkSafely(userId)
@@ -261,7 +268,8 @@ async function verifyEmail(token) {
 
 /**
  * "Esqueci minha senha". A resposta é sempre a mesma, exista ou não a conta,
- * para não revelar quais e-mails estão cadastrados.
+ * para não revelar quais e-mails estão cadastrados. O envio segue por trás: só
+ * existe quando há conta, e esperar por ele a entregaria pelo tempo.
  */
 async function requestPasswordReset(email, locale) {
   if (!isNonEmptyString(email) || !isValidEmail(normalizeEmail(email))) {
@@ -274,17 +282,33 @@ async function requestPasswordReset(email, locale) {
     return
   }
 
+  void deliverReset(user, locale)
+}
+
+async function deliverReset(user, locale) {
   try {
     const raw = await createLinkToken(user.id, 'reset_password', RESET_TTL_MS)
     const mail = resetPasswordEmail({
       name: user.name,
-      link: `${appUrl()}/reset-password?token=${raw}`,
+      link: `${appUrl()}/reset-password#token=${raw}`,
       locale
     })
     await sendMail({ to: user.email, ...mail })
   } catch (err) {
-    // Mesmo assim responde igual: o erro fica no log para quem administra.
+    // A resposta já saiu igual para todos: o erro fica no log para quem administra.
     logger.error('Falha ao enviar e-mail de recuperação de senha', { userId: user.id, message: err.message })
+  }
+}
+
+/** Aviso ao dono da conta, sem segurar a resposta. */
+async function notifyPasswordChanged(userId) {
+  try {
+    const user = await authRepository.getMailTarget(userId)
+    if (!user) return
+    const mail = passwordChangedEmail({ name: user.name, link: `${appUrl()}/forgot-password`, locale: user.email_locale })
+    await sendMail({ to: user.email, ...mail })
+  } catch (err) {
+    logger.error('Falha ao avisar a troca de senha', { userId, message: err.message })
   }
 }
 
@@ -295,14 +319,20 @@ async function resetPassword(token, newPassword) {
     throw httpError(passwordCheck.reason, STATUS.BAD_REQUEST, passwordCheck.code, passwordCheck.params)
   }
 
-  const userId = await consumeLinkToken(token, 'reset_password')
-  if (!userId) throw httpError(INVALID_LINK, STATUS.BAD_REQUEST, 'LINK_INVALID')
+  // Confere antes: link inválido não paga o bcrypt, que fica fora da transação
+  const pending = looksLikeLinkToken(token) && await tokenRepository.findTokenOwner(hashToken(token), 'reset_password')
+  if (!pending) throw httpError(INVALID_LINK, STATUS.BAD_REQUEST, 'LINK_INVALID')
 
   const hashedPassword = await bcrypt.hash(newPassword, BCRYPT_ROUNDS)
-  await authRepository.updatePassword(userId, hashedPassword)
-  // Quem recebeu o link no e-mail provou que o e-mail é dele.
-  await authRepository.markEmailVerified(userId)
+  const userId = await consumeLinkToken(token, 'reset_password', async (id, client) => {
+    await authRepository.updatePassword(id, hashedPassword, { client })
+    // Quem recebeu o link provou que o e-mail é dele: a troca de e-mail apaga
+    // os links antigos, então o da conta ainda é o que recebeu este.
+    await authRepository.markEmailVerified(id, client)
+  })
+  if (!userId) throw httpError(INVALID_LINK, STATUS.BAD_REQUEST, 'LINK_INVALID')
   logger.info('Senha redefinida pelo e-mail', { userId })
+  void notifyPasswordChanged(userId)
 }
 
 /**
@@ -310,8 +340,8 @@ async function resetPassword(token, newPassword) {
  * password_changed_at faz o middleware recusar todos os tokens anteriores,
  * derrubando as outras sessões.
  */
-async function changePassword(userId, currentPassword, newPassword, { app = false } = {}) {
-  const currentHash = await verifyCurrentPassword(userId, currentPassword)
+async function changePassword(userId, currentPassword, newPassword, { app = false, ip } = {}) {
+  const currentHash = await verifyCurrentPassword(userId, currentPassword, { ip })
 
   const passwordCheck = validatePassword(newPassword)
   if (!passwordCheck.valid) {
@@ -324,6 +354,8 @@ async function changePassword(userId, currentPassword, newPassword, { app = fals
 
   const hashedPassword = await bcrypt.hash(newPassword, BCRYPT_ROUNDS)
   await authRepository.updatePassword(userId, hashedPassword)
+  logger.info('Senha trocada na Conta', { userId })
+  void notifyPasswordChanged(userId)
 
   const user = await authRepository.getUserById(userId)
 
@@ -464,9 +496,10 @@ async function changeEmail(userId, password, newEmail, locale) {
 /**
  * Trocar o nome de usuário (também muda o link /u/<nome>). Mesmas regras do
  * cadastro; não pode repetir o de outra pessoa nem com outras maiúsculas.
+ * O token novo é a mesma sessão (mesmo jti): "Sair" encerra também o de antes.
  */
-async function changeUsername(userId, password, newName, { app = false } = {}) {
-  await verifyCurrentPassword(userId, password)
+async function changeUsername({ id: userId, jti }, password, newName, { app = false, ip } = {}) {
+  await verifyCurrentPassword(userId, password, { ip })
 
   const name = typeof newName === 'string' ? newName.trim() : ''
   if (!name) throw httpError('Informe o novo nome de usuário.', STATUS.BAD_REQUEST, 'USERNAME_REQUIRED')
@@ -483,7 +516,7 @@ async function changeUsername(userId, password, newName, { app = false } = {}) {
   if (!updated) throw httpError('Usuário não encontrado.', STATUS.NOT_FOUND, 'USER_NOT_FOUND')
 
   logger.info('Nome de usuário trocado', { userId })
-  return { token: issueSessionToken(updated, { app }), user: toProfile(updated) }
+  return { token: issueSessionToken(updated, { app, jti }), user: toProfile(updated) }
 }
 
 async function deleteAccount(userId, password) {
@@ -526,6 +559,5 @@ export {
   changeUsername,
   setPrivacy,
   setNotifications,
-  deleteAccount,
-  USERNAME_PATTERN
+  deleteAccount
 }

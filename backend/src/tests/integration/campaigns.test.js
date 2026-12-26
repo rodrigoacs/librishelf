@@ -6,7 +6,7 @@ import { tokenFrom } from '../helpers/authToken.js'
 import { clearDatabase, closeDatabase } from '../../utils/db.js'
 
 // Origem do cadastro por UTM (pacote 63): gravada na conta, somada no Admin.
-const PASSWORD = 'senha12345'
+const PASSWORD = 'estante-7391'
 const BOOST = { source: 'instagram', medium: 'paid', campaign: 'boost-dez26' }
 let admin = {}
 

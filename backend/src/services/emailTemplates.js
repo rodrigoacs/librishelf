@@ -69,6 +69,16 @@ const TEXTS = {
       note: 'Redefinir a senha derruba todas as sessões abertas.',
       ignore: 'Se foi você quem trocou, pode ignorar este aviso.'
     },
+    passwordChanged: {
+      subject: 'Sua senha do Librishelf foi trocada',
+      preheader: 'Se foi você, não precisa fazer nada.',
+      title: 'Sua senha foi trocada',
+      greeting: name => `Olá, ${name}!`,
+      body: 'A senha da sua conta acabou de ser trocada, e as outras sessões abertas foram encerradas.',
+      button: 'Não fui eu: redefinir senha',
+      note: 'O link abre a tela que manda para este e-mail um link de senha nova.',
+      ignore: 'Se foi você quem trocou, pode ignorar este aviso.'
+    },
     follow: {
       subject: ({ items }) => followSubjectPt(items),
       preheader: ({ items }) => items.map(item => followLinePt(item)).join(' · '),
@@ -258,6 +268,16 @@ const TEXTS = {
       body: ({ newEmail }) => `Your account email is now ${newEmail}. Notices and password links will go there from now on.`,
       button: "It wasn't me: reset password",
       note: 'Resetting your password signs out every open session.',
+      ignore: 'If you made this change, you can ignore this notice.'
+    },
+    passwordChanged: {
+      subject: 'Your Librishelf password was changed',
+      preheader: "If it was you, there's nothing to do.",
+      title: 'Your password was changed',
+      greeting: name => `Hi, ${name}!`,
+      body: 'Your account password has just been changed, and every other open session was signed out.',
+      button: "It wasn't me: reset password",
+      note: 'The link opens the page that sends a password reset to this email.',
       ignore: 'If you made this change, you can ignore this notice.'
     },
     follow: {
@@ -598,6 +618,7 @@ export const resetPasswordEmail = params => build('reset', params)
 export const verifyEmailEmail = params => build('verify', params)
 /** Aviso ao endereço antigo: { name, link, locale, newEmail } (newEmail já mascarado). */
 export const emailChangedEmail = params => build('changed', params)
+export const passwordChangedEmail = params => build('passwordChanged', params)
 /**
  * Avisos de seguidores juntos num e-mail só:
  * { name, link, locale, items: [{ kind: 'request'|'follower'|'accepted', actor }], hours, unsubscribe }
