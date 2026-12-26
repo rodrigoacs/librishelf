@@ -5,9 +5,9 @@ import { addBook } from '../support/library.js'
 import { BASE_URL } from '../support/env.js'
 
 /** Conta nova, noutra sessão, que pede para seguir `username`. */
-async function followerOf(username) {
+async function followerOf(username, prefix = 'seg') {
   const api = await request.newContext({ baseURL: BASE_URL })
-  const user = await createAccount(api, { prefix: 'seg' })
+  const user = await createAccount(api, { prefix })
   const res = await api.post(`/api/social/follow/${username}`)
   expect(res.ok(), await res.text()).toBeTruthy()
   await api.dispose()
@@ -19,12 +19,16 @@ test('comunidade: responder aos pedidos para seguir em cima do feed', async ({ p
   const allowed = await page.request.patch('/api/auth/me/visibility', { data: { showActivity: true } })
   expect(allowed.ok(), await allowed.text()).toBeTruthy()
   const first = await followerOf(owner.username)
-  const second = await followerOf(owner.username)
+  const second = await followerOf(owner.username, 'leitoradenomecomprido')
 
   // O aviso do Início já abre com todos os pedidos
   await page.goto('/community?tab=requests')
   const requests = page.getByRole('region', { name: '2 pessoas querem seguir você' })
   await expect(requests.getByRole('listitem')).toHaveCount(2)
+  // Nome comprido não empurra a resposta para fora do cartão
+  const card = await requests.boundingBox()
+  const accept = await requests.getByRole('button', { name: `Aceitar @${second.username}` }).boundingBox()
+  expect(accept.x + accept.width).toBeLessThanOrEqual(card.x + card.width)
   await requests.getByRole('button', { name: 'Ver menos' }).click()
   await expect(requests.getByRole('listitem')).toHaveCount(1)
   await requests.getByRole('button', { name: 'Ver todas' }).click()

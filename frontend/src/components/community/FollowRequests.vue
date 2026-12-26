@@ -29,20 +29,22 @@
           :username="person.username"
           :is-public="person.isPublic"
         />
-        <AppButton
-          :label="t('communityView.reject')"
-          :aria-label="`${t('communityView.reject')} @${person.username}`"
-          class="btn-sm btn-secondary"
-          :disabled="busy === person.username"
-          @click="emit('reject', person.username)"
-        />
-        <AppButton
-          :label="t('communityView.accept')"
-          :aria-label="`${t('communityView.accept')} @${person.username}`"
-          class="btn-sm btn-primary"
-          :loading="busy === person.username"
-          @click="emit('accept', person.username)"
-        />
+        <div class="answers">
+          <AppButton
+            :label="t('communityView.reject')"
+            :aria-label="`${t('communityView.reject')} @${person.username}`"
+            class="btn-sm btn-secondary"
+            :disabled="busy === person.username"
+            @click="emit('reject', person.username)"
+          />
+          <AppButton
+            :label="t('communityView.accept')"
+            :aria-label="`${t('communityView.accept')} @${person.username}`"
+            class="btn-sm btn-primary"
+            :loading="busy === person.username"
+            @click="emit('accept', person.username)"
+          />
+        </div>
       </li>
     </ul>
   </section>
@@ -95,20 +97,30 @@ const open = ref(props.expanded)
 
 ul {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* Nome comprido no celular: os botões descem para a linha de baixo */
 li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
 
 .name {
-  flex: 1;
+  flex: 1 1 auto;
+  max-width: calc(100% - 3.5rem);
   margin-left: var(--space-1);
+}
+
+.answers {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
 }
 </style>
