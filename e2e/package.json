@@ -19,7 +19,7 @@
     "landing:review": "node landing/shots.mjs --review"
   },
   "devDependencies": {
-    "@playwright/test": "1.63.0",
+    "@playwright/test": "1.66.1",
     "cross-env": "^10.1.0"
   },
   "engines": {
