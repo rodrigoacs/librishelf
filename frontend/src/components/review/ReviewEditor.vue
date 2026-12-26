@@ -321,22 +321,26 @@ async function cancel() {
   discard()
 }
 
-defineExpose({ isDirty, discard, review })
+const hasText = computed(() => Boolean(draft.body.trim()))
+defineExpose({ isDirty, discard, save, review, editing, hasText })
 
+/** Resolve true se publicou. */
 async function save() {
   error.value = ''
   const body = draft.body.trim()
   if (!body) {
     error.value = t('errors.REVIEW_EMPTY')
-    return
+    return false
   }
   saving.value = true
   try {
     review.value = (await api.saveReview(props.bookId, { body, hasSpoiler: draft.hasSpoiler, visibility: draft.visibility })).review
     editing.value = false
     toast.add({ severity: 'success', summary: t('review.saved'), life: 2500 })
+    return true
   } catch (err) {
     error.value = err.message || t('review.saveFailed')
+    return false
   } finally {
     saving.value = false
   }

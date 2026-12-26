@@ -3374,7 +3374,8 @@
   },
   "finished": {
     "title": "Leitura concluída",
-    "later": "Agora não"
+    "later": "Agora não",
+    "publishAndStory": "Publicar resenha e criar imagem"
   },
   "publicReview": {
     "by": "Resenha de {name}",

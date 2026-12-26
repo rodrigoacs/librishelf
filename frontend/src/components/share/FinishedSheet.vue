@@ -41,9 +41,10 @@
             @click="close"
           />
           <AppButton
-            :label="t('story.create')"
+            :label="t(together ? 'finished.publishAndStory' : 'story.create')"
             icon="pi pi-image"
-            class="btn-primary"
+            :class="writing ? 'btn-outlined' : 'btn-primary'"
+            :loading="making"
             @click="makeStory"
           />
         </div>
@@ -53,7 +54,7 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import AppButton from '../ui/AppButton.vue'
@@ -77,6 +78,11 @@ const book = ref(null)
 const rating = ref(null)
 const saving = ref(false)
 const editor = ref(null)
+const making = ref(false)
+
+// Com a resenha em escrita o principal é publicá-la; a imagem pode ir junto
+const writing = computed(() => Boolean(editor.value?.editing))
+const together = computed(() => writing.value && editor.value.hasText)
 
 watch(finishedBook, value => {
   if (!value) return
@@ -110,7 +116,13 @@ async function rate(value) {
 }
 
 async function makeStory() {
-  if (!(await discardDraft())) return
+  making.value = true
+  try {
+    // Não publicou: o motivo está no editor
+    if (!(await (together.value ? editor.value.save() : discardDraft()))) return
+  } finally {
+    making.value = false
+  }
   const story = storyOf({ ...book.value, rating: rating.value }, editor.value?.review)
   visible.value = false
   openStory(story)

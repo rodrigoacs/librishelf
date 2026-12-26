@@ -3374,7 +3374,8 @@
   },
   "finished": {
     "title": "Finished reading",
-    "later": "Not now"
+    "later": "Not now",
+    "publishAndStory": "Publish review and create image"
   },
   "publicReview": {
     "by": "Review by {name}",

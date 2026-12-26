@@ -21,9 +21,8 @@ test('terminar no início: nota, resenha, imagem para stories e o link que abre 
   await finished.getByRole('radio', { name: 'Dar 5 de 5 estrelas' }).click()
   await finished.getByRole('button', { name: /Escrever/ }).click()
   await finished.getByRole('textbox', { name: 'Resenha' }).fill('Duas irmãs, uma faca e a terra.')
-  await finished.getByRole('button', { name: 'Publicar resenha' }).click()
-  await expect(finished.getByText('Duas irmãs, uma faca e a terra.')).toBeVisible()
-  await finished.getByRole('button', { name: 'Criar imagem para stories' }).click()
+  // Publica e já abre a imagem, sem perguntar se descarta o texto
+  await finished.getByRole('button', { name: 'Publicar resenha e criar imagem' }).click()
 
   const story = page.getByRole('dialog', { name: 'Imagem para stories' })
   await expect(finished).toBeHidden()
