@@ -538,7 +538,8 @@ onMounted(async () => {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: var(--space-4);
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
   margin-bottom: var(--space-4);
 }
 

@@ -512,6 +512,15 @@ html.dialog-open {
   }
 }
 
+/* No toque, 44 px sem aumentar o cabeçalho */
+@media (pointer: coarse) {
+  .app-dialog-close {
+    width: 44px;
+    height: 44px;
+    margin: -5px;
+  }
+}
+
 @keyframes app-dialog-fade {
   from {
     opacity: 0;
