@@ -25,6 +25,9 @@ const MAX_MESSAGE = 300
 const MAX_LOCATION = 160
 const MAX_STACK_LINES = 6
 const MAX_DETAIL_TEXT = 200
+// Corte antes das expressões abaixo: o custo delas cresce com o quadrado do texto,
+// e POST /client-errors é aberto.
+const MAX_INPUT = 2000
 
 // Limpeza
 
@@ -38,6 +41,7 @@ const QUERY = /\?[^\s)'"]*/g
 /** Mensagem sem e-mail, token nem query string. */
 export function scrub(text, max = MAX_MESSAGE) {
   return String(text ?? '')
+    .slice(0, MAX_INPUT)
     .replace(EMAIL, '<email>')
     .replace(UUID, '<uuid>')
     .replace(TOKEN, '<token>')
@@ -58,10 +62,9 @@ export function cleanPath(value) {
 /** Pilha: primeiras linhas, sem origem e sem query (o arquivo e a linha bastam). */
 export function cleanStack(stack) {
   if (typeof stack !== 'string' || !stack) return null
-  return stack.split('\n')
-    .slice(0, MAX_STACK_LINES)
+  return stack.split('\n', MAX_STACK_LINES)
     // A query sai antes do :linha:coluna, que fica
-    .map(line => scrub(line.replace(/https?:\/\/[^/\s)]+/g, '').replace(/\?[^\s):]*/g, ''), 240))
+    .map(line => scrub(line.slice(0, MAX_INPUT).replace(/https?:\/\/[^/\s)]+/g, '').replace(/\?[^\s):]*/g, ''), 240))
     .filter(Boolean)
     .join('\n')
 }

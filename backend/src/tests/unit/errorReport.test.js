@@ -8,6 +8,15 @@ describe('erros: sem dados pessoais', () => {
     expect(scrub('at handleSubscriptionPreapproval')).toBe('at handleSubscriptionPreapproval')
   })
 
+  test('texto enorme não prende o processo', () => {
+    const started = performance.now()
+    for (const text of ['a.'.repeat(8000), 'a1-'.repeat(5000), 'a'.repeat(16000), '?'.repeat(16000)]) {
+      scrub(text)
+      cleanStack(Array(6).fill(text).join('\n'))
+    }
+    expect(performance.now() - started).toBeLessThan(150)
+  })
+
   test('caminho: sem origem, query e ids', () => {
     expect(cleanPath('https://librishelf.com/lists/12345?x=1#top')).toBe('/lists/:id')
     expect(cleanPath('/u/ana/books/987')).toBe('/u/ana/books/:id')
