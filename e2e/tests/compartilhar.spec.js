@@ -64,4 +64,9 @@ test('página do livro: visitante cria conta, leitor põe em "Quero ler"', async
   await page.getByRole('button', { name: 'Quero ler' }).click()
   await page.getByRole('link', { name: 'Ver na sua estante' }).click()
   await expect(page.getByRole('dialog', { name: 'Capitães da areia' })).toBeVisible()
+
+  // Aberta por link direto, com a conta aberta: o voltar leva ao Início
+  await page.goto(`/book/${isbn}/capitaes-da-areia`)
+  await page.getByRole('button', { name: 'Voltar' }).click()
+  await expect(page).toHaveURL('/')
 })

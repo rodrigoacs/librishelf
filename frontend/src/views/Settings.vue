@@ -163,6 +163,7 @@ import { currentUser } from '../services/session.js'
 import { setTabBarHidden } from '../services/appNav.js'
 import { useIsPhone } from '../composables/useIsPhone.js'
 import { useDrag } from '../composables/useDrag.js'
+import { useGoBack } from '../composables/useGoBack.js'
 import { useLogout } from '../composables/useLogout.js'
 import { shouldComplete } from '../utils/motion.js'
 import { sectionFromRoute } from '../utils/settingsSections.js'
@@ -216,11 +217,7 @@ onBeforeUnmount(() => setTabBarHidden('account-sheet', false))
 
 // Fechar volta para a tela de onde veio (o Início, pelo avatar); aberta por
 // link direto, vai para o Início
-function close() {
-  const { back } = router.options.history.state
-  if (back && !back.startsWith(route.path)) router.back()
-  else router.push({ name: 'home' })
-}
+const close = useGoBack()
 
 // Arrastar para baixo (com a folha no topo) fecha; solta antes, ela volta
 const sheetEl = ref(null)
