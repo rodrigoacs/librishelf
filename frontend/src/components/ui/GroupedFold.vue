@@ -42,8 +42,10 @@ const contentId = `fold-${useId()}`
 </script>
 
 <style scoped>
-/* Separador entre dobras (a regra da GroupedRow só vale entre linhas irmãs) */
-.grouped-fold + .grouped-fold > :deep(.grouped-row > .row-body) {
+/* Separador da dobra e da primeira linha dentro dela (a regra da GroupedRow
+   só vale entre linhas irmãs) */
+:where(.grouped-fold, .grouped-row) + .grouped-fold > :deep(.grouped-row > .row-body),
+.fold-content.flush > :deep(.grouped-row:first-child > .row-body) {
   border-top: 0.5px solid var(--separator);
 }
 
