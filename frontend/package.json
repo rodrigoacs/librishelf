@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --host",
+    "dev": "vite",
+    "dev:lan": "vite --host",
     "build": "vite build",
     "build:app": "vite build --mode app && cap sync",
     "build:app:local": "VITE_API_URL=http://localhost:3050 npm run build:app",
