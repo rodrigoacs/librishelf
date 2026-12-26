@@ -79,7 +79,7 @@ docker-compose.local.yml   Postgres for development (127.0.0.1:5433)
    | `COOKIE_SECURE` | leave empty: it follows `NODE_ENV` (secure in production) |
    | `ALLOWED_ORIGINS` | only matters for cross-origin calls; in dev the Vite proxy makes it same-origin. Empty = `localhost:5173/8080` outside production, none in production |
    | `TRUST_PROXY` | number of reverse proxies in front of the API (empty in dev) |
-   | `DB_SSL` | `true` to connect over SSL |
+   | `DB_SSL` | `true` to connect over SSL. Required for a database reached over the internet; prefer an SSH tunnel |
 
 3. **Create the database schema**
 
@@ -97,7 +97,7 @@ docker-compose.local.yml   Postgres for development (127.0.0.1:5433)
    ```sh
    cd backend && npm run server     # API on http://localhost:3050 (node --watch)
    cd backend && npm run worker     # job queue: emails, imports, backups, expirations
-   cd frontend && npm run dev       # app on http://localhost:5173
+   cd frontend && npm run dev       # app on http://localhost:5173 (this machine only; `npm run dev:lan` opens it to the local network, for testing on a phone)
    ```
 
    The Vite dev server proxies `/api` to `http://localhost:3050`, the same way nginx does in production. To point it elsewhere, set `VITE_DEV_API_TARGET` in `frontend/.env`.
@@ -121,11 +121,11 @@ Log in as `demo` / `senha12345` (every seeded account uses that password; `priva
 
 ## Tests
 
-The integration tests truncate tables, so they only run against a database whose name contains `test` **and** with `ALLOW_DESTRUCTIVE_TEST_DB=true`.
+The integration tests truncate tables, so they only run against a database on this machine (`DB_HOST` = `127.0.0.1`/`localhost`), whose name contains `test`, **and** with `ALLOW_DESTRUCTIVE_TEST_DB=true`.
 
 ```sh
 cd backend
-cp src/.env.test.example src/.env.test   # point it to e.g. librishelf_test
+cp src/.env.test.example src/.env.test   # the Postgres of docker-compose.local.yml, database librishelf_test
 npm run db:migrate:test
 npm test                                  # unit + integration
 npm run test:unit                         # unit only, no database needed

@@ -1,4 +1,5 @@
 import { db } from '../../src/database/connection.js'
+import { isLoopback } from './dbHost.js'
 import logger from './logger.js'
 
 export async function clearDatabase() {
@@ -16,6 +17,14 @@ export async function clearDatabase() {
       'Isso normalmente significa que o .env de PRODUÇÃO está sendo usado ' +
       'para rodar os testes. Confira qual arquivo de env foi carregado ' +
       '(deveria ser backend/src/.env.test, nunca backend/src/.env).'
+    )
+  }
+
+  // Um nome trocado no servidor de produção apagaria dados reais
+  if (!isLoopback(process.env.DB_HOST)) {
+    throw new Error(
+      '[SAFETY] clearDatabase() recusado: os testes só apagam banco desta máquina. ' +
+      'Aponte o DB_HOST do backend/src/.env.test para 127.0.0.1 (docker-compose.local.yml).'
     )
   }
 
