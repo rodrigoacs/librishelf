@@ -27,7 +27,7 @@ async function addBook(who, title) {
 }
 
 const feed = async (who, kinds = 'posts') => (await call(who, 'get', '/social/feed').query({ kinds })).body.events
-const comment = (who, type, id, body) => call(who, 'post', `/posts/${type}/${id}/comments`).send({ body })
+const comment = (who, type, id, body, extra) => call(who, 'post', `/posts/${type}/${id}/comments`).send({ body, ...extra })
 
 let bookId
 let updateId
@@ -140,6 +140,21 @@ describe('Curtir e comentar', () => {
     expect((await comment('bia', 'update', updateId, '')).body.code).toBe('COMMENT_EMPTY')
   })
 
+  it('marca o comentário com spoiler; o aviso não mostra o texto', async () => {
+    const { body } = await comment('bia', 'update', updateId, 'Ela morre no fim.', { hasSpoiler: true })
+    expect(body.hasSpoiler).toBe(true)
+    const plain = (await comment('edu', 'update', updateId, 'Sem nada demais.', { hasSpoiler: 'sim' })).body
+    expect(plain.hasSpoiler).toBe(false)
+    expect((await call('fabi', 'get', `/posts/update/${updateId}`)).body.comments.map(item => item.hasSpoiler)).toEqual([true, false])
+
+    await call('edu', 'delete', `/posts/comments/${plain.id}`)
+    const notice = (await call('ana', 'get', '/social/activity')).body.items.find(item => item.kind === 'comment' && item.post.id === updateId)
+    expect(notice.actors[0].username).toBe('bia')
+    expect(notice).not.toHaveProperty('body')
+    expect((await call('bia', 'get', '/auth/me/export')).body.comments.at(-1)).toMatchObject({ text: 'Ela morre no fim.', hasSpoiler: true })
+    await call('bia', 'delete', `/posts/comments/${body.id}`)
+  })
+
   it('bloqueio esconde o comentário entre os dois', async () => {
     const { body } = await comment('edu', 'update', updateId, 'Do edu')
     await call('fabi', 'post', '/social/blocks/edu')
@@ -171,7 +186,7 @@ describe('Denunciar e moderar', () => {
     expect((await call('edu', 'get', `/posts/update/${updateId}`)).body.comments[0]).toMatchObject({ id, hidden: true })
 
     expect((await queue('hidden')).map(item => [item.kind, item.id, item.reports.total])).toEqual([['comment', id, 3]])
-    expect((await queue('hidden'))[0].reports.notes).toEqual(['Veja isto'])
+    expect((await queue('hidden'))[0]).toMatchObject({ hasSpoiler: false, reports: { notes: ['Veja isto'] } })
     await moderate('comment', id, 'keep')
     expect(await queue('open')).toEqual([])
     expect((await call('bia', 'get', `/posts/update/${updateId}`)).body.comments).toHaveLength(1)

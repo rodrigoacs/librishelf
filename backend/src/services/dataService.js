@@ -70,7 +70,7 @@ async function loadSocial(userId) {
     likesGiven: likes.rows.map(row => ({ review: { author: row.author, book: row.book }, likedAt: row.created_at })),
     reportsMade: reports.rows.map(row => ({ review: { author: row.author, book: row.book }, reason: row.reason, note: row.note, reportedAt: row.created_at })),
     postLikesGiven: postLikes.rows.map(row => ({ post: row.type, author: row.author, likedAt: row.created_at })),
-    comments: comments.rows.map(row => ({ post: row.type, author: row.author, text: row.body, createdAt: row.created_at })),
+    comments: comments.rows.map(row => ({ post: row.type, author: row.author, text: row.body, hasSpoiler: row.has_spoiler, createdAt: row.created_at })),
     readingComments: updates.rows.map(row => ({ book: row.book, text: row.body, hasSpoiler: row.has_spoiler, page: row.page, percent: row.percent, createdAt: row.created_at })),
     commentReportsMade: postReports.rows.map(row => ({ author: row.author, reason: row.reason, note: row.note, reportedAt: row.created_at }))
   }

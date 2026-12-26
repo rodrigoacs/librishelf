@@ -3331,7 +3331,9 @@
     "hiddenPost": "Este texto foi ocultado depois de denúncias. Só você vê, até a revisão.",
     "hiddenComment": "Ocultado depois de denúncias. Só você vê, até a revisão.",
     "deleteTitle": "Excluir comentário?",
-    "deleteMessage": "Não dá para desfazer."
+    "deleteMessage": "Não dá para desfazer.",
+    "sent": "Comentário enviado",
+    "deleted": "Comentário excluído"
   },
   "comment": {
     "report": "Denunciar comentário",

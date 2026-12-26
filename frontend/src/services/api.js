@@ -282,8 +282,8 @@ export default {
     return liked ? client.post(`/posts/${type}/${id}/like`, {}) : client.delete(`/posts/${type}/${id}/like`)
   },
 
-  addComment({ type, id }, body) {
-    return client.post(`/posts/${type}/${id}/comments`, { body })
+  addComment({ type, id }, { body, hasSpoiler }) {
+    return client.post(`/posts/${type}/${id}/comments`, { body, hasSpoiler })
   },
 
   deleteComment(id) {

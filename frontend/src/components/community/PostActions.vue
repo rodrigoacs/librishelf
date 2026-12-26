@@ -7,7 +7,7 @@
       :class="{ liked: counts.likedByMe }"
       :aria-pressed="counts.likedByMe"
       :aria-label="counts.likedByMe ? t('posts.unlike') : t('posts.like')"
-      :disabled="liking"
+      :aria-busy="liking ? 'true' : undefined"
       @click="like"
     >
       <i
@@ -89,6 +89,8 @@ const commentsLabel = computed(() => t('posts.openComments', { n: counts.value.c
 
 const liking = ref(false)
 async function like() {
+  // Desligar o botão tiraria o foco do teclado; o segundo toque só espera
+  if (liking.value) return
   liking.value = true
   try {
     await toggleLike(props.post)
@@ -149,7 +151,7 @@ async function like() {
   color: var(--red);
 }
 
-.post-btn:disabled {
+.post-btn[aria-busy="true"] {
   cursor: progress;
 }
 

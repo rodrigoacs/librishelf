@@ -142,6 +142,11 @@ describe('Curtidas e comentários', () => {
     expect(await runLast()).toMatchObject({ sent: 1 }) // a nova tentativa leva o mesmo aviso
     expect(await send({ kind: 'activity', userId: ids.ana })).toEqual({ skipped: 'não vale mais' })
 
+    // Spoiler não vai para a tela bloqueada
+    await call('bia', 'post', `/posts/read/${reading}/comments`).send({ body: 'Ele era o pai.', hasSpoiler: true })
+    expect(await send({ kind: 'activity', userId: ids.ana })).toMatchObject({ sent: 1 })
+    expect(sent.at(-1)).toMatchObject({ title: 'Duna', body: 'bia comentou.' })
+
     await call('bia', 'post', `/posts/read/${reading}/like`)
     await call('ana', 'patch', '/push').send({ activity: false })
     expect(await send({ kind: 'activity', userId: ids.ana })).toEqual({ skipped: 'aviso desligado' })

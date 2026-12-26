@@ -57,9 +57,10 @@ router.delete('/:type/:id/like', socialLimiter, validateNumericId(), async (req,
   }
 })
 
+// { body, hasSpoiler? }
 router.post('/:type/:id/comments', commentLimiter, validateNumericId(), async (req, res) => {
   try {
-    res.status(STATUS.CREATED).json(await postService.comment(...target(req), req.body?.body))
+    res.status(STATUS.CREATED).json(await postService.comment(...target(req), req.body))
   } catch (error) {
     sendError(res, error, 'Erro ao comentar')
   }

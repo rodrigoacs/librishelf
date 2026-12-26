@@ -50,6 +50,7 @@
               v-if="!item.active"
               tone="orange"
             >{{ t('admin.accounts.suspendedTag') }}</AppTag>
+            <AppTag v-if="item.hasSpoiler">{{ t('review.spoiler') }}</AppTag>
           </span>
           <blockquote class="reported-text">{{ item.bio ?? item.body }}</blockquote>
           <span class="meta">

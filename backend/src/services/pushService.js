@@ -26,7 +26,8 @@ const TEXTS = {
     activity: ({ kind, actor, title, body, people, total }) => {
       if (total > 1) return { title: 'Novidades na comunidade', body: `${actor} e outros leitores curtiram ou comentaram.` }
       if (kind === 'like') return { title, body: people > 1 ? `${actor} e mais ${people - 1} curtiram.` : `${actor} curtiu.` }
-      return { title, body: `${actor}: ${body}` }
+      // Sem texto: o comentário está marcado como spoiler
+      return { title, body: body ? `${actor}: ${body}` : `${actor} comentou.` }
     }
   },
   en: {
@@ -37,7 +38,7 @@ const TEXTS = {
     activity: ({ kind, actor, title, body, people, total }) => {
       if (total > 1) return { title: 'News in the community', body: `${actor} and other readers liked or commented.` }
       if (kind === 'like') return { title, body: people > 1 ? `${actor} and ${people - 1} more liked this.` : `${actor} liked this.` }
-      return { title, body: `${actor}: ${body}` }
+      return { title, body: body ? `${actor}: ${body}` : `${actor} commented.` }
     }
   }
 }

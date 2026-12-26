@@ -57,6 +57,7 @@ async function visiblePost(type, id, viewerId) {
 const commentOut = (row, viewerId, ownerId) => ({
   id: row.id,
   body: row.body,
+  hasSpoiler: row.has_spoiler,
   createdAt: row.created_at,
   author: { username: row.username, isPublic: row.is_public, avatarVersion: row.avatar_version ?? null },
   mine: row.user_id === viewerId,
@@ -88,11 +89,12 @@ export async function like(type, id, viewerId, liked) {
   return { liked, likeCount: rows[0].total }
 }
 
-export async function comment(type, id, viewerId, body) {
-  const text = shortText(body)
+/** raw: { body, hasSpoiler } */
+export async function comment(type, id, viewerId, raw = {}) {
+  const text = shortText(raw.body)
   await ensureVerified(viewerId)
   const post = await visiblePost(type, id, viewerId)
-  const { rows: [created] } = await db.query(q.ADD_COMMENT[type], [id, viewerId, text])
+  const { rows: [created] } = await db.query(q.ADD_COMMENT[type], [id, viewerId, text, raw.hasSpoiler === true])
   const { rows: [row] } = await db.query(q.COMMENT_BY_ID, [created.id, viewerId])
   await activityService.onComment({ type, id, authorId: viewerId })
   return commentOut(row, viewerId, post.user_id)
@@ -144,11 +146,11 @@ export async function report(kind, id, viewerId, raw = {}) {
 
   const { rows: [{ total, trusted }] } = await db.query(mq[kind].OPEN_REPORTS, [id, AUTO_HIDE_MIN_ACCOUNT_DAYS])
   const hidden = trusted >= AUTO_HIDE_REPORTS && (await db.query(mq[kind].AUTO_HIDE, [id])).rows.length > 0
-  void notifyAdmin({ username: target.username, body: target.body, reason: raw.reason, note, total, hidden })
+  void notifyAdmin({ username: target.username, body: target.body, hasSpoiler: target.has_spoiler, reason: raw.reason, note, total, hidden })
   return { reported: true, duplicate: false }
 }
 
-async function notifyAdmin({ username, body, reason, note, total, hidden }) {
+async function notifyAdmin({ username, body, hasSpoiler, reason, note, total, hidden }) {
   const to = process.env.ADMIN_EMAIL?.trim()
   if (!to) {
     logger.warn('Comentário denunciado (ADMIN_EMAIL não definido: sem e-mail)', { username, reason, total, hidden })
@@ -156,7 +158,7 @@ async function notifyAdmin({ username, body, reason, note, total, hidden }) {
   }
   const text = [
     `Comentário de @${username} denunciado (${reason}).`,
-    `Texto: ${body}`,
+    `Texto${hasSpoiler ? ' (marcado como spoiler)' : ''}: ${body}`,
     note ? `Observação: ${note}` : null,
     `Denúncias abertas: ${total}${hidden ? ', ocultado automaticamente' : ''}.`,
     'Revise em Admin → Moderação → Comentários.'
@@ -184,6 +186,7 @@ export async function queue(status = 'open') {
       userId: row.user_id,
       username: row.username,
       body: row.body,
+      hasSpoiler: row.has_spoiler,
       hidden: Boolean(row.hidden_at),
       active: row.active,
       reports: { open: row.open_count, total: row.total_count, lastAt: row.last_report_at, reasons: row.reasons, notes: row.notes }

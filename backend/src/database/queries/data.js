@@ -46,7 +46,7 @@ export const DATA_QUERIES = {
     WHERE k.user_id = $1 ORDER BY k.created_at
   `,
   EXPORT_COMMENTS: `
-    SELECT c.body, c.post_type AS type, a.name AS author, c.created_at
+    SELECT c.body, c.has_spoiler, c.post_type AS type, a.name AS author, c.created_at
     FROM librishelf.comments c
     LEFT JOIN librishelf.posts p ON p.type = c.post_type AND p.id = c.post_id
     LEFT JOIN librishelf.users a ON a.id = p.user_id

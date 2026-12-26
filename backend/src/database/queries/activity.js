@@ -10,7 +10,9 @@ const DAYS = 60
 //   like      curtiu um post meu        comment   comentou um post meu
 //   reply     comentou um post de outra pessoa depois de mim (e ainda vejo o post)
 //   follower  começou a me seguir (pedido que eu mesmo aceitei não é novidade)
-// Fora: conta inativa, bloqueio entre os dois e comentário oculto.
+// Fora: conta inativa, bloqueio entre os dois e comentário oculto. O texto
+// marcado como spoiler não vai no aviso.
+const COMMENT_BODY = 'CASE WHEN NOT c.has_spoiler THEN c.body END'
 const EVENTS = `
   events AS (
     SELECT x.* FROM (
@@ -18,11 +20,11 @@ const EVENTS = `
       FROM librishelf.all_likes k JOIN librishelf.posts p ON p.type = k.post_type AND p.id = k.post_id
       WHERE p.user_id = $1
       UNION ALL
-      SELECT 'comment', c.post_type, c.post_id, c.user_id, c.created_at, c.body
+      SELECT 'comment', c.post_type, c.post_id, c.user_id, c.created_at, ${COMMENT_BODY}
       FROM librishelf.comments c JOIN librishelf.posts p ON p.type = c.post_type AND p.id = c.post_id
       WHERE p.user_id = $1 AND c.hidden_at IS NULL
       UNION ALL
-      SELECT 'reply', c.post_type, c.post_id, c.user_id, c.created_at, c.body
+      SELECT 'reply', c.post_type, c.post_id, c.user_id, c.created_at, ${COMMENT_BODY}
       FROM librishelf.comments c
       JOIN librishelf.posts p ON p.type = c.post_type AND p.id = c.post_id AND p.user_id <> $1
       JOIN librishelf.users pu ON pu.id = p.user_id

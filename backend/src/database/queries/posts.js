@@ -66,7 +66,7 @@ export const EVENT_SELECT = (viewer, { cut }) => `
     LEFT JOIN librishelf.lists l ON e.type = 'list' AND l.id = e.item_id`
 
 const COMMENT_COLUMNS = viewer => `
-  c.id, c.body, c.created_at, c.user_id, (c.hidden_at IS NOT NULL) AS hidden,
+  c.id, c.body, c.has_spoiler, c.created_at, c.user_id, (c.hidden_at IS NOT NULL) AS hidden,
   u.name AS username, u.is_public, ${AVATAR_FOR('u', viewer)} AS avatar_version`
 
 // Coluna de cada tipo de post em comments e post_likes
@@ -107,7 +107,7 @@ export const POST_QUERIES = {
     SELECT ${COMMENT_COLUMNS('$2')}
     FROM librishelf.comments c JOIN librishelf.users u ON u.id = c.user_id WHERE c.id = $1
   `,
-  ADD_COMMENT: byType(column => `INSERT INTO librishelf.comments (${column}, user_id, body) VALUES ($1, $2, $3) RETURNING id`),
+  ADD_COMMENT: byType(column => `INSERT INTO librishelf.comments (${column}, user_id, body, has_spoiler) VALUES ($1, $2, $3, $4) RETURNING id`),
   // Quem escreveu ou o dono do post
   DELETE_COMMENT: `
     DELETE FROM librishelf.comments c
@@ -144,7 +144,7 @@ const OPEN = 't.reviewed_at IS NULL OR pr.created_at > t.reviewed_at'
 export const POST_MODERATION_QUERIES = Object.fromEntries(Object.entries(REPORT_TARGETS).map(([kind, { table, column }]) => [kind, {
   // $1 id, $2 leitor: o que ele está vendo (o post do comentário também tem de ser visível)
   TARGET: `
-    SELECT t.id, t.user_id, t.body, u.name AS username
+    SELECT t.id, t.user_id, t.body, t.has_spoiler, u.name AS username
     FROM librishelf.${table} t
     JOIN librishelf.users u ON u.id = t.user_id
     JOIN librishelf.posts p ON ${kind === 'comment' ? 'p.type = t.post_type AND p.id = t.post_id' : "p.type = 'update' AND p.id = t.id"}
@@ -171,7 +171,7 @@ export const POST_MODERATION_QUERIES = Object.fromEntries(Object.entries(REPORT_
   SHOW: `UPDATE librishelf.${table} SET hidden_at = NULL, hidden_reason = NULL, reviewed_at = now() WHERE id = $1 RETURNING id`,
   // Fila do admin: open (denúncia depois da última revisão) | hidden | all
   QUEUE: `
-    SELECT '${kind}' AS kind, t.id, t.body, t.hidden_at, u.id AS user_id, u.name AS username, (u.is_active IS NOT FALSE) AS active,
+    SELECT '${kind}' AS kind, t.id, t.body, t.has_spoiler, t.hidden_at, u.id AS user_id, u.name AS username, (u.is_active IS NOT FALSE) AS active,
            count(pr.id) FILTER (WHERE ${OPEN})::int AS open_count, count(pr.id)::int AS total_count,
            max(pr.created_at) AS last_report_at, array_agg(DISTINCT pr.reason) AS reasons,
            array_remove(array_agg(DISTINCT pr.note), NULL) AS notes

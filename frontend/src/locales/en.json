@@ -3331,7 +3331,9 @@
     "hiddenPost": "This text was hidden after reports. Only you can see it until it is reviewed.",
     "hiddenComment": "Hidden after reports. Only you can see it until it is reviewed.",
     "deleteTitle": "Delete comment?",
-    "deleteMessage": "This cannot be undone."
+    "deleteMessage": "This cannot be undone.",
+    "sent": "Comment sent",
+    "deleted": "Comment deleted"
   },
   "comment": {
     "report": "Report comment",
