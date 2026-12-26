@@ -1,5 +1,6 @@
 import { IS_APP } from '../config/app.js'
 import { coverUrl } from './covers.js'
+import { css, storyTheme } from './storyTheme.js'
 import { tagColorName } from './tagColors.js'
 
 /**
@@ -14,6 +15,8 @@ export const STORY_HEIGHT = 1920
 export const SERIF = '"Source Serif 4 Variable", "Source Serif 4", Georgia, serif'
 export const SANS = '"Inter Variable", Inter, system-ui, sans-serif'
 export const PAD = 96
+// Abaixo da foto e do nome do perfil, que o Instagram põe por cima do story
+const BRAND_TOP = 190
 
 // Cores das capas desenhadas (as do tema escuro, iguais às do app)
 const COVER_RGB = {
@@ -27,15 +30,15 @@ const COVER_RGB = {
 
 const mix = (rgb, amount) => `rgb(${rgb.map(c => Math.round(c * amount)).join(', ')})`
 
-/** Cor de destaque escolhida pela pessoa (--main-solid-rgb), como [r, g, b]. */
-function accentRgb() {
-  const raw = getComputedStyle(document.documentElement).getPropertyValue('--main-solid-rgb')
+/** Uma das cores do app ('blue'…) ou, sem nome, a de destaque da pessoa, como [r, g, b]. */
+export function accentRgb(name = '') {
+  const raw = getComputedStyle(document.documentElement).getPropertyValue(`--${name || 'main'}-solid-rgb`)
   const parts = raw.split(',').map(part => Number(part.trim()))
   return parts.length === 3 && parts.every(Number.isFinite) ? parts : [37, 99, 235]
 }
 
 async function loadFonts() {
-  if (!document.fonts?.load) return
+  if (!globalThis.document?.fonts?.load) return
   await Promise.all([
     document.fonts.load(`700 120px ${SERIF}`),
     document.fonts.load(`600 60px ${SERIF}`),
@@ -63,7 +66,7 @@ async function loadCover(bookId, version) {
   return (await loadImage(avif)) || loadImage(avif.replace('.avif', '.jpg'))
 }
 
-function roundRect(ctx, x, y, w, h, r) {
+export function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath()
   ctx.moveTo(x + r, y)
   ctx.arcTo(x + w, y, x + w, y + h, r)
@@ -101,15 +104,26 @@ export function ellipsis(ctx, text, width) {
   return `${cut.replace(/[\s.,;:…]+$/, '')}…`
 }
 
-export function drawCover(ctx, image, book, x, y, w, h, angle) {
+/** Estrela de cinco pontas com raio `r`, pronta para fill(). */
+export function starPath(ctx, cx, cy, r) {
+  ctx.beginPath()
+  for (let i = 0; i < 10; i++) {
+    const angle = -Math.PI / 2 + (i * Math.PI) / 5
+    const radius = i % 2 ? r * 0.42 : r
+    ctx.lineTo(cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius)
+  }
+  ctx.closePath()
+}
+
+export function drawCover(ctx, image, book, x, y, w, h, angle, shadow = 'rgba(0, 0, 0, 0.5)') {
   ctx.save()
   ctx.translate(x + w / 2, y + h / 2)
   ctx.rotate(angle)
   ctx.translate(-w / 2, -h / 2)
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.5)'
+  ctx.shadowColor = shadow
   ctx.shadowBlur = 40
   ctx.shadowOffsetY = 18
-  roundRect(ctx, 0, 0, w, h, 12)
+  roundRect(ctx, 0, 0, w, h, Math.min(12, w * 0.06))
   ctx.fillStyle = '#222'
   ctx.fill()
   ctx.shadowColor = 'transparent'
@@ -146,45 +160,55 @@ export function drawCover(ctx, image, book, x, y, w, h, angle) {
   ctx.restore()
 }
 
-/** Tela pronta para desenhar: tamanho, fontes, fundo e marca → { ctx, accent, light }. */
-export async function startStory(canvas, { centered = false } = {}) {
+/** Tela pronta para desenhar: fontes, tamanho e fundo → { ctx, theme }. */
+export async function startCanvas(canvas, { accent = '', background = 'dark' } = {}) {
+  await loadFonts()
   canvas.width = STORY_WIDTH
   canvas.height = STORY_HEIGHT
   const ctx = canvas.getContext('2d')
-  const accent = accentRgb()
-  const light = `rgb(${accent.map(c => Math.round(c + (255 - c) * 0.45)).join(', ')})`
-  await loadFonts()
-  drawBackground(ctx, accent)
+  const theme = storyTheme(accentRgb(accent), background)
+  drawBackground(ctx, theme)
   ctx.textAlign = 'left'
   ctx.textBaseline = 'alphabetic'
-  drawBrand(ctx, centered)
-  return { ctx, light }
+  return { ctx, theme }
 }
 
-export function loadCovers(covers) {
-  return Promise.all(covers.map(cover => loadCover(cover.bookId, cover.coverVersion)))
+/** O mesmo com o fundo escuro e a marca no alto (livro, resenha e lista) → { ctx, light }. */
+export async function startStory(canvas) {
+  const { ctx, theme } = await startCanvas(canvas)
+  drawBrand(ctx, { y: BRAND_TOP })
+  return { ctx, light: css(theme.highlight) }
 }
 
-function drawBackground(ctx, accent) {
-  // Fundo: quase preto com um brilho da cor de destaque no alto
-  ctx.fillStyle = '#0e0e11'
+/** Imagens das capas; com `cache` (Map), as já carregadas não são buscadas de novo. */
+export function loadCovers(covers, cache = new Map()) {
+  return Promise.all(covers.map(({ bookId, coverVersion }) => {
+    const key = `${bookId}:${coverVersion}`
+    if (!cache.has(key)) cache.set(key, loadCover(bookId, coverVersion))
+    return cache.get(key)
+  }))
+}
+
+function drawBackground(ctx, theme) {
+  const clear = ([r, g, b]) => css([r, g, b, 0])
+  ctx.fillStyle = css(theme.base)
   ctx.fillRect(0, 0, STORY_WIDTH, STORY_HEIGHT)
+  // Brilho no alto, à direita, e um tom mais forte no pé
   const glow = ctx.createRadialGradient(STORY_WIDTH * 0.8, 0, 50, STORY_WIDTH * 0.8, 0, 1300)
-  glow.addColorStop(0, `rgba(${accent.join(', ')}, 0.75)`)
-  glow.addColorStop(1, `rgba(${accent.join(', ')}, 0)`)
+  glow.addColorStop(0, css(theme.glow))
+  glow.addColorStop(1, clear(theme.glow))
   ctx.fillStyle = glow
   ctx.fillRect(0, 0, STORY_WIDTH, STORY_HEIGHT)
   const floor = ctx.createLinearGradient(0, STORY_HEIGHT * 0.55, 0, STORY_HEIGHT)
-  floor.addColorStop(0, 'rgba(0, 0, 0, 0)')
-  floor.addColorStop(1, `rgba(${accent.join(', ')}, 0.22)`)
+  floor.addColorStop(0, clear(theme.floor))
+  floor.addColorStop(1, css(theme.floor))
   ctx.fillStyle = floor
   ctx.fillRect(0, 0, STORY_WIDTH, STORY_HEIGHT)
-
 }
 
-/** Marca: LIBRI sem serifa + SHELF serifado, como no app. */
-function drawBrand(ctx, centered) {
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.7)'
+/** Marca: LIBRI sem serifa + SHELF serifado, como no app. Sem `x`, no meio. */
+export function drawBrand(ctx, { x: left, y, color = 'rgba(255, 255, 255, 0.7)' }) {
+  ctx.fillStyle = color
   ctx.letterSpacing = '6px'
   ctx.font = `800 30px ${SANS}`
   const libriWidth = ctx.measureText('LIBRI').width
@@ -195,10 +219,10 @@ function drawBrand(ctx, centered) {
   const shelfCap = ctx.measureText('H').actualBoundingBoxAscent
   const shelfFont = `700 ${(shelfCap > 0 ? (30 * libriCap) / shelfCap : 30).toFixed(1)}px ${SERIF}`
   ctx.font = shelfFont
-  const x = centered ? (STORY_WIDTH - libriWidth - ctx.measureText('SHELF').width) / 2 : PAD
-  ctx.fillText('SHELF', x + libriWidth, 150)
+  const x = left ?? (STORY_WIDTH - libriWidth - ctx.measureText('SHELF').width) / 2
+  ctx.fillText('SHELF', x + libriWidth, y)
   ctx.font = `800 30px ${SANS}`
-  ctx.fillText('LIBRI', x, 150)
+  ctx.fillText('LIBRI', x, y)
   ctx.letterSpacing = '0px'
 }
 

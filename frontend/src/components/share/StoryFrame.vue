@@ -24,7 +24,7 @@ const { t } = useI18n()
 <style scoped>
 .story-frame {
   position: relative;
-  width: min(15rem, 27dvh);
+  width: var(--story-width, min(15rem, 27dvh));
   aspect-ratio: 9 / 16;
   border-radius: var(--radius-lg);
   overflow: hidden;

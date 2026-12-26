@@ -1,4 +1,4 @@
-import { drawCover, drawCoverGrid, drawFooter, ellipsis, loadCovers, PAD, SANS, SERIF, startStory, STORY_HEIGHT, STORY_WIDTH, wrap } from './storyCanvas.js'
+import { drawCover, drawCoverGrid, drawFooter, ellipsis, loadCovers, PAD, SANS, SERIF, starPath, startStory, STORY_HEIGHT, STORY_WIDTH, wrap } from './storyCanvas.js'
 
 const WIDTH = STORY_WIDTH - PAD * 2
 const CENTER = STORY_WIDTH / 2
@@ -11,16 +11,6 @@ export function quoteOf(body, max = 260) {
   if (text.length <= max) return text
   const cut = text.slice(0, max)
   return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), max / 2)).replace(/[\s.,;:]+$/, '')}…`
-}
-
-function starPath(ctx, cx, cy, r) {
-  ctx.beginPath()
-  for (let i = 0; i < 10; i++) {
-    const angle = -Math.PI / 2 + (i * Math.PI) / 5
-    const radius = i % 2 ? r * 0.42 : r
-    ctx.lineTo(cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius)
-  }
-  ctx.closePath()
 }
 
 /** Cinco estrelas centradas em `y`; a parte cheia segue a nota (4,5 = meia na última). */
@@ -59,12 +49,12 @@ function centered(ctx, lines, y, lineHeight) {
  */
 export async function drawShareStory(canvas, { covers, grid = false, rating = null, text }) {
   const images = await loadCovers(covers.slice(0, 6))
-  const { ctx, light } = await startStory(canvas, { centered: true })
+  const { ctx, light } = await startStory(canvas)
 
   ctx.textAlign = 'center'
   ctx.fillStyle = light
   ctx.font = `600 44px ${SANS}`
-  ctx.fillText(ellipsis(ctx, text.kicker, WIDTH), CENTER, 270)
+  ctx.fillText(ellipsis(ctx, text.kicker, WIDTH), CENTER, 280)
 
   // Com trecho da resenha a capa cede espaço para o texto
   let y

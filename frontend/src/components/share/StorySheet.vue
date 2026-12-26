@@ -11,7 +11,7 @@
         v-if="story"
         class="story-sheet"
       >
-        <StoryFrame :ready="ready">
+        <StoryFrame :ready="drawn">
           <canvas
             ref="canvasEl"
             role="img"
@@ -67,7 +67,7 @@ import { drawShareStory, quoteOf } from '../../utils/shareStory.js'
 const { t } = useI18n()
 const route = useRoute()
 const shareLink = useShareLink()
-const { canvasEl, ready, canShareFile, draw, download, share } = useStoryImage(() => 'librishelf.png')
+const { canvasEl, drawn, ready, canShareFile, draw, download, share } = useStoryImage(() => 'librishelf.png')
 
 const visible = ref(false)
 const story = ref(null)

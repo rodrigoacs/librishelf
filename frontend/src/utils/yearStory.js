@@ -1,54 +1,72 @@
-import { drawCoverGrid, drawFooter, ellipsis, loadCovers, PAD, SANS, SERIF, startStory, STORY_HEIGHT, STORY_WIDTH } from './storyCanvas.js'
+import { loadCovers, startCanvas } from './storyCanvas.js'
+import { stack } from './storyLayout.js'
+import { authorAndTags, bookList, coversGrid, footer, goalCard, header, hero, lines, monthsCard, shelf, statsCard } from './yearStoryBlocks.js'
+
+// O Instagram cobre o alto (foto e nome do perfil) e o pé (responder) do story
+const TOP = 196
+const BOTTOM = 1824
+
+const MODELS = {
+  /** Prateleira, lista dos livros e cartões. */
+  summary(ink, content, { compact }) {
+    const { books, titles, stats, months, author, tags } = content
+    // Um número só fica melhor ao lado dos meses que sozinho num cartão
+    const total = stats.length === 1 && months ? stats[0] : null
+    return [
+      books.length && shelf(ink, content),
+      titles && books.length && bookList(ink, content, { compact }),
+      stats.length && !total && statsCard(ink, content),
+      months && monthsCard(ink, content, total),
+      (author || tags) && authorAndTags(ink, content)
+    ]
+  },
+
+  /** As capas do ano, grandes. */
+  covers(ink, content) {
+    const { books, stats, author, tags } = content
+    return [
+      stats.length && statsCard(ink, content),
+      books.length && coversGrid(ink, content),
+      (author || tags) && lines(ink, content)
+    ]
+  },
+
+  /** Sem livros: para quem quer mostrar o ano, mas não o que leu. */
+  numbers(ink, content) {
+    const { stats, goal, months, author, tags } = content
+    return [
+      hero(ink, content),
+      goal && goalCard(ink, content),
+      stats.length && statsCard(ink, content),
+      months && monthsCard(ink, content),
+      (author || tags) && authorAndTags(ink, content, { covers: false })
+    ]
+  }
+}
+
+/** Blocos já com lugar → [{ y, height, draw }]. Com muita coisa ligada, a lista encolhe para uma linha por livro. */
+export function composeYearStory(ink, content) {
+  let blocks
+  let placed
+  for (const compact of [false, true]) {
+    blocks = [header(ink, content), ...MODELS[content.model](ink, content, { compact }).filter(Boolean), footer(ink, content)]
+    placed = stack(blocks, { top: TOP, bottom: BOTTOM, minGap: compact ? 22 : 32 })
+    if (placed.fits) break
+  }
+  return blocks.map((block, i) => ({ ...placed.items[i], draw: block.draw }))
+}
 
 /**
- * Desenha a imagem no `canvas` (1080×1920). `text` traz as frases prontas
- * (traduzidas) — quem chama decide o idioma:
- *   { title, subtitle, stats: [{ value, label }], highlights: [...], footer }
+ * Desenha a imagem no `canvas` (1080×1920).
+ *   content: ver yearStoryContent.js (textos já traduzidos)
+ *   background: 'dark' | 'light' | 'color'; accent: nome da cor ou '' (a do app)
+ *   cache: Map das capas já carregadas, para redesenhar na hora
  */
-export async function drawYearStory(canvas, { year, covers, text }) {
-  const images = await loadCovers(covers)
-  const { ctx, light } = await startStory(canvas)
-
-  ctx.fillStyle = '#fff'
-  ctx.font = `600 76px ${SERIF}`
-  ctx.fillText(ellipsis(ctx, text.title, STORY_WIDTH - PAD * 2), PAD, 270)
-
-  ctx.fillStyle = light
-  ctx.font = `700 230px ${SERIF}`
-  ctx.fillText(String(year), PAD - 8, 480)
-
-  if (text.subtitle) {
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.65)'
-    ctx.font = `400 34px ${SANS}`
-    ctx.fillText(text.subtitle, PAD, 545)
-  }
-
-  // Números
-  const stats = text.stats.slice(0, 3)
-  const colWidth = (STORY_WIDTH - PAD * 2) / Math.max(1, stats.length)
-  stats.forEach((stat, i) => {
-    const x = PAD + i * colWidth
-    ctx.fillStyle = '#fff'
-    ctx.font = `700 ${stat.value.length > 5 ? 74 : 92}px ${SERIF}`
-    ctx.fillText(ellipsis(ctx, stat.value, colWidth - 16), x, 690)
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.65)'
-    ctx.font = `400 32px ${SANS}`
-    ctx.fillText(ellipsis(ctx, stat.label, colWidth - 16), x, 738)
-  })
-
-  const coversBottom = drawCoverGrid(ctx, covers, images, 800)
-
-  // Destaques
-  let y = Math.max(coversBottom + 96, 1480)
-  ctx.font = `400 38px ${SANS}`
-  for (const line of text.highlights.slice(0, 3)) {
-    if (y > STORY_HEIGHT - 140) break
-    ctx.fillStyle = light
-    ctx.fillText('●', PAD, y)
-    ctx.fillStyle = '#fff'
-    ctx.fillText(ellipsis(ctx, line, STORY_WIDTH - PAD * 2 - 52), PAD + 52, y)
-    y += 62
-  }
-
-  drawFooter(ctx, text.footer)
+export async function drawYearStory(canvas, { content, background, accent, cache = new Map() }) {
+  const books = [...content.books, ...(content.author?.books ?? [])]
+  const images = await loadCovers(books, cache)
+  const imageOf = new Map(books.map((book, i) => [book.bookId, images[i]]))
+  const { ctx, theme } = await startCanvas(canvas, { accent, background })
+  const ink = { ctx, theme, cover: book => imageOf.get(book.bookId) ?? null }
+  for (const block of composeYearStory(ink, content)) block.draw(block.y, block.height)
 }

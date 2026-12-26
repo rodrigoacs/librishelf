@@ -20,27 +20,44 @@ const canShareFile = !IS_APP && typeof navigator !== 'undefined' && typeof navig
  * Imagem para stories num <canvas>: desenha, baixa e compartilha.
  *   draw(canvas => drawYearStory(canvas, …))
  *   fileName: () => 'librishelf-2026.png'
+ *
+ * Desenha numa folha fora da tela e só então copia: ao redesenhar (outra
+ * opção), a imagem anterior fica à vista até a nova estar pronta. `drawn` =
+ * há imagem na tela; `ready` = o arquivo dela já pode sair.
  */
 export function useStoryImage(fileName) {
   const { t } = useI18n()
   const toast = useToast()
   const canvasEl = ref(null)
+  const drawn = ref(false)
   const ready = ref(false)
+  let sheet = null
+  let shownOn = null
   let blob = null
   let round = 0
 
   async function draw(paint) {
-    if (!canvasEl.value) return
+    const target = canvasEl.value
+    if (!target) return
     const mine = ++round
     ready.value = false
+    // Canvas novo (a janela abriu de novo): ainda não há nada nele
+    if (target !== shownOn) drawn.value = false
+    sheet ??= document.createElement('canvas')
     try {
-      await paint(canvasEl.value)
-      const result = await canvasToBlob(canvasEl.value)
+      await paint(sheet)
+      if (mine !== round) return
+      target.width = sheet.width
+      target.height = sheet.height
+      target.getContext('2d').drawImage(sheet, 0, 0)
+      shownOn = target
+      drawn.value = true
+      const result = await canvasToBlob(sheet)
       if (mine !== round) return
       blob = result
       ready.value = true
     } catch {
-      toast.add({ severity: 'error', summary: t('year.storyFailed'), life: 4000 })
+      if (mine === round) toast.add({ severity: 'error', summary: t('year.storyFailed'), life: 4000 })
     }
   }
 
@@ -59,7 +76,11 @@ export function useStoryImage(fileName) {
     }
   }
 
-  onBeforeUnmount(() => { round++ })
+  onBeforeUnmount(() => {
+    round++
+    // O Safari limita a memória somada dos canvas: devolve a da folha já
+    if (sheet) sheet.width = sheet.height = 0
+  })
 
-  return { canvasEl, ready, canShareFile, draw, download, share }
+  return { canvasEl, drawn, ready, canShareFile, draw, download, share }
 }

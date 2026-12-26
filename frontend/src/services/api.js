@@ -574,6 +574,11 @@ export default {
     return client.get(`/dashboard/year/${year}${toQuery({ current: new Date().getFullYear() })}`)
   },
 
+  /** Todos os livros terminados no ano (escolher os da imagem dos stories). */
+  getBooksOfYear(year) {
+    return client.get(`/dashboard/year/${year}/books`)
+  },
+
   // --- Backup automático (Pro); baixar é sempre permitido ---
   getBackups() {
     return client.get('/backups')
