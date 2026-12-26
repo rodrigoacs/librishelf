@@ -23,7 +23,9 @@ import logger from '../utils/logger.js'
  *
  * import.run grava os livros e anota o progresso a cada lote; se o worker cair
  * no meio, o job volta e continua da linha onde parou. Depois, import.covers
- * busca as capas no Open Library em rodadas pequenas, devagar.
+ * busca as capas no Open Library em rodadas pequenas, devagar, e liga cada
+ * livro à obra (ol_work_key), que vem na mesma resposta: é por ela que edições
+ * diferentes do mesmo livro se encontram na comunidade.
  *
  * Limites do Open Library: 1 requisição/s sem identificação, 3/s com
  * User-Agent e e-mail (OPENLIBRARY_CONTACT). Capa por ID não tem limite; capa
@@ -441,9 +443,11 @@ export async function runCovers(importId, round = 0) {
   for (const item of pending) {
     let gotCover = false
     try {
+      const edition = item.cover_version && item.ol_work_key ? null : await openLibrary.editionLinks(item.isbn13)
+      // Antes da capa: se ela falhar, o livro já ficou ligado à obra
+      if (edition) await libraryRepository.linkOpenLibrary(item.book_id, item.isbn13, edition)
       if (!item.cover_version) {
-        const coverId = await openLibrary.coverIdForIsbn(item.isbn13)
-        const buffer = coverId ? await openLibrary.fetchCover(coverId, 'L') : null
+        const buffer = edition?.coverId ? await openLibrary.fetchCover(edition.coverId, 'L') : null
         if (buffer) {
           await saveBookCover(buffer, item.book_id)
           await libraryRepository.markCover(item.book_id)

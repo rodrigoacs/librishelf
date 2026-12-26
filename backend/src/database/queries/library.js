@@ -138,6 +138,14 @@ export const LIBRARY_QUERIES = {
     WHERE id = $1
     RETURNING cover_version
   `,
+  // Liga o livro à obra do Open Library ($2) e à edição ($3). Só se ainda não
+  // tem obra e se o ISBN continua o consultado ($4): a pessoa pode ter editado
+  // o livro enquanto a busca andava.
+  LINK_OPEN_LIBRARY: `
+    UPDATE librishelf.books
+    SET ol_work_key = $2, ol_edition_key = COALESCE(ol_edition_key, $3)
+    WHERE id = $1 AND ol_work_key IS NULL AND isbn13 = $4
+  `,
   FIND_BY_ISBN: 'SELECT * FROM librishelf.books WHERE isbn = $1 AND user_id = $2',
   DELETE_BOOK: 'DELETE FROM librishelf.books WHERE id = $1',
   UPDATE_EXTRAS: 'UPDATE librishelf.books SET series = $1, series_index = $2, notes = $3, page_count = $4 WHERE id = $5',

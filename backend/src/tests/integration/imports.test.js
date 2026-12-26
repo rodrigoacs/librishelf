@@ -29,7 +29,7 @@ const upload = (name, csv, filename = 'biblioteca.csv') =>
 const start = (name, id, body = {}) => request(app).post(`/library/imports/${id}/start`).set(auth(name)).send(body)
 const status = (name, id) => request(app).get(`/library/imports/${id}`).set(auth(name))
 const books = async name => (await db.query(
-  'SELECT id, title, isbn13, rating, notes, cover_version FROM librishelf.books WHERE user_id = $1 ORDER BY id', [ids[name]]
+  'SELECT id, title, isbn13, rating, notes, cover_version, ol_work_key, ol_edition_key FROM librishelf.books WHERE user_id = $1 ORDER BY id', [ids[name]]
 )).rows
 
 // Exportação do Goodreads: aspas, vírgula e quebra de linha dentro do campo, ISBN como ="..."
@@ -136,6 +136,42 @@ describe('Goodreads', () => {
     expect(fox.cover_version).not.toBeNull()
     const report = (await db.query("SELECT covers_total, covers_done, covers_found FROM librishelf.imports WHERE user_id = $1", [ids.bia])).rows[0]
     expect(report).toEqual({ covers_total: 1, covers_done: 1, covers_found: 1 })
+    // A obra vem na mesma resposta da edição
+    expect(fox).toMatchObject({ ol_work_key: '/works/OL45804W', ol_edition_key: '/books/OL7353617M' })
+  })
+
+  test('edição sem capa: o livro fica ligado à obra, com uma requisição só', async () => {
+    const mock = createOpenLibraryMock()
+    configureForTests({ fetch: mock.fetch, minInterval: 0 })
+    const draft = (await upload('bia', 'title,authors,isbn\nEnsaio sobre a cegueira,José Saramago,9788535914849\n')).body.import
+    await start('bia', draft.id, {})
+    await runImports()
+    await runCovers()
+    const book = (await books('bia')).find(item => item.isbn13 === '9788535914849')
+    expect(book).toMatchObject({ cover_version: null, ol_work_key: '/works/OL100W', ol_edition_key: '/books/OL200M' })
+    expect(mock.calls).toHaveLength(1)
+  })
+
+  test('ISBN trocado durante a busca: a obra do ISBN antigo não é gravada', async () => {
+    const isbn = '9788501401380'
+    const mock = createOpenLibraryMock()
+    configureForTests({
+      minInterval: 0,
+      fetch: async (url, options) => {
+        await db.query("UPDATE librishelf.books SET isbn = '9788576573937' WHERE user_id = $1 AND isbn13 = $2", [ids.bia, isbn])
+        return mock.fetch(url, options)
+      }
+    })
+    try {
+      const draft = (await upload('bia', `title,authors,isbn\nTrono de Vidro,Sarah J. Maas,${isbn}\n`)).body.import
+      await start('bia', draft.id, {})
+      await runImports()
+      await runCovers()
+      const book = (await books('bia')).find(item => item.title === 'Trono de Vidro')
+      expect(book).toMatchObject({ isbn13: '9788576573937', ol_work_key: null, ol_edition_key: null })
+    } finally {
+      configureForTests({ fetch: createOpenLibraryMock().fetch, minInterval: 0 })
+    }
   })
 
   test('Open Library fora do ar: a rodada de capas para e volta depois', async () => {

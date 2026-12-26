@@ -196,7 +196,7 @@ export const IMPORT_QUERIES = {
   `,
 
   PENDING_COVERS: `
-    SELECT ic.book_id, ic.isbn13, b.cover_version
+    SELECT ic.book_id, ic.isbn13, b.cover_version, b.ol_work_key
     FROM librishelf.import_covers ic
     JOIN librishelf.books b ON b.id = ic.book_id
     WHERE ic.import_id = $1 AND NOT ic.done

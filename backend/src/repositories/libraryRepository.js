@@ -225,6 +225,13 @@ async function markCover(bookId) {
   return result.rows[0]?.cover_version ?? null
 }
 
+/** Grava as chaves do Open Library achadas pelo ISBN; true se o livro foi ligado agora. */
+async function linkOpenLibrary(bookId, isbn13, { olWorkKey, olEditionKey }) {
+  if (!olWorkKey) return false
+  const { rowCount } = await db.query(q.LINK_OPEN_LIBRARY, [bookId, olWorkKey, olEditionKey, isbn13])
+  return rowCount > 0
+}
+
 async function getBookOwner(bookId) {
   const result = await db.query(q.GET_OWNER, [bookId])
   return result.rows[0] || null
@@ -333,5 +340,6 @@ export {
   batchDelete,
   pruneUserNames,
   touchBook,
-  markCover
+  markCover,
+  linkOpenLibrary
 }

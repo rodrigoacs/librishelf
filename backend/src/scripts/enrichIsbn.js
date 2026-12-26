@@ -12,6 +12,7 @@
  * Respeita o limite do Open Library (defina OPENLIBRARY_CONTACT para 3 req/s).
  */
 import { db } from '../database/connection.js'
+import * as libraryRepository from '../repositories/libraryRepository.js'
 import { lookupIsbn } from '../services/openLibraryService.js'
 import logger from '../utils/logger.js'
 
@@ -44,13 +45,7 @@ async function main() {
         continue
       }
 
-      if (!dryRun) {
-        await db.query(
-          'UPDATE librishelf.books SET ol_work_key = $1, ol_edition_key = COALESCE(ol_edition_key, $2) WHERE id = $3 AND ol_work_key IS NULL',
-          [found.olWorkKey, found.olEditionKey, book.id]
-        )
-      }
-      linked++
+      if (dryRun || await libraryRepository.linkOpenLibrary(book.id, book.isbn13, found)) linked++
     } catch (err) {
       failed++
       logger.warn('Falha ao consultar ISBN', { bookId: book.id, isbn13: book.isbn13, message: err.message })

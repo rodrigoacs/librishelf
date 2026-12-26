@@ -266,7 +266,7 @@ export async function lookupIsbn(rawIsbn) {
     return null
   }
 
-  const workKey = edition.works?.find(work => OL_WORK_KEY.test(work?.key))?.key ?? null
+  const workKey = workKeyOf(edition)
   let work = null
   if (workKey) {
     try {
@@ -292,7 +292,7 @@ export async function lookupIsbn(rawIsbn) {
       : null,
     pubDate: parsePublishDate(edition.publish_date),
     olWorkKey: workKey,
-    olEditionKey: OL_EDITION_KEY.test(edition.key) ? edition.key : null,
+    olEditionKey: editionKeyOf(edition),
     coverId: firstCoverId(edition.covers, work?.covers),
     pages: positiveInt(edition.number_of_pages)
   }
@@ -301,19 +301,23 @@ export async function lookupIsbn(rawIsbn) {
   return result
 }
 
+const workKeyOf = edition => edition.works?.find(work => OL_WORK_KEY.test(work?.key))?.key ?? null
+const editionKeyOf = edition => (OL_EDITION_KEY.test(edition.key) ? edition.key : null)
+
 /**
- * Só o ID da capa de uma edição (uma requisição: /isbn/{isbn}.json), para
- * baixar a capa pelo ID, que não tem limite. A capa por ISBN tem (100 a cada
- * 5 minutos por IP). Usado na importação.
+ * O que a importação precisa de uma edição, numa requisição só
+ * (/isbn/{isbn}.json): { coverId, olWorkKey, olEditionKey } ou null se o Open
+ * Library não conhece o ISBN. A capa é baixada pelo ID, que não tem limite; a
+ * capa por ISBN tem (100 a cada 5 minutos por IP).
  *   https://openlibrary.org/dev/docs/api/covers
  */
-export async function coverIdForIsbn(rawIsbn) {
+export async function editionLinks(rawIsbn) {
   const isbn13 = normalizeIsbn13(rawIsbn)
   if (!isbn13) return null
   const cached = cacheGet(lookupCache, isbn13)
-  if (cached !== undefined) return cached?.coverId ?? null
+  if (cached !== undefined) return cached
   const edition = await getJson(`/isbn/${isbn13}.json`)
-  return edition ? firstCoverId(edition.covers) : null
+  return edition && { coverId: firstCoverId(edition.covers), olWorkKey: workKeyOf(edition), olEditionKey: editionKeyOf(edition) }
 }
 
 const COVER_SIZES = { L: { cache: coverCache, max: COVER_CACHE_MAX }, M: { cache: thumbCache, max: THUMB_CACHE_MAX } }
