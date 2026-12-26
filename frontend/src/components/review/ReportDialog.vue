@@ -14,7 +14,11 @@
       >
         <p class="intro">{{ t(`${prefix}.reportIntro`, { name: username }) }}</p>
 
-        <fieldset class="reasons">
+        <fieldset
+          ref="reasonsEl"
+          class="reasons"
+          :aria-describedby="missing ? `${noteId}-missing` : undefined"
+        >
           <legend class="sr-only">{{ t('review.reportReason') }}</legend>
           <label
             v-for="option in reasons"
@@ -27,9 +31,16 @@
               type="radio"
               name="report-reason"
               :value="option"
+              @change="missing = false"
             />
             <span>{{ t(`${reasonPrefix}.reasons.${option}`) }}</span>
           </label>
+          <small
+            v-if="missing"
+            :id="`${noteId}-missing`"
+            class="error"
+            role="alert"
+          >{{ t('review.reportPick') }}</small>
         </fieldset>
 
         <div class="note-field">
@@ -107,20 +118,29 @@ const reasons = computed(() => REASONS[isProfile.value ? 'avatar' : 'review'])
 const MAX_NOTE = 500
 const noteId = `report-note-${Math.random().toString(36).slice(2, 8)}`
 
-const reason = ref(reasons.value[0])
+// Sem motivo marcado de saída: marcado, ele ia junto sem a pessoa ler
+const reason = ref('')
+const missing = ref(false)
+const reasonsEl = ref(null)
 const note = ref('')
 const error = ref('')
 const sending = ref(false)
 
 watch(() => props.visible, open => {
   if (!open) return
-  reason.value = reasons.value[0]
+  reason.value = ''
+  missing.value = false
   note.value = ''
   error.value = ''
 })
 
 async function submit() {
   error.value = ''
+  if (!reason.value) {
+    missing.value = true
+    reasonsEl.value?.querySelector('input')?.focus()
+    return
+  }
   sending.value = true
   try {
     if (props.kind === 'avatar') await api.reportAvatar(props.username, reason.value, note.value.trim() || undefined)

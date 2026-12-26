@@ -1613,7 +1613,8 @@
     "fromNotes": "Use the note as a review",
     "fromNotesHint": "Opens the editor with the note text. The note stays private; the review only shows up after you save it.",
     "share": "Share review",
-    "shareText": "{title}: review by {name}"
+    "shareText": "{title}: review by {name}",
+    "reportPick": "Choose a reason."
   },
   "moderation": {
     "subtitle": "Moderation",

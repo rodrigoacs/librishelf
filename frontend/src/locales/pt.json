@@ -1613,7 +1613,8 @@
     "fromNotes": "Usar a nota como resenha",
     "fromNotesHint": "Abre o editor com o texto da nota. A nota continua privada; a resenha só aparece depois que você salvar.",
     "share": "Compartilhar resenha",
-    "shareText": "{title}: resenha de {name}"
+    "shareText": "{title}: resenha de {name}",
+    "reportPick": "Escolha um motivo."
   },
   "moderation": {
     "subtitle": "Moderação",

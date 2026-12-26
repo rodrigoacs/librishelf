@@ -51,7 +51,9 @@
         :class="{ concealed: spoilerHidden }"
       >
         <p
+          ref="textEl"
           class="feed-review-text"
+          tabindex="-1"
           :class="{ whole: opened }"
           :aria-hidden="spoilerHidden ? 'true' : undefined"
           :inert="spoilerHidden || undefined"
@@ -60,7 +62,7 @@
           v-if="spoilerHidden"
           type="button"
           class="spoiler-btn"
-          @click="emit('reveal', spoilerKey)"
+          @click="reveal"
         >
           <i
             class="pi pi-exclamation-triangle"
@@ -81,9 +83,9 @@
         :opened="opened"
       >
         <IconButton
-          v-if="opened && item.type === 'update' && !book.post.mine"
+          v-if="opened && !book.post.mine"
           icon="pi pi-flag"
-          :label="t('comment.report')"
+          :label="t(item.type === 'review' ? 'review.report' : 'comment.report')"
           title
           @click="emit('report')"
         />
@@ -256,7 +258,7 @@
 <script setup>
 // Conteúdo de um evento do feed (o <li> é do CommunityFeed): resenha,
 // comentário da leitura, lista pública ou "leu/adicionou" um ou vários livros (agrupados por groupFeed).
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import StarRating from '../StarRating.vue'
 import ReaderName from '../ReaderName.vue'
@@ -266,6 +268,7 @@ import IconButton from '../form/IconButton.vue'
 import PostActions from './PostActions.vue'
 import { openPost } from '../../services/posts.js'
 import { currentUser } from '../../services/session.js'
+import { focusNext } from '../../utils/focusNext.js'
 import { progressText } from '../../utils/readingProgress.js'
 import { timeAgo } from '../../utils/relativeTime.js'
 
@@ -294,6 +297,13 @@ const text = computed(() => book.value[props.item.type === 'update' ? 'update' :
 const spoilerKey = computed(() => `${props.item.type}:${text.value?.id}`)
 const spoilerHidden = computed(() => Boolean(text.value?.hasSpoiler) && !props.shownSpoilers.has(spoilerKey.value))
 const place = computed(() => (props.item.type === 'update' ? progressText(text.value, t) : ''))
+
+// O botão sai da tela ao mostrar: o foco segue no texto
+const textEl = ref(null)
+function reveal() {
+  emit('reveal', spoilerKey.value)
+  focusNext(textEl)
+}
 
 function bookLink(entry) {
   return { name: 'public-library', params: { username: props.item.username }, query: { book: entry.bookId } }
@@ -489,11 +499,20 @@ function manySeparator(index) {
   margin: 0;
   overflow: hidden;
   color: var(--text-primary);
-  font-size: var(--fs-sm);
   line-height: 1.5;
   -webkit-line-clamp: 4;
   -webkit-box-orient: vertical;
   user-select: text;
+}
+
+.feed-review-text:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.feed-review-text:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+  border-radius: var(--radius-sm);
 }
 
 .feed-review.concealed .feed-review-text {

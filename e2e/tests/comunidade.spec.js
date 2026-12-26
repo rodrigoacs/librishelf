@@ -127,3 +127,51 @@ test('comunidade: o comentário da leitura não some sem perguntar', async ({ pa
   await ask.getByRole('button', { name: 'Descartar' }).click()
   await expect(book.getByRole('textbox', { name: 'Comentário sobre a leitura' })).toHaveCount(0)
 })
+
+test('comunidade: spoiler no comentário e denúncia da resenha pelo feed', async ({ page }) => {
+  const writer = await createAccount(page.request, { prefix: 'res' })
+  await page.request.patch('/api/auth/me/visibility', { data: { isPublic: true, showActivity: true } })
+  const { bookId } = await addBook(page.request, { title: 'Dom Casmurro', author: 'Machado de Assis' })
+  await page.request.put(`/api/library/${bookId}/review`, { data: { body: 'O narrador esconde o jogo.' } })
+
+  const reader = await createAccount(page.request, { prefix: 'den' })
+  await page.request.post(`/api/social/follow/${writer.username}`)
+  await page.goto('/community')
+  const post = page.getByRole('listitem').filter({ hasText: 'resenhou Dom Casmurro' })
+  // O perfil não tem menu nem barra de abas: o voltar é o do topo
+  await post.getByRole('link', { name: `@${writer.username}` }).click()
+  await expect(page).toHaveURL(`/u/${writer.username}`)
+  await page.getByRole('button', { name: 'Voltar' }).click()
+  await expect(page).toHaveURL(/\/community/)
+  await post.getByRole('button', { name: 'Comentar' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Comentários' })
+  const field = sheet.getByRole('textbox', { name: 'Escreva um comentário' })
+
+  // Acima do limite: avisa em vez de cortar, e não envia
+  await field.fill('a'.repeat(1001))
+  await expect(sheet.getByRole('alert')).toHaveText('O comentário pode ter no máximo 1000 caracteres.')
+  await field.fill('No fim, a dúvida fica.')
+  await sheet.getByRole('checkbox', { name: 'Contém spoiler' }).check()
+  await sheet.getByRole('button', { name: 'Enviar' }).click()
+  await expect(sheet.getByRole('status')).toHaveText('Comentário enviado')
+  await expect(field).toBeFocused()
+
+  // Denúncia: sem motivo marcado de saída
+  await sheet.getByRole('button', { name: 'Denunciar resenha' }).click()
+  const report = page.getByRole('dialog', { name: 'Denunciar resenha' })
+  await report.getByRole('button', { name: 'Enviar denúncia' }).click()
+  await expect(report.getByRole('alert')).toHaveText('Escolha um motivo.')
+  await report.getByRole('radio', { name: 'Spam ou propaganda' }).check()
+  await report.getByRole('button', { name: 'Enviar denúncia' }).click()
+  await expect(report).toBeHidden()
+  await expect(page.getByText(/Denúncia enviada/)).toBeVisible()
+
+  // Quem escreveu a resenha só lê o comentário se pedir
+  await login(page.request, writer)
+  await page.goto('/community')
+  await page.getByRole('button', { name: /^Avisos/ }).click()
+  await page.getByRole('dialog', { name: 'Avisos' }).getByRole('button', { name: `@${reader.username} comentou em Dom Casmurro` }).click()
+  await expect(sheet.getByText('No fim, a dúvida fica.')).toHaveCount(0)
+  await sheet.getByRole('button', { name: 'Contém spoiler: mostrar' }).click()
+  await expect(sheet.getByText('No fim, a dúvida fica.')).toBeVisible()
+})
