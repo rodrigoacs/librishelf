@@ -85,7 +85,7 @@
             :load-failed="loadFailed"
             :read-saving="readSaving"
             :rating-saving="ratingSaving"
-            @change-status="changeStatus"
+            @change-status="chooseStatus"
             @rate="quickRate"
             @navigate="visible = false"
           >
@@ -104,6 +104,7 @@
               #after-header
             >
               <ReadingPanel
+                ref="readingPanel"
                 :book-id="bookId"
                 :book="book"
                 :finishing="readSaving"
@@ -387,7 +388,14 @@ async function editMode() {
   // Aberto com os dados do card: a edição espera os do servidor (a anotação
   // não vem na lista e salvar sem ela a apagaria)
   if (!confirmed.value) await (pendingLoad ?? loadBookData())
-  if (confirmed.value && visible.value) isEditing.value = true
+  if (confirmed.value && visible.value && await leaveDrafts()) isEditing.value = true
+}
+
+/** Fora de "Lendo" o progresso some, com o comentário que estiver sendo escrito. */
+async function chooseStatus(status) {
+  if (readingPanel.value?.isDirty() && !(await confirmDiscard(t))) return
+  readingPanel.value?.discard()
+  await changeStatus(status)
 }
 
 function closeDialog() {
@@ -396,22 +404,26 @@ function closeDialog() {
 }
 
 /**
- * Alterações não salvas (edição do livro ou resenha sendo escrita): Esc,
- * Cancelar, X, clique fora e o voltar do navegador perguntam antes de
- * descartar. Resolve true quando pode fechar.
+ * Alterações não salvas (edição do livro, resenha ou comentário da leitura
+ * sendo escritos): Esc, Cancelar, X, clique fora e o voltar do navegador
+ * perguntam antes de descartar. Resolve true quando pode fechar.
  */
 const editForm = ref(null)
 const reviewEditor = ref(null)
+const readingPanel = ref(null)
 
 async function confirmLeave() {
-  if (isEditing.value) {
-    if (editForm.value && !(await editForm.value.confirmLeave())) return false
-  } else if (reviewEditor.value?.isDirty()) {
-    if (!(await confirmDiscard(t))) return false
-  }
-  // Já confirmado: não pergunta de novo quando a URL mudar ao fechar
+  if (!isEditing.value) return leaveDrafts()
+  if (editForm.value && !(await editForm.value.confirmLeave())) return false
   isEditing.value = false
-  reviewEditor.value?.discard()
+  return true
+}
+
+/** Textos em escrita na visualização. Descarta ao sair: não pergunta de novo quando a URL mudar. */
+async function leaveDrafts() {
+  const parts = [reviewEditor.value, readingPanel.value].filter(Boolean)
+  if (parts.some(part => part.isDirty()) && !(await confirmDiscard(t))) return false
+  parts.forEach(part => part.discard())
   return true
 }
 

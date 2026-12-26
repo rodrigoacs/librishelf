@@ -37,12 +37,14 @@
         compact
         :own-button="false"
         @saved="onProgressSaved"
+        @closed="focusUpdate"
       />
       <div
         v-if="!progressRef?.editing"
         class="reading-actions"
       >
         <AppButton
+          ref="updateBtn"
           :label="t('progress.update')"
           :aria-label="t('progress.updateFor', { title: book.title })"
           class="btn-primary update-btn"
@@ -81,6 +83,7 @@ import BookDialog from './BookDialog.vue'
 import ReadingProgress from './book/ReadingProgress.vue'
 import { useBookOverlay } from '../composables/useBookOverlay.js'
 import { toApiDate } from '../utils/dates.js'
+import { focusNext } from '../utils/focusNext.js'
 import { openFinished } from '../services/story.js'
 
 /** Livro em "Lendo agora" no Início: capa, progresso, "Atualizar página" e "Terminei". */
@@ -94,6 +97,9 @@ const toast = useToast()
 
 const { dialogOpen, onUpdated } = useBookOverlay(() => emit('updated'))
 const progressRef = ref(null)
+const updateBtn = ref(null)
+// "Atualizar" volta quando a edição fecha: o foco vai com ele
+const focusUpdate = () => focusNext(updateBtn)
 const saving = ref(false)
 
 // Progresso atualizado aqui mesmo, sem recarregar o Início

@@ -987,7 +987,8 @@
     "commentPlaceholder": "What do you think so far? (optional)",
     "commentFollowers": "Shows in the feed of people who follow you.",
     "commentPrivate": "Only you can see it. To show it in the feed, accept followers in Account.",
-    "commentSaved": "Comment published"
+    "commentSaved": "Comment published",
+    "commentSavedPrivate": "Comment saved, visible only to you"
   },
   "history": {
     "panelTitle": "Your readings",

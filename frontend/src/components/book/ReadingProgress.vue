@@ -47,7 +47,7 @@
       class="editor"
       novalidate
       @submit.prevent="save"
-      @keydown.esc.stop.prevent="editing = false"
+      @keydown.esc.stop.prevent="cancel"
     >
       <div class="inputs">
         <template v-if="mode === 'page'">
@@ -122,41 +122,24 @@
       </div>
 
       <!-- Opcional: o texto vira um post para quem segue a pessoa -->
-      <div class="comment-field">
-        <label
-          :for="`${uid}-comment`"
-          class="sr-only"
-        >{{ t('progress.comment') }}</label>
-        <textarea
-          :id="`${uid}-comment`"
-          v-model="comment"
-          rows="2"
-          maxlength="1000"
-          class="comment"
-          :placeholder="t('progress.commentPlaceholder')"
-          :aria-describedby="comment.trim() ? `${uid}-comment-help` : undefined"
-        ></textarea>
-        <template v-if="comment.trim()">
-          <label class="spoiler-check">
-            <input
-              v-model="hasSpoiler"
-              type="checkbox"
-            />
-            {{ t('review.spoiler') }}
-          </label>
-          <small
-            :id="`${uid}-comment-help`"
-            class="label"
-          >{{ t(currentUser?.showActivity ? 'progress.commentFollowers' : 'progress.commentPrivate') }}</small>
-        </template>
-      </div>
+      <CommentInput
+        ref="commentField"
+        v-model="comment"
+        v-model:spoiler="hasSpoiler"
+        class="comment-field"
+        :input-id="`${uid}-comment`"
+        :label="t('progress.comment')"
+        :placeholder="t('progress.commentPlaceholder')"
+        :help="t(currentUser?.showActivity ? 'progress.commentFollowers' : 'progress.commentPrivate')"
+        @submit="save"
+      />
 
       <div class="editor-actions">
         <AppButton
           type="button"
           :label="t('common.cancel')"
           class="btn-text btn-secondary btn-sm"
-          @click="editing = false"
+          @click="cancel"
         />
         <AppButton
           type="submit"
@@ -179,16 +162,20 @@ import ProgressBar from '../ui/ProgressBar.vue'
 import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppButton from '../ui/AppButton.vue'
+import CommentInput from '../form/CommentInput.vue'
 import api from '../../services/api.js'
 import { currentUser } from '../../services/session.js'
+import { confirmDiscard } from '../../services/confirm.js'
 import { useToast } from '../../services/toast.js'
+import { commentLimit } from '../../utils/commentLimit.js'
 import { pagesLeft, readingPercent } from '../../utils/readingProgress.js'
 
 /**
  * Progresso da leitura em andamento: barra, "Página 150 de 600 · faltam 450" e
  * atualização rápida por página ou por %. Sem o total de páginas, dá para
  * informar junto, e comentar o que está achando. Emite "saved" com
- * { reading, pageCount, updateId }.
+ * { reading, pageCount, updateId } e "closed" quando a edição termina (quem
+ * usa devolve o foco ao próprio "Atualizar").
  */
 const props = defineProps({
   bookId: { type: Number, required: true },
@@ -204,7 +191,7 @@ const props = defineProps({
   // Livro aberto: "Página 150 de 600" como título, em cima da barra
   headline: { type: Boolean, default: false }
 })
-const emit = defineEmits(['saved'])
+const emit = defineEmits(['saved', 'closed'])
 const { t } = useI18n()
 const toast = useToast()
 
@@ -220,6 +207,7 @@ const percentInput = ref(null)
 const firstInput = ref(null)
 const comment = ref('')
 const hasSpoiler = ref(false)
+const commentField = ref(null)
 
 const pages = computed(() => ({ page: props.currentPage, total: props.pageCount }))
 const percent = computed(() => readingPercent({ percent: props.progressPercent, ...pages.value }))
@@ -269,12 +257,36 @@ async function toggleMode() {
   firstInput.value?.focus()
 }
 
-defineExpose({ startEditing, editing })
+// Comentário escrito e não salvo (só o número digitado não pergunta)
+function isDirty() {
+  return editing.value && !saving.value && Boolean(comment.value.trim())
+}
+
+function discard() {
+  editing.value = false
+}
+
+function close() {
+  editing.value = false
+  emit('closed')
+}
+
+async function cancel() {
+  if (!isDirty() || await confirmDiscard(t)) close()
+}
+
+defineExpose({ startEditing, editing, isDirty, discard })
 
 const isInt = value => Number.isInteger(value)
 
 async function save() {
+  if (saving.value) return
   error.value = ''
+  // O aviso do limite já está embaixo do campo
+  if (commentLimit(comment.value).over) {
+    commentField.value?.focus()
+    return
+  }
   const text = comment.value.trim()
   const body = text ? { comment: text, hasSpoiler: hasSpoiler.value } : {}
   // Só o comentário também vale: página ou % em branco ficam como estavam
@@ -309,9 +321,11 @@ async function save() {
   saving.value = true
   try {
     const result = await api.setProgress(props.bookId, body)
-    if (result.updateId) toast.add({ severity: 'success', detail: t('progress.commentSaved'), life: 3000 })
+    if (result.updateId) {
+      toast.add({ severity: 'success', detail: t(currentUser.value?.showActivity ? 'progress.commentSaved' : 'progress.commentSavedPrivate'), life: 3000 })
+    }
     emit('saved', result)
-    editing.value = false
+    close()
   } catch (err) {
     error.value = err.message || t('progress.errors.save')
   } finally {
@@ -460,44 +474,7 @@ async function save() {
 }
 
 .comment-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.comment {
-  width: 100%;
-  min-height: 4rem;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-input);
-  color: var(--text-primary);
-  font: inherit;
-  line-height: 1.4;
-  resize: vertical;
-}
-
-.comment:focus {
-  outline: none;
-  border-color: var(--main-color);
-  box-shadow: var(--focus-glow);
-}
-
-.spoiler-check {
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  gap: var(--space-2);
-  font-size: var(--fs-sm);
-  cursor: pointer;
-}
-
-.spoiler-check input {
-  width: 1.05rem;
-  height: 1.05rem;
-  margin: 0;
-  accent-color: var(--main-solid);
+  --comment-min-height: 4rem;
 }
 
 .editor-actions {
@@ -534,8 +511,7 @@ async function save() {
 
   .update-btn,
   .mode-btn,
-  .total-btn,
-  .spoiler-check {
+  .total-btn {
     min-height: 44px;
   }
 

@@ -95,3 +95,35 @@ test('comunidade: comentar a leitura, curtir e responder no feed', async ({ page
   await mine.getByRole('button', { name: '1 comentário' }).click()
   await expect(sheet.getByText('Também fiquei assim nessa parte.')).toBeVisible()
 })
+
+test('comunidade: o comentário da leitura não some sem perguntar', async ({ page }) => {
+  await createAccount(page.request, { prefix: 'ras' })
+  const { bookId } = await addBook(page.request, { title: 'Torto arado', author: 'Itamar Vieira Junior', pages: 264 })
+  await page.request.patch(`/api/library/${bookId}/status`, { data: { status: 'reading' } })
+
+  await page.goto('/')
+  const update = page.getByRole('button', { name: 'Atualizar página de Torto arado' })
+  await update.click()
+  const comment = page.getByRole('article').getByRole('textbox', { name: 'Comentário sobre a leitura' })
+  await comment.fill('Escrevi bastante aqui.')
+  await page.getByRole('article').getByRole('button', { name: 'Cancelar' }).click()
+  const ask = page.getByRole('dialog', { name: 'Descartar alterações?' })
+  await ask.getByRole('button', { name: 'Continuar editando' }).click()
+  // O título some antes de a janela terminar de fechar: espera a janela
+  await expect(page.locator('.confirm-dialog')).toHaveCount(0)
+  await expect(comment).toHaveValue('Escrevi bastante aqui.')
+
+  await comment.press('Escape')
+  await ask.getByRole('button', { name: 'Descartar' }).click()
+  await expect(comment).toHaveCount(0)
+  await expect(update).toBeFocused()
+
+  // No livro aberto, fechar também pergunta
+  await page.goto(`/books?book=${bookId}`)
+  const book = page.getByRole('dialog', { name: 'Torto arado' })
+  await book.getByRole('button', { name: /Atualizar/ }).click()
+  await book.getByRole('textbox', { name: 'Comentário sobre a leitura' }).fill('Outro texto.')
+  await page.keyboard.press('Escape')
+  await ask.getByRole('button', { name: 'Descartar' }).click()
+  await expect(book.getByRole('textbox', { name: 'Comentário sobre a leitura' })).toHaveCount(0)
+})

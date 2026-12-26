@@ -23,12 +23,14 @@
         :own-button="false"
         headline
         @saved="onProgressSaved"
+        @closed="focusUpdate"
       />
       <div
         v-if="!progressRef?.editing"
         class="progress-actions"
       >
         <AppButton
+          ref="updateBtn"
           :label="t('progress.update')"
           class="btn-primary update-btn"
           @click="progressRef?.startEditing()"
@@ -208,6 +210,7 @@ import api from '../../services/api.js'
 import { useToast } from '../../services/toast.js'
 import { useConfirm } from '../../services/confirm.js'
 import { fromApiDate, toApiDate } from '../../utils/dates.js'
+import { focusNext } from '../../utils/focusNext.js'
 import { statusOf } from '../../utils/readingStatus.js'
 
 /**
@@ -257,11 +260,20 @@ async function load() {
 }
 
 const progressRef = ref(null)
+const updateBtn = ref(null)
+// "Atualizar" volta quando a edição fecha: o foco vai com ele
+const focusUpdate = () => focusNext(updateBtn)
 const updatesRef = ref(null)
 const parts = computed(() => (status.value === 'read' ? ['opinion', 'readings'] : ['readings', 'opinion']))
 const notesLabel = computed(() => {
   if (props.book.notes) return t('notes.edit')
   return t(status.value === 'reading' ? 'notes.writeReading' : 'notes.write')
+})
+
+// Comentário da leitura em escrita (o BookDialog pergunta antes de fechar)
+defineExpose({
+  isDirty: () => Boolean(progressRef.value?.isDirty()),
+  discard: () => progressRef.value?.discard()
 })
 
 // A linha do histórico abre e fecha a lista

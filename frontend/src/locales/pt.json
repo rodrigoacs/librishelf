@@ -987,7 +987,8 @@
     "commentPlaceholder": "O que está achando? (opcional)",
     "commentFollowers": "Aparece no feed de quem segue você.",
     "commentPrivate": "Só você vê. Para aparecer no feed, aceite seguidores em Conta.",
-    "commentSaved": "Comentário publicado"
+    "commentSaved": "Comentário publicado",
+    "commentSavedPrivate": "Comentário salvo só para você"
   },
   "history": {
     "panelTitle": "Suas leituras",
