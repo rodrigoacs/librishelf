@@ -31,11 +31,23 @@ export function sign(manifest, secret) {
   return crypto.createHmac('sha256', secret).update(manifest).digest('hex')
 }
 
-/** → true só com assinatura presente e igual (comparação em tempo constante) */
-export function verifySignature({ header, requestId, dataId, secret }) {
+const DAY_MS = 24 * 60 * 60 * 1000
+// A documentação não dá prazo: os reenvios seguem a cada 15 min e, depois da
+// terceira tentativa, em intervalos maiores, e ela não diz se o ts muda neles.
+// Por isso a folga. Aviso que se perca aqui, a reconciliação diária encontra.
+const MAX_AGE_MS = 30 * DAY_MS
+
+/** ts aparece em segundos e em milissegundos na documentação. */
+function isRecent(ts, now) {
+  const sentAt = Number(ts) < 1e12 ? Number(ts) * 1000 : Number(ts)
+  return sentAt > now - MAX_AGE_MS && sentAt < now + DAY_MS
+}
+
+/** → true só com assinatura presente, recente e igual (comparação em tempo constante) */
+export function verifySignature({ header, requestId, dataId, secret, now = Date.now() }) {
   if (!secret) return false
   const { ts, v1 } = parseSignature(header)
-  if (!ts || !v1 || !/^[0-9a-f]+$/i.test(v1)) return false
+  if (!ts || !v1 || !/^[0-9a-f]+$/i.test(v1) || !isRecent(ts, now)) return false
 
   const expected = Buffer.from(sign(buildManifest({ dataId, requestId, ts }), secret), 'hex')
   const received = Buffer.from(v1, 'hex')
