@@ -31,6 +31,15 @@ router.get('/year/:year', track('year.view'), async (req, res) => {
   }
 })
 
+// Livros terminados no ano, para escolher os da imagem dos stories
+router.get('/year/:year/books', async (req, res) => {
+  try {
+    res.status(STATUS.OK).json(await yearService.booksOfYear(req.user.id, req.params.year))
+  } catch (error) {
+    sendError(res, error, 'Erro ao listar os livros do ano')
+  }
+})
+
 // Meta anual: PUT /dashboard/goal { year, target } · DELETE /dashboard/goal/2026
 router.put('/goal', async (req, res) => {
   try {

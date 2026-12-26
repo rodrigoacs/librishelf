@@ -107,7 +107,7 @@ export const YEAR_QUERIES = {
     ORDER BY r.finished_on, r.id
   `,
   TOP_AUTHORS: `
-    SELECT a.name, count(DISTINCT r.book_id)::int AS count
+    SELECT a.name, count(DISTINCT r.book_id)::int AS count, array_agg(DISTINCT r.book_id) AS book_ids
     FROM librishelf.readings r
     JOIN librishelf.books b ON b.id = r.book_id
     JOIN librishelf.books_authors_link bal ON bal.book_id = b.id

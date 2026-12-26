@@ -11,6 +11,7 @@ import { httpError } from '../utils/httpError.js'
 const DAY = 24 * 60 * 60 * 1000
 const TOP_RATED = 5
 const COVERS = 9
+const AUTHOR_BOOKS = 3
 
 /**
  * Ano corrente da pessoa (o app manda ?current=AAAA, do relógio do aparelho):
@@ -57,10 +58,26 @@ function toBook(row) {
   }
 }
 
+const finishedIn = (userId, year) => db.query(q.FINISHED, [userId, year]).then(result => result.rows)
+
+/** Um por livro (a releitura não repete), da maior nota para a menor; empate = o mais recente. */
+function booksByRating(rows) {
+  const seen = new Set()
+  return [...rows]
+    .sort((a, b) => (b.rating || 0) - (a.rating || 0) || isoDate(b.finished_on).localeCompare(isoDate(a.finished_on)))
+    .filter(row => (seen.has(row.book_id) ? false : seen.add(row.book_id)))
+}
+
+/** Todos os livros terminados no ano, para escolher os da imagem dos stories. */
+export async function booksOfYear(userId, rawYear) {
+  const rows = await finishedIn(userId, normalizeYear(rawYear))
+  return { books: booksByRating(rows).map(toBook) }
+}
+
 export async function yearInBooks(userId, rawYear, rawCurrentYear) {
   const year = normalizeYear(rawYear)
-  const [finished, authors, tags, years, previous, goal, reviews] = await Promise.all([
-    db.query(q.FINISHED, [userId, year]),
+  const [rows, authors, tags, years, previous, goal, reviews] = await Promise.all([
+    finishedIn(userId, year),
     db.query(q.TOP_AUTHORS, [userId, year]),
     db.query(q.TOP_TAGS, [userId, year]),
     db.query(q.YEARS, [userId]),
@@ -68,7 +85,6 @@ export async function yearInBooks(userId, rawYear, rawCurrentYear) {
     db.query(q.GOAL, [userId, year]),
     db.query(q.REVIEWS, [userId, year])
   ])
-  const rows = finished.rows
   const currentYear = currentYearOf(rawCurrentYear)
 
   const months = Array.from({ length: 12 }, () => 0)
@@ -81,11 +97,8 @@ export async function yearInBooks(userId, rawYear, rawCurrentYear) {
     .map(row => ({ row, days: daysBetween(row.started_on, row.finished_on) }))
     .filter(item => item.days !== null && item.days >= 0)
 
-  // Mais bem avaliados: um por livro (a releitura não repete o livro)
-  const seen = new Set()
-  const byRating = [...rows]
-    .sort((a, b) => (b.rating || 0) - (a.rating || 0) || isoDate(b.finished_on).localeCompare(isoDate(a.finished_on)))
-    .filter(row => (seen.has(row.book_id) ? false : seen.add(row.book_id)))
+  const byRating = booksByRating(rows)
+  const topAuthorIds = new Set(authors.rows[0]?.book_ids)
 
   const longest = withPages.reduce((best, row) => (!best || row.page_count > best.page_count ? row : best), null)
   const shortest = withPages.reduce((best, row) => (!best || row.page_count < best.page_count ? row : best), null)
@@ -113,7 +126,9 @@ export async function yearInBooks(userId, rawYear, rawCurrentYear) {
     previousYear: previous.rows[0].total,
     goal: goal.rows[0] ? { target: goal.rows[0].target, done: rows.length } : null,
     topRated: byRating.filter(row => row.rating).slice(0, TOP_RATED).map(toBook),
-    authors: authors.rows,
+    authors: authors.rows.map(({ name, count }) => ({ name, count })),
+    // Livros do autor mais lido (capas ao lado do nome, na imagem)
+    authorBooks: byRating.filter(row => topAuthorIds.has(row.book_id)).slice(0, AUTHOR_BOOKS).map(toBook),
     tags: tags.rows,
     longest: longest ? toBook(longest) : null,
     shortest: shortest && shortest !== longest ? toBook(shortest) : null,
@@ -121,7 +136,7 @@ export async function yearInBooks(userId, rawYear, rawCurrentYear) {
     averageDays: durations.length ? Math.round(durations.reduce((sum, item) => sum + item.days, 0) / durations.length) : null,
     first: rows.length ? toBook(rows[0]) : null,
     last: rows.length > 1 ? toBook(rows[rows.length - 1]) : null,
-    // Capas para a imagem: as mais bem avaliadas primeiro, sem repetir
-    covers: byRating.slice(0, COVERS).map(row => ({ bookId: row.book_id, coverVersion: row.cover_version, title: row.title, authors: row.authors }))
+    // Livros da imagem quando a pessoa não escolhe: os mais bem avaliados primeiro
+    covers: byRating.slice(0, COVERS).map(toBook)
   }
 }
