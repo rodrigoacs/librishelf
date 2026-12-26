@@ -8,8 +8,8 @@ import { envKey } from '../utils/keys.js'
  *     https://developer.apple.com/documentation/appstoreserverapi/get-all-subscription-statuses
  *
  * As respostas trazem JWS assinados. Como vêm direto da Apple por TLS, basta
- * ler o conteúdo; o que chega de fora (app, notificação) nunca é usado além do
- * id para consultar aqui.
+ * ler o conteúdo. O que chega de fora só serve para dizer qual id consultar aqui:
+ * o id mandado pelo app e o da notificação (assinatura em appleSignature.js).
  */
 export const BUNDLE_ID = 'com.librishelf.app'
 

@@ -2,6 +2,7 @@ import { db } from '../database/connection.js'
 import { APPLE_QUERIES as q } from '../database/queries.js'
 import { transaction as inTransaction } from '../repositories/proGrantRepository.js'
 import * as appleStore from './appleStore.js'
+import { verifyAppleJws } from './appleSignature.js'
 import * as termsService from './termsService.js'
 import { httpError } from '../utils/httpError.js'
 import STATUS from '../utils/statusCodes.js'
@@ -115,11 +116,13 @@ export async function reconcile() {
 /**
  * Notificação da App Store (versão 2) → { eventId, topic, resourceId, payload }.
  *   https://developer.apple.com/documentation/appstoreservernotifications/responsebodyv2
- * Lida sem conferir a assinatura: dela só sai o id que o worker consulta na Apple.
+ * Só com a venda configurada e a assinatura da Apple. Mesmo assim, daqui só sai
+ * o id: o estado da assinatura o worker consulta na Apple.
  */
 export function readNotification(body) {
-  const notification = appleStore.readJws(body?.signedPayload)
-  if (!notification?.notificationUUID || !notification.notificationType || (notification.data && notification.data.bundleId !== appleStore.BUNDLE_ID)) {
+  const notification = appleStore.isConfigured() ? verifyAppleJws(body?.signedPayload) : null
+  if (!notification) throw httpError('Assinatura inválida.', STATUS.UNAUTHORIZED, 'INVALID_SIGNATURE')
+  if (!notification.notificationUUID || !notification.notificationType || (notification.data && notification.data.bundleId !== appleStore.BUNDLE_ID)) {
     throw httpError('Notificação inválida.', STATUS.BAD_REQUEST, 'WEBHOOK_INVALID')
   }
   const { notificationUUID, notificationType, subtype, data } = notification

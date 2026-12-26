@@ -8,6 +8,8 @@ import { refund } from '../../services/adminBillingService.js'
 import { reconcile } from '../../services/appleService.js'
 import { processWebhookEvent } from '../../jobs/handlers/webhooks.js'
 import { clearDatabase, closeDatabase } from '../../utils/db.js'
+import { setTrustedRoot } from '../../services/appleSignature.js'
+import { appleChain } from '../helpers/appleChain.js'
 import { confirmEmail } from '../helpers/confirmEmail.js'
 import { tokenFrom } from '../helpers/authToken.js'
 
@@ -19,7 +21,8 @@ const accounts = {}
 // App Store falsa: transactionId → { host, item }
 const store = new Map()
 const calls = []
-const jws = payload => jwt.sign(payload, 'assinatura-falsa', { noTimestamp: true })
+const chain = appleChain()
+const jws = chain.sign
 
 function subscribe(id, { user, product = 'annual', status = 1, renew = 1, host = 'api.storekit.apple.com', days = 365, ...extra } = {}) {
   store.set(id, {
@@ -65,16 +68,18 @@ beforeAll(async () => {
   process.env.APPLE_IAP_KEY = privateKey.export({ type: 'pkcs8', format: 'pem' }).replaceAll('\n', '\\n')
   process.env.APPLE_IAP_KEY_ID = 'CHAVE12345'
   process.env.APPLE_IAP_ISSUER_ID = 'emissor'
+  setTrustedRoot(chain.rootFingerprint)
   await clearDatabase()
   for (const name of ['ana', 'bia', 'caio']) {
-    await request(app).post('/auth/register').send({ acceptTerms: true, username: name, password: 'senha12345', email: `${name}@example.com` })
+    await request(app).post('/auth/register').send({ acceptTerms: true, username: name, password: 'estante-7391', email: `${name}@example.com` })
     await confirmEmail(name)
-    tokens[name] = tokenFrom(await request(app).post('/auth/login').send({ username: name, password: 'senha12345' }))
+    tokens[name] = tokenFrom(await request(app).post('/auth/login').send({ username: name, password: 'estante-7391' }))
     accounts[name] = (await call(name, '/plan/apple/start')).body.accountToken
   }
 }, 30_000)
 
 afterAll(async () => {
+  setTrustedRoot(null)
   for (const key of ['APPLE_IAP_KEY', 'APPLE_IAP_KEY_ID', 'APPLE_IAP_ISSUER_ID', 'APPLE_SANDBOX']) delete process.env[key]
   setFetch(null)
   await closeDatabase()
@@ -171,6 +176,23 @@ describe('Avisos da Apple', () => {
     expect(await processWebhookEvent((await notify('777')).event.id)).toMatchObject({ result: 'ignored' })
     const other = jws({ notificationUUID: 'x', notificationType: 'TEST', data: { bundleId: 'com.outro' } })
     expect((await request(app).post('/webhooks/apple').send({ signedPayload: other })).statusCode).toBe(400)
+  })
+
+  it('aviso forjado, ou com a venda desligada: 401, sem evento nem job', async () => {
+    const count = async () => (await db.query("SELECT (SELECT count(*) FROM librishelf.webhook_events)::int AS events, (SELECT count(*) FROM librishelf.jobs WHERE type = 'webhook.process')::int AS jobs")).rows[0]
+    const before = await count()
+    const body = { notificationUUID: crypto.randomUUID(), notificationType: 'DID_RENEW', data: { bundleId: BUNDLE, signedTransactionInfo: jws({ originalTransactionId: '100' }) } }
+    const forged = await request(app).post('/webhooks/apple').send({ signedPayload: jwt.sign(body, 'assinatura-falsa') })
+    expect([forged.statusCode, forged.body.code]).toEqual([401, 'INVALID_SIGNATURE'])
+
+    const keyId = process.env.APPLE_IAP_KEY_ID
+    delete process.env.APPLE_IAP_KEY_ID
+    try {
+      expect((await request(app).post('/webhooks/apple').send({ signedPayload: jws(body) })).statusCode).toBe(401)
+    } finally {
+      process.env.APPLE_IAP_KEY_ID = keyId
+    }
+    expect(await count()).toEqual(before)
   })
 
   it('aviso perdido: a reconciliação encontra a renovação', async () => {
