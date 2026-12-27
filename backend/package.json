@@ -2,6 +2,7 @@
   "name": "librishelf-api",
   "version": "1.0.0",
   "private": true,
+  "license": "AGPL-3.0-or-later",
   "type": "module",
   "scripts": {
     "server": "node --env-file=./src/.env --watch src/server.js",
