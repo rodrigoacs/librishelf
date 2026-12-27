@@ -109,7 +109,7 @@ watch(() => route.path, () => {
 // Versão nova dos termos: pede o aceite em qualquer tela com o menu, menos
 // nas páginas dos termos (para ler antes) e em Conta (para quem não concorda
 // baixar os dados e excluir a conta)
-const LEGAL_PAGES = ['terms', 'privacy', 'settings']
+const LEGAL_PAGES = ['terms', 'privacy', 'license', 'settings']
 const needsTerms = computed(() => showNavigation.value &&
   currentUser.value?.terms?.accepted === false &&
   !LEGAL_PAGES.includes(route.name))

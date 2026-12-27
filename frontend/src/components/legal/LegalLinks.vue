@@ -6,13 +6,15 @@
     <router-link :to="{ name: 'terms' }">{{ t('legal.links.terms') }}</router-link>
     <span aria-hidden="true">·</span>
     <router-link :to="{ name: 'privacy' }">{{ t('legal.links.privacy') }}</router-link>
+    <span aria-hidden="true">·</span>
+    <router-link :to="{ name: 'license' }">{{ t('legal.links.license') }}</router-link>
   </nav>
 </template>
 
 <script setup>
 import { useI18n } from 'vue-i18n'
 
-/** Rodapé com Termos de uso · Privacidade. A cor vem de quem usa (herda). */
+/** Rodapé com Termos de uso · Privacidade · Licença. A cor vem de quem usa (herda). */
 const { t } = useI18n()
 </script>
 

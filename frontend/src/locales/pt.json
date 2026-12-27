@@ -878,6 +878,54 @@
       }
     ]
   },
+  "license": {
+    "title": "Licença e créditos",
+    "intro": "O Librishelf é software livre. Você pode usar, estudar, copiar e mudar o código, desde que mantenha os créditos e deixe a sua versão livre também.",
+    "basedOn": "Esta é uma versão modificada, baseada no Librishelf, de {author}: {project}",
+    "sections": [
+      {
+        "title": "Autoria e licença",
+        "paragraphs": [
+          "Copyright © {years} {author}.",
+          "O código é distribuído sob a {agpl}, na versão 3 ou em qualquer versão posterior. Nos termos dela, você pode redistribuir e modificar o programa, inclusive cobrando por isso.",
+          "O programa vem sem nenhuma garantia, até onde a lei permite. Isso vale para o código: quem usa este site continua com os direitos descritos nos {terms}."
+        ]
+      },
+      {
+        "title": "Código-fonte",
+        "paragraphs": [
+          "O código completo está em {source}. Os termos adicionais, sobre créditos, marca e lojas de aplicativos, estão no {notice}."
+        ]
+      },
+      {
+        "title": "Se você fizer a sua versão",
+        "paragraphs": [
+          "Mantenha os avisos de autoria e o crédito ao projeto original: “Baseado no Librishelf, de {author}”, com o endereço {project}.",
+          "Distribua sob a mesma licença, com o código-fonte. Se a sua versão for um site, ofereça o código dela a quem usa.",
+          "Dê a ela outro nome e outro ícone."
+        ]
+      },
+      {
+        "title": "O que a licença não cobre",
+        "paragraphs": [
+          "As capas de livros pertencem às editoras e aos artistas. O que os leitores cadastram pertence a eles."
+        ]
+      },
+      {
+        "title": "Dados dos livros",
+        "paragraphs": [
+          "Títulos, autores e capas podem vir do {openLibrary}, a biblioteca aberta do Internet Archive."
+        ]
+      },
+      {
+        "title": "Bibliotecas e fontes",
+        "paragraphs": [
+          "Estes projetos livres fazem parte desta versão do Librishelf. Abra um deles para ler a licença."
+        ]
+      }
+    ],
+    "librariesError": "Não foi possível carregar a lista agora. Confira a conexão e abra esta tela de novo."
+  },
   "legal": {
     "updated": "Última atualização: {date}",
     "draft": "Rascunho em revisão jurídica. O texto ainda pode mudar antes da versão final.",
@@ -885,6 +933,7 @@
       "label": "Documentos legais",
       "terms": "Termos de uso",
       "privacy": "Privacidade",
+      "license": "Licença",
       "termsInline": "termos de uso",
       "privacyInline": "política de privacidade"
     },
@@ -1289,7 +1338,8 @@
     "onboarding": "Primeiros passos",
     "landing": "Sua biblioteca pessoal, em todo lugar",
     "publicReview": "Resenha",
-    "bookPage": "Livro"
+    "bookPage": "Livro",
+    "license": "Licença e créditos"
   },
   "password": {
     "show": "Mostrar senha",

@@ -17,7 +17,12 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [vue(), preloadIconFont(), isApp ? appCsp(env.VITE_API_URL) : serviceWorker()],
-    build: { outDir: isApp ? 'dist-app' : 'dist' },
+    build: {
+      outDir: isApp ? 'dist-app' : 'dist',
+      // Licenças das bibliotecas que vão no build, com link na tela /license
+      // https://vite.dev/config/build-options#build-license
+      license: { fileName: 'licenses.txt' }
+    },
     // :hover só com mouse/trackpad: no toque ele gruda (vite/hoverMedia.js)
     css: {
       postcss: { plugins: [hoverMedia()] }

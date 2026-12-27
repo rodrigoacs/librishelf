@@ -58,9 +58,9 @@ const PROPER = new Set([
 ])
 
 /** Rótulo curto (botão, título, campo): até 5 palavras e sem ponto final. */
-// Termos e Privacidade são texto corrido de documento: ficam fora das regras
+// Termos, Privacidade e Licença são texto corrido de documento: ficam fora das regras
 // de rótulo e do glossário de ações da tela
-const LEGAL_DOCS = ['privacy.', 'terms.']
+const LEGAL_DOCS = ['privacy.', 'terms.', 'license.']
 const isLegalDoc = key => LEGAL_DOCS.some(prefix => key.startsWith(prefix))
 
 function isShortLabel(text) {

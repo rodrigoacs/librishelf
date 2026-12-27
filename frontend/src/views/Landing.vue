@@ -432,10 +432,16 @@ const endCta = ref(null)
     align-items: end;
   }
 
-  /* Rodapé numa linha só, com o crédito das capas à direita */
+  /* Rodapé numa linha só, com o crédito das capas à direita. Espaço menor
+     entre os links para caber já em 1024 px */
   .landing-footer {
     flex-wrap: nowrap;
+    column-gap: var(--space-4);
     white-space: nowrap;
+  }
+
+  .landing-footer :deep(.legal-links) {
+    gap: var(--space-1);
   }
 
   .credit {

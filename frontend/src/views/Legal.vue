@@ -5,13 +5,16 @@
       :back="isAuthenticated ? '/settings' : '/login'"
       :back-label="t('common.back')"
     >
-      <template #subtitle>
+      <template
+        v-if="versioned"
+        #subtitle
+      >
         <p class="updated">{{ t('legal.updated', { date: updatedAt }) }}</p>
       </template>
     </PageHeader>
 
     <p
-      v-if="LEGAL_DRAFT"
+      v-if="versioned && LEGAL_DRAFT"
       class="legal-draft"
       role="note"
     >
@@ -28,6 +31,11 @@
         class="intro"
         :text="t(keys.intro, params)"
       />
+      <LegalText
+        v-if="doc === 'license' && isModified()"
+        tag="p"
+        :text="t('license.basedOn', params)"
+      />
 
       <section
         v-for="(section, index) in sections"
@@ -43,6 +51,8 @@
       </section>
     </article>
 
+    <LicenseLibraries v-if="doc === 'license'" />
+
     <LegalLinks class="legal-footer" />
   </div>
 </template>
@@ -54,28 +64,33 @@ import { useI18n } from 'vue-i18n'
 import PageHeader from '../components/ui/PageHeader.vue'
 import LegalText from '../components/legal/LegalText.vue'
 import LegalLinks from '../components/legal/LegalLinks.vue'
+import LicenseLibraries from '../components/legal/LicenseLibraries.vue'
 import { LEGAL_DRAFT, TERMS_VERSION } from '../config/site.js'
+import { isModified } from '../config/license.js'
 import { legalParams } from '../utils/legalText.js'
 import { isAuthenticated } from '../services/session.js'
 
 /**
- * Termos de uso (/terms) e Política de privacidade (/privacy): o mesmo
- * layout, com o texto em locales (terms.* e privacy.*). As duas têm a mesma
- * versão e são aceitas juntas (config/site.js → TERMS_VERSION).
+ * Termos de uso (/terms), Política de privacidade (/privacy) e Licença e
+ * créditos (/license): o mesmo layout, com o texto em locales (terms.*,
+ * privacy.* e license.*). As duas primeiras têm a mesma versão e são aceitas
+ * juntas (config/site.js → TERMS_VERSION); a licença do código não.
  */
 const props = defineProps({
-  doc: { type: String, required: true, validator: value => ['terms', 'privacy'].includes(value) }
+  doc: { type: String, required: true, validator: value => ['terms', 'privacy', 'license'].includes(value) }
 })
 
 const DOCS = {
   terms: { title: 'terms.title', intro: 'terms.intro', sections: 'terms.sections' },
-  privacy: { title: 'privacy.title', intro: 'privacy.intro', sections: 'privacy.sections' }
+  privacy: { title: 'privacy.title', intro: 'privacy.intro', sections: 'privacy.sections' },
+  license: { title: 'license.title', intro: 'license.intro', sections: 'license.sections' }
 }
 
 const { t, tm, rt, locale } = useI18n()
 
 const keys = computed(() => DOCS[props.doc])
 const params = legalParams()
+const versioned = computed(() => props.doc !== 'license')
 const sections = computed(() => tm(keys.value.sections))
 
 const updatedAt = computed(() => formatLongDate(TERMS_VERSION, dateTag(locale.value)))

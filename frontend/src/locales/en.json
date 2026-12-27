@@ -878,6 +878,54 @@
       }
     ]
   },
+  "license": {
+    "title": "License and credits",
+    "intro": "Librishelf is free software. You can use, study, copy and change the code, as long as you keep the credits and your version stays free too.",
+    "basedOn": "This is a modified version, based on Librishelf, by {author}: {project}",
+    "sections": [
+      {
+        "title": "Authorship and license",
+        "paragraphs": [
+          "Copyright © {years} {author}.",
+          "The code is distributed under the {agpl}, version 3 or any later version. Under its terms, you can redistribute and modify the program, even for a fee.",
+          "The program comes with no warranty, to the extent permitted by law. This applies to the code: people who use this site keep the rights described in the {terms}."
+        ]
+      },
+      {
+        "title": "Source code",
+        "paragraphs": [
+          "The complete code is at {source}. The additional terms, about credits, brand and app stores, are in {notice}."
+        ]
+      },
+      {
+        "title": "If you make your own version",
+        "paragraphs": [
+          "Keep the copyright notices and the credit to the original project: “Based on Librishelf, by {author}”, with the address {project}.",
+          "Distribute it under the same license, with the source code. If your version is a website, offer its code to the people who use it.",
+          "Give it another name and another icon."
+        ]
+      },
+      {
+        "title": "What the license does not cover",
+        "paragraphs": [
+          "Book covers belong to their publishers and artists. What readers add belongs to them."
+        ]
+      },
+      {
+        "title": "Book data",
+        "paragraphs": [
+          "Titles, authors and covers may come from {openLibrary}, the open library of the Internet Archive."
+        ]
+      },
+      {
+        "title": "Libraries and fonts",
+        "paragraphs": [
+          "These free projects are part of this version of Librishelf. Open one to read its license."
+        ]
+      }
+    ],
+    "librariesError": "The list could not be loaded right now. Check your connection and open this screen again."
+  },
   "legal": {
     "updated": "Last updated: {date}",
     "draft": "Draft under legal review. The text may still change before the final version.",
@@ -885,6 +933,7 @@
       "label": "Legal documents",
       "terms": "Terms of use",
       "privacy": "Privacy",
+      "license": "License",
       "termsInline": "terms of use",
       "privacyInline": "privacy policy"
     },
@@ -1289,7 +1338,8 @@
     "onboarding": "First steps",
     "landing": "Your personal library, everywhere",
     "publicReview": "Review",
-    "bookPage": "Book"
+    "bookPage": "Book",
+    "license": "License and credits"
   },
   "password": {
     "show": "Show password",

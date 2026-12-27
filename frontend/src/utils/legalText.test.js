@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { PROJECT, isModified } from '../config/license.js'
 import { legalParams, ownerLine, splitLinks } from './legalText.js'
 
 const fill = (template, params) => template.replace(/\{(\w+)\}/g, (_, key) => params[key])
@@ -15,6 +16,17 @@ describe('textos legais', () => {
     expect(splitLinks('Só texto.')).toEqual([{ text: 'Só texto.' }])
     expect(splitLinks('')).toEqual([])
     expect(splitLinks(null)).toEqual([])
+  })
+
+  it('licença: links de fora, autor e anos', () => {
+    const params = legalParams()
+    expect(splitLinks(fill('Código em {source}', params))).toEqual([{ text: 'Código em ' }, { link: 'source' }])
+    expect(fill('© {years} {author}', params)).toBe(`© ${PROJECT.years} ${PROJECT.author}`)
+  })
+
+  it('versão modificada: só quando o código está em outro endereço', () => {
+    expect(isModified()).toBe(false)
+    expect(isModified('https://github.com/alguem/outra-estante')).toBe(true)
   })
 
   it('marca desconhecida não vira link', () => {
