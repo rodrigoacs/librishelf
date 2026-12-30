@@ -45,6 +45,29 @@ test('terminar no início: nota, resenha, imagem para stories e o link que abre 
   await visitor.context().close()
 })
 
+test('convidar amigos pela conta: mensagem pronta com o link da página inicial', async ({ page, baseURL }, info) => {
+  await createAccount(page.request, { prefix: 'cnv' })
+  await page.addInitScript(() => {
+    window.__shared = []
+    Object.defineProperty(navigator, 'share', { configurable: true, value: async data => window.__shared.push(data) })
+    Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true })
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async text => window.__shared.push(text) } })
+  })
+  await page.goto('/settings')
+  await page.getByRole('button', { name: 'Compartilhar o Librishelf' }).click()
+
+  const link = `${new URL(baseURL).origin}/?ref=leitor-convite`
+  const shared = () => page.evaluate(() => window.__shared)
+  if (info.project.name === 'desktop') {
+    // Sem folha do sistema: a mensagem inteira vai para a área de transferência
+    await expect(page.getByText('Mensagem copiada. Cole na conversa com seus amigos.')).toBeVisible()
+    expect(await shared()).toEqual([expect.stringMatching(/^Estou usando o Librishelf/)])
+    expect((await shared())[0].endsWith(`\n${link}`)).toBe(true)
+  } else {
+    await expect.poll(shared).toEqual([{ title: 'Librishelf', text: expect.stringMatching(/^Estou usando o Librishelf/), url: link }])
+  }
+})
+
 test('página do livro: visitante cria conta, leitor põe em "Quero ler"', async ({ page, request }) => {
   const isbn = '9788535914849'
   await createAccount(request, { prefix: 'pag' })

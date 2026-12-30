@@ -43,6 +43,7 @@ describe('sanitizeUtm', () => {
 describe('ref', () => {
   test('valor da lista vira source e medium', () => {
     expect(refToUtm('ig-bio')).toEqual({ source: 'instagram', medium: 'bio' })
+    expect(refToUtm('leitor-convite')).toEqual({ source: 'leitor', medium: 'convite' })
     expect(refToUtm(' IG-Anuncio ')).toEqual({ source: 'instagram', medium: 'anuncio' })
   })
 

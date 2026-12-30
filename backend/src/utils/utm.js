@@ -31,6 +31,7 @@ export const REF_SOURCES = Object.freeze({
   'leitor-perfil': { source: 'leitor', medium: 'perfil' },
   'leitor-livro': { source: 'leitor', medium: 'livro' },
   'leitor-resenha': { source: 'leitor', medium: 'resenha' },
+  'leitor-convite': { source: 'leitor', medium: 'convite' },
   'leitor-pagina': { source: 'leitor', medium: 'pagina-do-livro' },
   // "Quero ler" sem conta na página de um livro
   'pagina-livro': { source: 'pagina-do-livro', medium: 'convite' },

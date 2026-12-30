@@ -55,6 +55,18 @@
           v-if="!phone || !section"
           class="settings-list"
         >
+          <!-- Convidar os amigos num toque: por isso vem antes das seções -->
+          <GroupedList>
+            <GroupedRow
+              :label="t('invite.action')"
+              :help="t('invite.help')"
+              icon="pi pi-share-alt"
+              tone="blue"
+              interactive
+              no-chevron
+              @click="invite"
+            />
+          </GroupedList>
           <SettingsMenu
             :current="phone ? '' : openSection"
             :single="!phone"
@@ -164,6 +176,7 @@ import { setTabBarHidden } from '../services/appNav.js'
 import { useIsPhone } from '../composables/useIsPhone.js'
 import { useDrag } from '../composables/useDrag.js'
 import { useGoBack } from '../composables/useGoBack.js'
+import { useInvite } from '../composables/useInvite.js'
 import { useLogout } from '../composables/useLogout.js'
 import { shouldComplete } from '../utils/motion.js'
 import { sectionFromRoute } from '../utils/settingsSections.js'
@@ -178,6 +191,7 @@ const route = useRoute()
 const router = useRouter()
 const phone = useIsPhone()
 const signOut = useLogout()
+const invite = useInvite()
 
 // Seção do endereço; no largo, sem nenhuma, o Perfil já aparece ao lado
 const section = computed(() => sectionFromRoute(route))

@@ -3463,6 +3463,12 @@
     "reply": "{who} also commented on | {who} also commented on",
     "follower": "{who} started following you | {who} started following you"
   },
+  "invite": {
+    "action": "Share Librishelf",
+    "help": "A message with a picture of the app",
+    "text": "I'm using Librishelf to organize my books and keep track of my reading. It's free, take a look:",
+    "copied": "Message copied. Paste it in a chat with your friends."
+  },
   "story": {
     "title": "Image for stories",
     "create": "Create an image for stories",

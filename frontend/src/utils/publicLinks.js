@@ -8,6 +8,9 @@ import { slugify } from './slug.js'
  */
 const link = (username, rest, ref) => `${SITE_URL}/u/${encodeURIComponent(username)}${rest}${rest.includes('?') ? '&' : '?'}ref=${ref}`
 
+/** Convite para o Librishelf: a página inicial, que não é de ninguém. */
+export const inviteLink = () => `${SITE_URL}/?ref=leitor-convite`
+
 export const profileLink = username => link(username, '', 'leitor-perfil')
 export const bookLink = (username, bookId) => link(username, `?book=${bookId}`, 'leitor-livro')
 export const reviewLink = (username, reviewId) => link(username, `/reviews/${reviewId}`, 'leitor-resenha')
