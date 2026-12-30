@@ -152,7 +152,11 @@ defineExpose({ toggle, open })
   position: fixed;
   inset: auto;
   margin: 0;
+  /* Perto da borda da tela o menu encolhia e quebrava os itens: a largura vem
+     do conteúdo, e o place() o traz de volta para dentro */
+  width: max-content;
   min-width: 12rem;
+  max-width: calc(100vw - 16px);
   padding: var(--space-1);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-group);

@@ -175,7 +175,10 @@
       class="public-footer"
     >
       <LegalLinks />
-      <span aria-hidden="true">·</span>
+      <span
+        class="footer-dot"
+        aria-hidden="true"
+      >·</span>
       <span>{{ t('publicLibrary.poweredBy') }}</span>
     </footer>
   </div>
@@ -460,6 +463,13 @@ watch(username, () => {
 
 .public-footer a {
   color: inherit;
+}
+
+/* No celular são duas linhas: o ponto sobrava no fim da primeira */
+@media (max-width: 639.98px) {
+  .footer-dot {
+    display: none;
+  }
 }
 
 .owner-bio {

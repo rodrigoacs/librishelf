@@ -143,10 +143,14 @@ const { t } = useI18n()
 }
 
 @media (max-width: 639.98px) {
+  /* Como nos pedidos: o botão na linha do nome ou, se não couber, embaixo */
   .people-list li {
-    flex-direction: column;
-    align-items: flex-start;
+    flex-wrap: wrap;
     gap: var(--space-2);
+  }
+
+  .actions {
+    margin-left: auto;
   }
 }
 </style>

@@ -401,6 +401,7 @@ onBeforeUnmount(() => observer?.disconnect())
 }
 
 .text-btn {
+  flex: none;
   padding: var(--space-1) 0;
   border: none;
   background: none;

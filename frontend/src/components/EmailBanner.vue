@@ -99,9 +99,19 @@ async function resend() {
 }
 
 @media (max-width: 639.98px) {
+  /* O texto na largura toda e o botão embaixo, alinhado com ele */
   .email-banner {
-    padding: var(--space-2) var(--space-4);
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--space-3);
+    row-gap: 0;
+    padding: var(--space-3) var(--space-4) 0;
+  }
+
+  .resend-btn {
+    grid-column: 2;
+    justify-self: start;
+    margin-left: -0.85rem;
   }
 }
 </style>

@@ -8,7 +8,16 @@
         v-if="state === 'unlocked'"
         #actions
       >
+        <!-- No celular só o ícone: com o texto ao lado, o título partia no meio -->
+        <GlassButton
+          v-if="phone"
+          icon="pi pi-lock"
+          :aria-label="t('admin.lock')"
+          :disabled="locking"
+          @click="lock"
+        />
         <AppButton
+          v-else
           :label="t('admin.lock')"
           icon="pi pi-lock"
           class="btn-outlined btn-secondary btn-sm"
@@ -129,6 +138,7 @@ import { computed, nextTick, onMounted, provide, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import AppButton from '../components/ui/AppButton.vue'
+import GlassButton from '../components/ui/GlassButton.vue'
 import PasswordField from '../components/form/PasswordField.vue'
 import AdminOverview from '../components/admin/AdminOverview.vue'
 import AdminModeration from '../components/admin/AdminModeration.vue'
@@ -142,6 +152,7 @@ import AdminBilling from '../components/admin/AdminBilling.vue'
 import AdminQueue from '../components/admin/AdminQueue.vue'
 import AdminErrors from '../components/admin/AdminErrors.vue'
 import api from '../services/api.js'
+import { useIsPhone } from '../composables/useIsPhone.js'
 import { useToast } from '../services/toast.js'
 import { ADMIN_CALL, LockedError } from '../components/admin/adminCall.js'
 
@@ -155,6 +166,7 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
+const phone = useIsPhone()
 
 const TAB_KEYS = ['overview', 'usage', 'campaigns', 'moderation', 'accounts', 'billing', 'queue', 'errors', 'system', 'log']
 const state = ref('loading') // loading | locked | unlocked

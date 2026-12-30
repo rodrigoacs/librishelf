@@ -324,10 +324,19 @@ figcaption.section-title,
   background: rgba(var(--red-rgb), 0.1);
 }
 
-.sheet-actions {
+.sheet-actions,
+.btn-row {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+
+/* Linha de botões: no celular eles dividem a largura, e o que não couber ocupa
+   a linha de baixo inteira (em vez de sobrar solto num canto) */
+@media (max-width: 639.98px) {
+  .btn-row > * {
+    flex: 1 1 auto;
+  }
 }
 
 /* .sheet-stack na frente: o .btn (mais abaixo) também define min-height */
@@ -1002,6 +1011,15 @@ html {
   min-height: 3rem;
   padding: 0.7rem 1.4rem;
   font-size: var(--fs-lg);
+}
+
+/* Celular, na largura toda: o recuo só tira espaço do texto (rótulo longo em
+   360 px) */
+@media (max-width: 639.98px) {
+  .btn.btn-lg.w-full {
+    padding-inline: var(--space-2);
+    font-size: var(--fs-body);
+  }
 }
 
 .btn.btn-rounded {

@@ -1,0 +1,59 @@
+import { test, expect } from '../support/test.js'
+import { createAccount } from '../support/accounts.js'
+import { PHONE_WIDTHS, expectSameRow } from '../support/layout.js'
+import { addBook } from '../support/library.js'
+
+/** Botões que caíam soltos ou quebravam o texto nas telas estreitas (.btn-row em main.css) */
+test.beforeEach(({}, info) => {
+  test.skip(info.project.name === 'desktop', 'só no celular')
+})
+
+const daysAgo = days => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+
+test('início: "Atualizar página" e "Terminei" na mesma linha e as outras leituras dentro da tela', async ({ page }) => {
+  await createAccount(page.request, { prefix: 'btn' })
+  const books = [
+    { title: 'O Senhor dos Anéis: A Sociedade do Anel, edição de aniversário', author: 'J. R. R. Tolkien', pages: 576 },
+    { title: 'Anjos partidos', author: 'Richard Morgan', pages: 560 }
+  ]
+  for (const book of books) {
+    const { bookId } = await addBook(page.request, book)
+    await page.request.patch(`/api/library/${bookId}/status`, { data: { status: 'reading' } })
+  }
+
+  for (const width of PHONE_WIDTHS) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto('/')
+    const card = page.getByRole('article')
+    await expectSameRow(card.getByRole('button', { name: /^Atualizar página/ }), card.getByRole('button', { name: 'Terminei' }))
+    const row = page.getByRole('listitem').filter({ has: page.getByRole('button', { name: /Anjos partidos|O Senhor dos Anéis/ }) }).first()
+    const box = await row.boundingBox()
+    expect(box.x + box.width).toBeLessThanOrEqual(width)
+  }
+})
+
+test('empréstimo vencido: "Já voltou" e "Lembrar" na mesma linha', async ({ page }) => {
+  await createAccount(page.request, { prefix: 'bte' })
+  const { bookId } = await addBook(page.request, { title: 'Macunaíma', author: 'Mário de Andrade' })
+  const loan = await page.request.post(`/api/collection/books/${bookId}/loan`, { data: { borrower: 'Pedro', lentOn: daysAgo(45), dueOn: daysAgo(15) } })
+  expect(loan.ok(), await loan.text()).toBeTruthy()
+
+  for (const width of PHONE_WIDTHS) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto('/books/loans')
+    await expectSameRow(page.getByRole('button', { name: 'Já voltou' }), page.getByRole('button', { name: 'Lembrar Pedro' }))
+  }
+})
+
+test('página do livro: "Quero ler" e "Compartilhar" na mesma linha', async ({ page, request }) => {
+  const isbn = '9788535902778'
+  await createAccount(request, { prefix: 'btl' })
+  await request.patch('/api/auth/me/visibility', { data: { isPublic: true, showInCommunity: true, allowIndexing: true } })
+  await addBook(request, { title: 'Capitães da areia', author: 'Jorge Amado', isbn })
+
+  for (const width of PHONE_WIDTHS) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto(`/book/${isbn}`)
+    await expectSameRow(page.getByRole('link', { name: 'Quero ler' }), page.getByRole('button', { name: 'Compartilhar' }))
+  }
+})

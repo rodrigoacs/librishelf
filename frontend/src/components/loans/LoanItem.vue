@@ -47,7 +47,7 @@
     </button>
     <div
       v-if="!loan.returnedOn"
-      class="loan-actions"
+      class="loan-actions btn-row"
     >
       <AppButton
         :label="returnLabel"
@@ -204,10 +204,6 @@ const whoText = computed(() => {
 
   .late .loan-book {
     padding: var(--space-4) 0;
-  }
-
-  .late .loan-actions > :deep(*) {
-    flex: 1;
   }
 }
 </style>

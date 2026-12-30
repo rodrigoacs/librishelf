@@ -31,7 +31,7 @@
          botões desabilitados): a lista não desce quando os dados chegam -->
     <div
       v-if="loading || (!loadError && items.length)"
-      class="toolbar"
+      class="toolbar h-scroll-phone"
     >
       <div
         class="sort-group"
@@ -759,6 +759,19 @@ button.entity-card {
   .entity-container > .page-header :deep(.page-header-actions) {
     flex-basis: 100%;
     max-width: none;
+  }
+
+  /* Uma linha só, que rola até a borda da tela (o respiro é do anel de foco) */
+  .toolbar {
+    flex-wrap: nowrap;
+    margin: 0 calc(-1 * var(--page-pad-x)) var(--space-5);
+    padding: var(--space-1) var(--page-pad-x);
+  }
+
+  .toolbar > *,
+  .sort-group {
+    flex: none;
+    flex-wrap: nowrap;
   }
 }
 

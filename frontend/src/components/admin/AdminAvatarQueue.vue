@@ -70,7 +70,7 @@
             >{{ t('admin.moderation.totalCount', { n: item.reports.total }, item.reports.total) }}</span>
             <span>{{ item.reports.reasons.map(reason => t(`avatar.reasons.${reason}`)).join(', ') }}</span>
           </span>
-          <span class="actions">
+          <span class="btn-row">
             <AppButton
               :label="t('moderation.avatarRemove')"
               icon="pi pi-trash"
@@ -195,8 +195,7 @@ onMounted(load)
 }
 
 .head,
-.meta,
-.actions {
+.meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -232,5 +231,12 @@ onMounted(load)
   margin: 0;
   color: var(--text-muted);
   font-size: var(--fs-xs);
+}
+
+/* Os botões dividem a largura do cartão */
+@media (max-width: 639.98px) {
+  .info {
+    flex: 1;
+  }
 }
 </style>

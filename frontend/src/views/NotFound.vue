@@ -30,7 +30,7 @@
     </form>
 
     <nav
-      class="links"
+      class="links btn-row"
       :aria-label="t('notFound.linksLabel')"
     >
       <router-link
@@ -122,8 +122,6 @@ h1 {
 }
 
 .links {
-  display: flex;
-  flex-wrap: wrap;
   justify-content: center;
   gap: var(--space-3);
 }

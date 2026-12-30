@@ -82,7 +82,7 @@
         </GroupedFold>
       </GroupedList>
 
-      <div class="story-actions">
+      <div class="btn-row">
         <AppButton
           v-if="canShareFile"
           :label="t('year.share')"
@@ -308,20 +308,8 @@ onMounted(async () => {
   background: var(--fill-control);
 }
 
-.story-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
 .story-note {
   font-size: var(--fs-xs);
-}
-
-@media (max-width: 639.98px) {
-  .story-actions > * {
-    flex: 1 1 auto;
-  }
 }
 
 @media (min-width: 640px) {

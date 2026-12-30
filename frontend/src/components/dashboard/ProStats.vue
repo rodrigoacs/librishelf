@@ -673,11 +673,11 @@ onReturn(loadAll)
   }
 
   .compare-table thead th:first-child {
-    width: 30%;
+    width: 28%;
   }
 
   .compare-table thead th:last-child {
-    width: 18%;
+    width: 22%;
   }
 }
 </style>

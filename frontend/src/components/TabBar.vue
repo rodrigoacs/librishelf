@@ -304,8 +304,8 @@ onBeforeUnmount(() => {
   }
 }
 
-/* Telas estreitas (320 px): rótulos menores também */
-@media (max-width: 359.98px) {
+/* Telas estreitas (até 360 px): rótulos menores também */
+@media (max-width: 374.98px) {
   .tab-label {
     font-size: 0.625rem;
     letter-spacing: -0.01em;

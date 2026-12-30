@@ -14,7 +14,7 @@
       @submit.prevent="save"
     >
       <label for="goal-target">{{ t('goal.question', { year }) }}</label>
-      <div class="goal-form-row">
+      <div class="goal-form-row btn-row">
         <NumberField
           v-model="draft"
           inputId="goal-target"
@@ -308,15 +308,23 @@ function remove() {
 }
 
 .goal-form-row {
-  display: flex;
   align-items: center;
-  gap: var(--space-2);
-  flex-wrap: wrap;
+}
+
+.goal-form-row > .goal-input {
+  flex: none;
 }
 
 @media (max-width: 639.98px) {
   .goal-card {
     padding: var(--space-4);
+  }
+
+  /* Sem meta: a frase numa linha e o botão embaixo, na largura do cartão */
+  .goal-head:has(.goal-empty) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-3);
   }
 }
 </style>

@@ -120,4 +120,11 @@ const statusCaption = computed(() => {
   color: var(--red);
   font-size: var(--fs-xs);
 }
+
+/* Os três status numa linha em 360 px, também em inglês */
+@media (max-width: 639.98px) {
+  .status-picker > * {
+    padding-inline: var(--space-3);
+  }
+}
 </style>

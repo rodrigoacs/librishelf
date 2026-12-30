@@ -58,7 +58,7 @@
           {{ t('bookPage.readers', { n: book.readerCount }, book.readerCount) }}
           <template v-if="book.finishedCount"> · {{ t('bookPage.finished', { n: book.finishedCount }, book.finishedCount) }}</template>
         </p>
-        <div class="actions">
+        <template #actions>
           <router-link
             v-if="!currentUser"
             :to="{ name: 'register', query: { redirect: route.path, ref: 'pagina-livro' } }"
@@ -83,7 +83,7 @@
             class="btn-outlined btn-secondary"
             @click="shareLink({ title: book.title, url: bookPageLink(book) })"
           />
-        </div>
+        </template>
       </BookHead>
 
       <section
@@ -217,13 +217,6 @@ onBeforeUnmount(() => setOverlayTitle(''))
 .readers,
 .members {
   color: var(--text-secondary);
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
 }
 
 .reviews {

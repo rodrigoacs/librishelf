@@ -198,7 +198,7 @@
             plain
           />
 
-          <div class="actions">
+          <div class="btn-row">
             <AppButton
               v-if="!detail.review.hidden"
               :label="t('moderation.hide')"
@@ -544,12 +544,6 @@ onMounted(() => {
 
 .author-suspended {
   color: var(--red);
-}
-
-.actions {
-  display: flex;
-  gap: var(--space-2);
-  flex-wrap: wrap;
 }
 
 .hint {

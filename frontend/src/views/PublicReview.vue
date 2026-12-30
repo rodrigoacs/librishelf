@@ -67,7 +67,7 @@
         :review="review"
         full
       />
-      <div class="more">
+      <div class="btn-row">
         <router-link
           v-if="review.book.pageKey"
           :to="{ name: 'book-page', params: { key: review.book.pageKey, slug: slugify(review.book.title) || undefined } }"
@@ -175,11 +175,5 @@ onBeforeUnmount(() => setOverlayTitle(''))
 
 .owner:hover span:last-child {
   text-decoration: underline;
-}
-
-.more {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
 }
 </style>

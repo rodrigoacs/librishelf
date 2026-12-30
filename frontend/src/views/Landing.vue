@@ -366,6 +366,19 @@ const endCta = ref(null)
 
 /* Celular: o botão principal na largura toda (alvo maior para o polegar) */
 @media (max-width: 639.98px) {
+  /* "Sign in" e "Create account" sem quebrar em 360 px */
+  .landing > .landing-bar {
+    gap: var(--space-2);
+  }
+
+  .landing-bar > :is(.link-btn, .btn) {
+    flex: none;
+  }
+
+  .landing-bar > .btn {
+    padding-inline: var(--space-3);
+  }
+
   .hero-action .btn-lg,
   .closing .btn-lg {
     width: 100%;

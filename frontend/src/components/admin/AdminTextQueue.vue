@@ -73,7 +73,7 @@
               :key="note"
             >{{ note }}</li>
           </ul>
-          <span class="actions">
+          <span class="btn-row">
             <AppButton
               v-if="kind === 'bios' || !item.hidden"
               :label="t(source.texts.remove)"
@@ -228,8 +228,7 @@ onMounted(load)
 }
 
 .head,
-.meta,
-.actions {
+.meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -265,5 +264,12 @@ onMounted(load)
   margin: 0;
   color: var(--text-muted);
   font-size: var(--fs-xs);
+}
+
+/* Os botões dividem a largura do cartão */
+@media (max-width: 639.98px) {
+  .info {
+    flex: 1;
+  }
 }
 </style>

@@ -125,7 +125,7 @@
 
         <div
           v-if="!user.isAdmin"
-          class="actions"
+          class="actions btn-row"
         >
           <AppButton
             v-if="user.active && !user.emailVerifiedAt"
@@ -447,9 +447,6 @@ dd.warn {
 }
 
 .actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
   padding-top: var(--space-4);
   border-top: 1px solid var(--border-color);
 }

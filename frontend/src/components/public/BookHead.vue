@@ -1,5 +1,6 @@
 <template>
-  <!-- Topo das páginas públicas de um livro só: capa, título, autores e o slot -->
+  <!-- Topo das páginas públicas de um livro só: capa, título, autores, o slot e
+       os botões (slot actions; no celular, embaixo da capa) -->
   <header class="book-head">
     <BookCover
       class="cover"
@@ -17,6 +18,12 @@
       >{{ authors }}</p>
       <slot />
     </div>
+    <div
+      v-if="$slots.actions"
+      class="book-actions btn-row"
+    >
+      <slot name="actions" />
+    </div>
   </header>
 </template>
 
@@ -33,14 +40,20 @@ defineProps({
 
 <style scoped>
 .book-head {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-5);
+  display: grid;
+  grid-template: auto 1fr / auto minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--space-5);
 }
 
 .cover {
-  flex: 0 0 auto;
+  grid-row: 1 / -1;
   width: 9rem;
+}
+
+.book-actions {
+  grid-column: 2;
+  margin-top: var(--space-4);
 }
 
 .book-text {
@@ -65,11 +78,16 @@ defineProps({
 
 @media (max-width: 639.98px) {
   .cover {
+    grid-row: 1;
     width: 6.5rem;
   }
 
   .book-head {
-    gap: var(--space-4);
+    column-gap: var(--space-4);
+  }
+
+  .book-actions {
+    grid-column: 1 / -1;
   }
 
   .book-text h1 {

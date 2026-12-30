@@ -101,6 +101,10 @@ async function makeList() {
   margin: 0;
 }
 
+.panel-head .btn {
+  flex: none;
+}
+
 .top-books {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
