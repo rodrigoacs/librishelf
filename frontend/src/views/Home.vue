@@ -636,8 +636,11 @@ onMounted(async () => {
   gap: var(--space-3);
 }
 
+/* minmax(0, 1fr): sem isso o título mais comprido alargava todas as linhas
+   para fora da tela */
 .reading-rows {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   margin: var(--space-3) 0 0;
   padding: 0;
@@ -810,6 +813,11 @@ onMounted(async () => {
 @media (max-width: 639.98px) {
   .home-container {
     gap: var(--space-5);
+  }
+
+  /* Título comprido quebra; o link continua à direita, como nas outras seções */
+  .shelf-head {
+    flex-wrap: nowrap;
   }
 
   .reading-invite {
