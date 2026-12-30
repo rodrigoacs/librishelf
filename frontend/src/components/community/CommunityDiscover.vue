@@ -84,6 +84,6 @@ watch(() => props.active, active => {
 .hint {
   color: var(--text-secondary);
   font-size: var(--fs-sm);
-  margin: 0 0 var(--space-4);
+  margin: var(--space-2) 0 var(--space-4);
 }
 </style>

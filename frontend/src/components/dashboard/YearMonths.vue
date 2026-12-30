@@ -199,6 +199,14 @@ const formatAverage = value => Number(value).toLocaleString(dateTag.value, { min
   font-weight: 700;
 }
 
+/* A média embaixo: ao lado, o título ("Fevereiro foi seu melhor mês") quebrava */
+@media (max-width: 639.98px) {
+  .card-head {
+    flex-direction: column;
+    gap: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .bar-fill,
   .bar-value {

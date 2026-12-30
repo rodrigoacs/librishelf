@@ -3,17 +3,14 @@
     :people="people"
     v-bind="$attrs"
   >
-    <template #info="{ person: reader }">
-      <span class="reader-info">
-        <ReaderName
-          :username="reader.username"
-          :is-public="true"
-        />
-        <small class="reader-meta">
-          {{ t('discover.books', { n: reader.totalBooks }, reader.totalBooks) }}
-          <template v-if="reader.commonBooks"> · <strong>{{ t('discover.common', { n: reader.commonBooks }, reader.commonBooks) }}</strong></template>
-        </small>
-      </span>
+    <template #meta="{ person: reader }">
+      {{ t('discover.books', { n: reader.totalBooks }, reader.totalBooks) }}
+      <template v-if="reader.commonBooks"> · <strong>{{ t('discover.common', { n: reader.commonBooks }, reader.commonBooks) }}</strong></template>
+      <!-- Antes não aparecia nada: parecia que o botão Seguir tinha sumido -->
+      <span
+        v-if="!reader.followStatus && !reader.acceptsFollowers"
+        class="not-accepting"
+      >{{ t('discover.notAccepting') }}</span>
     </template>
     <template #actions="{ person: reader }">
       <span
@@ -32,11 +29,6 @@
         :loading="busy === reader.username"
         @click="follow(reader)"
       />
-      <!-- Antes não aparecia nada: parecia que o botão Seguir tinha sumido -->
-      <span
-        v-else
-        class="status-pill"
-      >{{ t('discover.notAccepting') }}</span>
       <router-link
         :to="{ name: 'public-library', params: { username: reader.username } }"
         class="see-shelf"
@@ -51,7 +43,6 @@ import { useI18n } from 'vue-i18n'
 import { useToast } from '../../services/toast.js'
 import api from '../../services/api.js'
 import AppButton from '../ui/AppButton.vue'
-import ReaderName from '../ReaderName.vue'
 import PeopleList from './PeopleList.vue'
 
 /**
@@ -84,20 +75,8 @@ async function follow(reader) {
 </script>
 
 <style scoped>
-.reader-info {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.reader-meta {
-  color: var(--text-secondary);
-  font-size: var(--fs-sm);
-}
-
-.reader-meta strong {
-  color: var(--main-color);
-  font-weight: 600;
+.not-accepting {
+  display: block;
 }
 
 .see-shelf {
@@ -108,5 +87,13 @@ async function follow(reader) {
 
 .see-shelf:hover {
   color: var(--text-primary);
+}
+
+/* Celular: uma ação por linha, para o nome e os números caberem. O nome já
+   leva à estante */
+@media (max-width: 639.98px) {
+  .see-shelf:not(:only-child) {
+    display: none;
+  }
 }
 </style>

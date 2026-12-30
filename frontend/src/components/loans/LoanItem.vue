@@ -31,7 +31,13 @@
           {{ dueText }}
         </span>
         <span class="loan-title">{{ loan.title }}</span>
-        <span class="muted">{{ whoText }}</span>
+        <span class="muted loan-who">
+          <span>{{ who }}</span>
+          <template v-if="when">
+            <span class="loan-dot"> · </span>
+            <span>{{ when }}</span>
+          </template>
+        </span>
         <span
           v-if="!late && !loan.returnedOn"
           class="muted loan-since"
@@ -89,10 +95,14 @@ const dueText = computed(() => {
   return days === 0 ? t('loans.dueToday') : t('loans.dueIn', { n: -days }, -days)
 })
 
-const whoText = computed(() => {
-  const { borrower: name, lentOn, returnedOn } = props.loan
-  if (returnedOn) return `${t('loans.with', { name })} · ${t('loans.returnedOn', { from: day(lentOn), to: day(returnedOn) })}`
-  return late.value ? t('loans.withSince', { name, from: day(lentOn) }) : `${t('loans.with', { name })} · ${dueText.value}`
+const who = computed(() => {
+  const { borrower: name, lentOn } = props.loan
+  return late.value ? t('loans.withSince', { name, from: day(lentOn) }) : t('loans.with', { name })
+})
+const when = computed(() => {
+  const { lentOn, returnedOn } = props.loan
+  if (returnedOn) return t('loans.returnedOn', { from: day(lentOn), to: day(returnedOn) })
+  return late.value ? '' : dueText.value
 })
 </script>
 
@@ -191,8 +201,16 @@ const whoText = computed(() => {
 }
 
 @media (max-width: 639.98px) {
-  .loan-since {
+  .loan-since,
+  .loan-dot {
     display: none;
+  }
+
+  /* Com quem e até quando, cada um na sua linha: juntos, a frase quebrava no meio */
+  .loan-who {
+    display: flex;
+    flex-direction: column;
+    font-size: var(--fs-footnote);
   }
 
   .late {

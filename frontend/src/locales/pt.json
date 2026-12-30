@@ -36,7 +36,7 @@
     "seeYear": "Ver seu ano em livros",
     "lateWith": "{title} está com {name}",
     "lateSince": "Venceu ontem | Venceu há {n} dias",
-    "lateMore": "e mais {n} com prazo vencido",
+    "lateMore": "e mais {n}",
     "yearInvite": "{n} livro lido. Veja a retrospectiva e a imagem para os stories. | {n} livros lidos. Veja a retrospectiva e a imagem para os stories."
   },
   "menu": {
@@ -591,7 +591,7 @@
   "discover": {
     "search_label": "Buscar leitores",
     "search_ph": "Buscar leitores pelo nome...",
-    "suggest_hint": "Sugestões: leitores com mais livros em comum com você.",
+    "suggest_hint": "Leitores com mais livros em comum com você.",
     "results_hint": "Só aparecem leitores com biblioteca pública que participam da comunidade.",
     "join": "Quero aparecer aqui também",
     "none_found": "Ninguém com esse nome na comunidade.",
@@ -1155,7 +1155,7 @@
     "event_review": "resenhou",
     "event_list": "criou uma lista | criou {n} listas",
     "list_books": "{n} livro | {n} livros",
-    "requests_all": "Ver todas",
+    "requests_all": "Ver todos",
     "requests_less": "Ver menos",
     "starter_readers": "Leitores para seguir",
     "starter_reviews": "Resenhas recentes",
@@ -1812,7 +1812,7 @@
     "booksRead": "livros lidos | livro lido | livros lidos",
     "rereads": "nenhuma releitura | 1 releitura | {n} releituras",
     "pages": "páginas | página | páginas",
-    "pagesMissing": "{n} livros sem nº de páginas | 1 livro sem nº de páginas | {n} livros sem nº de páginas",
+    "pagesMissing": "{n} sem nº de páginas | 1 sem nº de páginas | {n} sem nº de páginas",
     "averageRating": "nota média",
     "averageRatingShort": "nota média",
     "ratedCount": "de {n} livros com nota | de 1 livro com nota | de {n} livros com nota",
@@ -1825,7 +1825,7 @@
     "byMonth": "Mês a mês",
     "busiest": "Mês mais intenso: {month} ({n} livros) | Mês mais intenso: {month} (1 livro) | Mês mais intenso: {month} ({n} livros)",
     "monthCount": "{month}: nenhum livro | {month}: 1 livro | {month}: {n} livros",
-    "topRated": "Os melhores do ano",
+    "topRated": "Melhores do ano",
     "makeList": "Criar lista",
     "listCreated": "Lista criada",
     "authorsTitle": "Autores mais lidos",
@@ -3020,7 +3020,7 @@
     },
     "photos": {
       "title": "Fotos do exemplar",
-      "quota": "{used} de {max} fotos na conta",
+      "quota": "{used} de {max} na conta",
       "alt": "Foto do exemplar de {title}",
       "add": "Adicionar foto",
       "remove": "Excluir foto",
@@ -3074,7 +3074,7 @@
       }
     },
     "accent": {
-      "title": "Cor de destaque extra",
+      "title": "Cor extra",
       "default": "As 6 grátis",
       "options": {
         "teal": "Turquesa",
@@ -3093,7 +3093,7 @@
       "help": "Muda o ícone da aba na hora. No app instalado, vale na próxima instalação: para trocar, desinstale e instale de novo."
     },
     "cover": {
-      "title": "Capa de fundo no perfil público",
+      "title": "Capa do perfil",
       "current": "Capa escolhida",
       "value": {
         "image": "Imagem enviada",
@@ -3226,9 +3226,9 @@
     "back": "Voltar",
     "next": "Continuar",
     "start": {
-      "title": "Como prefere começar?",
+      "title": "Como quer começar?",
       "text": "Escolha um jeito de trazer seus livros. Dá para usar os outros depois.",
-      "import": "Importar do Goodreads ou de um CSV",
+      "import": "Importar do Goodreads ou CSV",
       "importText": "Traz a estante inteira de uma vez, com notas e datas de leitura.",
       "scan": "Ler o código de barras",
       "scanText": "Aponte a câmera para o livro e os dados aparecem sozinhos.",

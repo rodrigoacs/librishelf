@@ -1,6 +1,6 @@
 import { test, expect } from '../support/test.js'
 import { createAccount } from '../support/accounts.js'
-import { PHONE_WIDTHS, expectSameRow } from '../support/layout.js'
+import { PHONE_WIDTHS, expectOneLine, expectSameRow } from '../support/layout.js'
 import { addBook } from '../support/library.js'
 
 /** Botões que caíam soltos ou quebravam o texto nas telas estreitas (.btn-row em main.css) */
@@ -55,5 +55,55 @@ test('página do livro: "Quero ler" e "Compartilhar" na mesma linha', async ({ p
     await page.setViewportSize({ width, height: 844 })
     await page.goto(`/book/${isbn}`)
     await expectSameRow(page.getByRole('link', { name: 'Quero ler' }), page.getByRole('button', { name: 'Compartilhar' }))
+  }
+})
+
+test('início: título da seção numa linha só, e o toque na linha leva à biblioteca', async ({ page }) => {
+  await createAccount(page.request, { prefix: 'btt' })
+  await addBook(page.request, { title: 'Torto arado', author: 'Itamar Vieira Junior' })
+
+  for (const width of [320, ...PHONE_WIDTHS]) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto('/')
+    const heading = page.getByRole('heading', { name: 'Adicionados recentemente' })
+    await expectOneLine(heading)
+    const arrow = await page.getByRole('link', { name: 'Ver biblioteca' }).boundingBox()
+    expect(arrow.x + arrow.width).toBeLessThanOrEqual(width)
+  }
+
+  // O título não é o link, mas a área de toque dele cobre a linha inteira
+  const box = await page.getByRole('heading', { name: 'Adicionados recentemente' }).boundingBox()
+  await page.mouse.click(box.x + 20, box.y + box.height / 2)
+  await expect(page).toHaveURL(/\/books$/)
+})
+
+test('autores: ordenar e mesclar cabem na largura da tela', async ({ page }) => {
+  await createAccount(page.request, { prefix: 'bta' })
+  await addBook(page.request, { title: 'Torto arado', author: 'Itamar Vieira Junior' })
+
+  for (const width of PHONE_WIDTHS) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto('/books/authors')
+    const merge = page.getByRole('button', { name: 'Mesclar' })
+    await expect(merge).toBeEnabled()
+    const fits = async button => {
+      const box = await button.boundingBox()
+      expect(box.x + box.width).toBeLessThanOrEqual(width)
+    }
+    await fits(merge)
+    await merge.click()
+    await fits(page.getByRole('button', { name: 'Cancelar' }))
+  }
+})
+
+test('painel: a meta do ano se edita numa linha só', async ({ page }) => {
+  await createAccount(page.request, { prefix: 'btm' })
+  await addBook(page.request, { title: 'Torto arado', author: 'Itamar Vieira Junior', read: true })
+
+  for (const width of PHONE_WIDTHS) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto('/dashboard')
+    await page.getByRole('button', { name: 'Definir meta' }).click()
+    await expectSameRow(page.getByRole('button', { name: 'Salvar meta' }), page.getByRole('button', { name: 'Cancelar' }))
   }
 })

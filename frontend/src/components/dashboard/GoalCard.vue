@@ -24,7 +24,8 @@
         />
         <AppButton
           type="submit"
-          :label="t('goal.save')"
+          :label="t('common.save')"
+          :aria-label="t('goal.save')"
           :loading="saving"
           class="btn-sm btn-primary"
         />
@@ -318,6 +319,11 @@ function remove() {
 @media (max-width: 639.98px) {
   .goal-card {
     padding: var(--space-4);
+  }
+
+  /* Número, "Salvar" e "Cancelar" na mesma linha */
+  .goal-input :deep(input) {
+    width: 3rem;
   }
 
   /* Sem meta: a frase numa linha e o botão embaixo, na largura do cartão */

@@ -123,7 +123,6 @@ h1 {
 
 .links {
   justify-content: center;
-  gap: var(--space-3);
 }
 
 .links .btn {

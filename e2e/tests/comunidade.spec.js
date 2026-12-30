@@ -23,7 +23,7 @@ test('comunidade: responder aos pedidos para seguir em cima do feed', async ({ p
 
   // O aviso do Início já abre com todos os pedidos
   await page.goto('/community?tab=requests')
-  const requests = page.getByRole('region', { name: '2 pessoas querem seguir você' })
+  const requests = page.getByRole('region', { name: '2 pedidos para seguir' })
   await expect(requests.getByRole('listitem')).toHaveCount(2)
   // Nome comprido não empurra a resposta para fora do cartão
   const card = await requests.boundingBox()
@@ -31,10 +31,10 @@ test('comunidade: responder aos pedidos para seguir em cima do feed', async ({ p
   expect(accept.x + accept.width).toBeLessThanOrEqual(card.x + card.width)
   await requests.getByRole('button', { name: 'Ver menos' }).click()
   await expect(requests.getByRole('listitem')).toHaveCount(1)
-  await requests.getByRole('button', { name: 'Ver todas' }).click()
+  await requests.getByRole('button', { name: 'Ver todos' }).click()
 
   await requests.getByRole('button', { name: `Recusar @${second.username}` }).click()
-  const left = page.getByRole('region', { name: '1 pessoa quer seguir você' })
+  const left = page.getByRole('region', { name: '1 pedido para seguir' })
   await left.getByRole('button', { name: `Aceitar @${first.username}` }).click()
   await expect(left).toHaveCount(0)
 

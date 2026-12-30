@@ -245,13 +245,12 @@
         class="shelf"
         aria-labelledby="home-recent-title"
       >
-        <div class="shelf-head">
-          <h2 class="section-title" id="home-recent-title">{{ t('home.recentlyAdded') }}</h2>
-          <router-link
-            :to="{ name: 'library' }"
-            class="see-all"
-          >{{ t('home.seeLibrary') }}</router-link>
-        </div>
+        <ShelfHead
+          id="home-recent-title"
+          :title="t('home.recentlyAdded')"
+          :link="t('home.seeLibrary')"
+          :to="{ name: 'library' }"
+        />
         <div class="shelf-row h-scroll-phone">
           <BookItem
             v-for="book in recentBooks"
@@ -268,13 +267,13 @@
         class="shelf"
         aria-labelledby="home-recs-title"
       >
-        <div class="shelf-head">
-          <h2 class="section-title" id="home-recs-title">{{ t('home.recommended') }}</h2>
-          <router-link
-            :to="{ name: 'community', query: { tab: 'discover' } }"
-            class="see-all"
-          >{{ t('home.findReaders') }}</router-link>
-        </div>
+        <ShelfHead
+          id="home-recs-title"
+          :title="t('home.recommended')"
+          :link="t('home.findReaders')"
+          :to="{ name: 'community', query: { tab: 'discover' } }"
+          icon="pi-user-plus"
+        />
         <div class="shelf-row h-scroll-phone">
           <div
             v-for="rec in recommendations"
@@ -307,13 +306,12 @@
         class="activity"
         aria-labelledby="home-activity-title"
       >
-        <div class="shelf-head">
-          <h2 class="section-title" id="home-activity-title">{{ t('home.community') }}</h2>
-          <router-link
-            :to="{ name: 'community' }"
-            class="see-all"
-          >{{ t('home.seeCommunity') }}</router-link>
-        </div>
+        <ShelfHead
+          id="home-activity-title"
+          :title="t('home.community')"
+          :link="t('home.seeCommunity')"
+          :to="{ name: 'community' }"
+        />
         <ul class="activity-list">
           <li
             v-for="event in events"
@@ -375,6 +373,7 @@ import HomeHighlights from '../components/home/HomeHighlights.vue'
 import HomeShortcuts from '../components/home/HomeShortcuts.vue'
 import HomeYear from '../components/home/HomeYear.vue'
 import ReadingNowRow from '../components/home/ReadingNowRow.vue'
+import ShelfHead from '../components/home/ShelfHead.vue'
 
 const SHELF_SIZE = 6
 // "Continuar lendo": o resto pelo título da seção
@@ -536,10 +535,6 @@ onMounted(async () => {
 
 .shelf-head {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-4);
   margin-bottom: var(--space-4);
 }
 
@@ -580,17 +575,6 @@ onMounted(async () => {
 .account-avatar:focus-visible {
   outline: var(--focus-ring);
   outline-offset: var(--focus-offset);
-}
-
-.see-all {
-  color: var(--main-color);
-  text-decoration: none;
-  font-size: var(--fs-md);
-  white-space: nowrap;
-}
-
-.see-all:hover {
-  text-decoration: underline;
 }
 
 .shelf-row,
@@ -757,6 +741,11 @@ onMounted(async () => {
   border-bottom: none;
 }
 
+/* Nome comprido termina em reticências em vez de alargar a página */
+.activity-text {
+  min-width: 0;
+}
+
 .activity-list strong {
   color: var(--text-primary);
   font-weight: 600;
@@ -813,11 +802,6 @@ onMounted(async () => {
 @media (max-width: 639.98px) {
   .home-container {
     gap: var(--space-5);
-  }
-
-  /* Título comprido quebra; o link continua à direita, como nas outras seções */
-  .shelf-head {
-    flex-wrap: nowrap;
   }
 
   .reading-invite {

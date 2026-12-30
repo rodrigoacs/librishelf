@@ -84,11 +84,10 @@
           :empty-title="t('communityView.no_following')"
           @retry="loadConnections()"
         >
+          <template #meta="{ person }">
+            <template v-if="person.status === 'pending'">{{ t('communityView.pending') }}</template>
+          </template>
           <template #actions="{ person }">
-            <span
-              v-if="person.status === 'pending'"
-              class="status-pill"
-            >{{ t('communityView.pending') }}</span>
             <AppButton
               :label="person.status === 'pending' ? t('profile.cancel_request') : t('communityView.unfollow')"
               class="btn-sm btn-outlined btn-secondary"

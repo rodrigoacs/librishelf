@@ -490,11 +490,6 @@ async function save() {
   color: var(--text-secondary);
 }
 
-.compact .mode-btn {
-  flex-basis: 100%;
-  justify-content: flex-start;
-}
-
 .compact .editor-actions {
   justify-content: flex-start;
 }

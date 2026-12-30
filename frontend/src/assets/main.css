@@ -235,6 +235,13 @@
   color: var(--text-primary);
 }
 
+/* 320 px: "Adicionados recentemente" ainda cabe numa linha */
+@media (max-width: 359.98px) {
+  .section-title {
+    font-size: 1.25rem;
+  }
+}
+
 /* Título dentro de card ou bloco (h3/h4, .sub): 17 px semibold, como o
    "Leituras por mês" do Painel */
 h3.section-title,
@@ -1019,6 +1026,19 @@ html {
   .btn.btn-lg.w-full {
     padding-inline: var(--space-2);
     font-size: var(--fs-body);
+  }
+
+  /* Numa .btn-row a sobra já vira largura: com o recuo mínimo cabem mais
+     botões na mesma linha */
+  .btn-row > .btn {
+    padding-inline: var(--space-2);
+  }
+}
+
+/* Telas mais estreitas: entre o ícone e a linha única, fica a linha */
+@media (max-width: 374.98px) {
+  .btn-row > .btn:not(.btn-icon-only) > .pi:not(.pi-spinner) {
+    display: none;
   }
 }
 

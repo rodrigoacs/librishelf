@@ -89,15 +89,18 @@ async function makeList() {
 </script>
 
 <style scoped>
+/* O botão só desce com a letra bem grande (8rem crescem junto) */
 .panel-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-1) var(--space-3);
   margin-bottom: var(--space-3);
 }
 
 .panel-head h2 {
+  flex: 1 1 8rem;
   margin: 0;
 }
 
@@ -179,6 +182,12 @@ async function makeList() {
 @media (prefers-reduced-motion: reduce) {
   .top-cover {
     transition: none;
+  }
+}
+
+@media (max-width: 639.98px) {
+  .panel-head .btn {
+    padding-inline: var(--space-1);
   }
 }
 

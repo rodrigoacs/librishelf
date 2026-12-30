@@ -18,3 +18,14 @@ export async function expectSameRow(...buttons) {
     expect(box.height).toBeLessThan(50)
   }
 }
+
+/** Texto numa linha só (rótulos e títulos fixos do app, não o que a pessoa escreve) */
+export async function expectOneLine(locator) {
+  await expect(locator).toBeVisible()
+  const lines = await locator.evaluate(element => {
+    const range = document.createRange()
+    range.selectNodeContents(element)
+    return new Set([...range.getClientRects()].filter(rect => rect.width > 1).map(rect => Math.round(rect.top))).size
+  })
+  expect(lines).toBe(1)
+}

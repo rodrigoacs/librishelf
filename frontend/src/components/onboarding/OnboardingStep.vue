@@ -84,16 +84,4 @@ h1 {
   color: var(--text-secondary);
   font-size: var(--fs-sm);
 }
-
-:slotted(.onb-actions) {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-@media (max-width: 639.98px) {
-  :slotted(.onb-actions) > * {
-    flex: 1 1 100%;
-  }
-}
 </style>

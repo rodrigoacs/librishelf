@@ -87,7 +87,7 @@
     "seeYear": "See your year in books",
     "lateWith": "{name} has {title}",
     "lateSince": "Due yesterday | Due {n} days ago",
-    "lateMore": "and {n} more overdue",
+    "lateMore": "and {n} more",
     "yearInvite": "{n} book read. See your year in review and the image for stories. | {n} books read. See your year in review and the image for stories."
   },
   "book": {
@@ -591,7 +591,7 @@
   "discover": {
     "search_label": "Search readers",
     "search_ph": "Search readers by name...",
-    "suggest_hint": "Suggestions: readers with the most books in common with you.",
+    "suggest_hint": "Readers with the most books in common.",
     "results_hint": "Only readers with a public library who joined the community show up.",
     "join": "I want to show up here too",
     "none_found": "No one with that name in the community.",
@@ -1812,7 +1812,7 @@
     "booksRead": "books read | book read | books read",
     "rereads": "no rereads | 1 reread | {n} rereads",
     "pages": "pages | page | pages",
-    "pagesMissing": "{n} books without a page count | 1 book without a page count | {n} books without a page count",
+    "pagesMissing": "{n} with no page count | 1 with no page count | {n} with no page count",
     "averageRating": "average rating",
     "averageRatingShort": "avg. rating",
     "ratedCount": "from {n} rated books | from 1 rated book | from {n} rated books",
@@ -3020,7 +3020,7 @@
     },
     "photos": {
       "title": "Photos of the copy",
-      "quota": "{used} of {max} photos in your account",
+      "quota": "{used} of {max} in your account",
       "alt": "Photo of your copy of {title}",
       "add": "Add photo",
       "remove": "Delete photo",
@@ -3074,7 +3074,7 @@
       }
     },
     "accent": {
-      "title": "Extra accent color",
+      "title": "Extra color",
       "default": "The 6 free ones",
       "options": {
         "teal": "Teal",
@@ -3093,7 +3093,7 @@
       "help": "Changes the tab icon right away. For the installed app it applies on the next install: to switch, uninstall and install it again."
     },
     "cover": {
-      "title": "Background cover on your public profile",
+      "title": "Profile cover",
       "current": "Chosen cover",
       "value": {
         "image": "Uploaded image",
@@ -3226,9 +3226,9 @@
     "back": "Back",
     "next": "Continue",
     "start": {
-      "title": "How would you like to start?",
+      "title": "Choose how to start",
       "text": "Pick a way to bring your books in. You can use the others later.",
-      "import": "Import from Goodreads or a CSV",
+      "import": "Import from Goodreads or CSV",
       "importText": "Brings your whole shelf at once, with ratings and reading dates.",
       "scan": "Scan the barcode",
       "scanText": "Point the camera at the book and the details fill in.",

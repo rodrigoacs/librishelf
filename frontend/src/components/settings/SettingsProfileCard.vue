@@ -132,6 +132,10 @@ const avatar = computed(() => user.value?.avatarHidden ? null : (user.value?.ava
   overflow-wrap: anywhere;
 }
 
+.email-status {
+  white-space: nowrap;
+}
+
 .email-status.pending {
   color: var(--warning);
 }

@@ -761,11 +761,22 @@ button.entity-card {
     max-width: none;
   }
 
-  /* Uma linha só, que rola até a borda da tela (o respiro é do anel de foco) */
+  /* Uma linha só; se não couber (letra grande), rola até a borda da tela. O
+     respiro é do anel de foco */
   .toolbar {
     flex-wrap: nowrap;
+    gap: var(--space-2);
     margin: 0 calc(-1 * var(--page-pad-x)) var(--space-5);
     padding: var(--space-1) var(--page-pad-x);
+  }
+
+  /* Sem o ícone e com menos recuo, os quatro cabem inteiros desde 360 px */
+  .toolbar .pill-button {
+    padding-inline: 0.6rem;
+  }
+
+  .merge-toggle .pi {
+    display: none;
   }
 
   .toolbar > *,

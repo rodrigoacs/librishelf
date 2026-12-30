@@ -129,7 +129,7 @@
             class="sheet-help"
           >{{ t('personalization.cover.none') }}</p>
 
-          <div class="cover-actions">
+          <div class="btn-row">
             <template v-if="pro">
               <input
                 ref="imageInput"
@@ -441,12 +441,6 @@ async function uploadImage(event) {
   aspect-ratio: 16 / 9;
 }
 
-.cover-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
 .cover-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
@@ -479,11 +473,5 @@ async function uploadImage(event) {
   aspect-ratio: 2 / 3;
   object-fit: cover;
   border-radius: var(--radius-sm);
-}
-
-@media (max-width: 639.98px) {
-  .cover-actions > * {
-    flex: 1 1 100%;
-  }
 }
 </style>

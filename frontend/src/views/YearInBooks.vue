@@ -188,6 +188,11 @@ watch(year, load, { immediate: true })
   --page-max: 1000px;
 }
 
+/* "Seu ano em livros 2026" numa linha só desde 360 px */
+.year-page > .page-header {
+  --fs-large-title: 1.8rem;
+}
+
 .year-content {
   display: flex;
   flex-direction: column;

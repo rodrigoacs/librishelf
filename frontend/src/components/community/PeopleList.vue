@@ -51,15 +51,18 @@
           :username="person.username"
           :avatar="person.avatarVersion ?? null"
         />
-        <slot
-          name="info"
-          :person="person"
-        >
+        <span class="person-text">
+          <!-- Encontrar leitores só traz biblioteca pública e não manda o campo -->
           <ReaderName
             :username="person.username"
-            :is-public="person.isPublic"
+            :is-public="person.isPublic ?? true"
           />
-        </slot>
+          <!-- Situação ou números, embaixo do nome -->
+          <small class="person-meta"><slot
+            name="meta"
+            :person="person"
+          /></small>
+        </span>
       </span>
       <!-- Ações das linhas (D9): botão pequeno contornado para agir (seguir,
            recusar, deixar de seguir, remover); link só para navegar
@@ -112,6 +115,23 @@ const { t } = useI18n()
   max-width: 100%;
 }
 
+.person-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.person-meta {
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+}
+
+.person-meta :deep(strong) {
+  color: var(--main-color);
+  font-weight: 600;
+}
+
 .people-list li {
   display: flex;
   justify-content: space-between;
@@ -143,13 +163,21 @@ const { t } = useI18n()
 }
 
 @media (max-width: 639.98px) {
-  /* Como nos pedidos: o botão na linha do nome ou, se não couber, embaixo */
+  /* Nome e botão na mesma linha: o nome comprido termina em reticências. Só
+     com a letra bem grande (8rem crescem junto) os botões descem */
   .people-list li {
     flex-wrap: wrap;
     gap: var(--space-2);
   }
 
+  .person {
+    flex: 1 1 8rem;
+  }
+
   .actions {
+    flex-shrink: 1;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     margin-left: auto;
   }
 }

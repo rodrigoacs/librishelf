@@ -22,7 +22,7 @@
       >{{ countText }}</p>
     </div>
 
-    <div class="onb-actions">
+    <div class="btn-row">
       <router-link
         v-if="start === 'import'"
         :to="{ name: 'import' }"

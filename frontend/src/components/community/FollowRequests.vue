@@ -6,7 +6,7 @@
     aria-labelledby="follow-requests-title"
   >
     <div class="requests-head">
-      <h2 id="follow-requests-title">{{ t('home.pendingRequests', { n: people.length }, people.length) }}</h2>
+      <h2 id="follow-requests-title">{{ t('menu.pending_requests', { n: people.length }, people.length) }}</h2>
       <button
         v-if="people.length > 1"
         type="button"
@@ -29,7 +29,7 @@
           :username="person.username"
           :is-public="person.isPublic"
         />
-        <div class="answers">
+        <div class="answers btn-row">
           <AppButton
             :label="t('communityView.reject')"
             :aria-label="`${t('communityView.reject')} @${person.username}`"
@@ -104,7 +104,6 @@ ul {
   list-style: none;
 }
 
-/* Nome comprido no celular: os botões descem para a linha de baixo */
 li {
   display: flex;
   flex-wrap: wrap;
@@ -113,14 +112,16 @@ li {
 }
 
 .name {
-  flex: 1 1 auto;
+  flex: 999 1 auto;
   max-width: calc(100% - 3.5rem);
   margin-left: var(--space-1);
 }
 
-.answers {
-  display: flex;
-  gap: var(--space-2);
-  margin-left: auto;
+/* Nome comprido no celular: os botões descem e dividem a linha de baixo. Na
+   mesma linha a sobra fica com o nome (999 contra 1) */
+@media (max-width: 639.98px) {
+  .answers {
+    flex: 1 1 auto;
+  }
 }
 </style>
