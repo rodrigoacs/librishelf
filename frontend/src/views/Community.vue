@@ -89,10 +89,12 @@
           </template>
           <template #actions="{ person }">
             <AppButton
-              :label="person.status === 'pending' ? t('profile.cancel_request') : t('communityView.unfollow')"
-              class="btn-sm btn-outlined btn-secondary"
+              :label="followLabel(person)"
+              :aria-label="`${followLabel(person)} @${person.username}`"
+              class="btn-sm btn-outlined"
+              :class="{ 'btn-secondary': person.status }"
               :loading="busy === person.username"
-              @click="act(person.username, () => api.unfollow(person.username))"
+              @click="toggleFollow(person, $event.currentTarget)"
             />
           </template>
         </PeopleList>
@@ -143,6 +145,7 @@ import { useI18n } from 'vue-i18n'
 import { useToast } from '../services/toast.js'
 import { useConfirm } from '../services/confirm.js'
 import api from '../services/api.js'
+import { focusNext } from '../utils/focusNext.js'
 import { refreshPendingRequests } from '../services/social.js'
 import { openPost, parsePostRef } from '../services/posts.js'
 import { usePullToRefresh } from '../composables/usePullToRefresh.js'
@@ -240,6 +243,34 @@ async function act(username, request, successKey) {
     toast.add({ severity: 'error', detail: error.message, life: 4000 })
   } finally {
     busy.value = ''
+  }
+}
+
+function followLabel({ status }) {
+  if (!status) return t('profile.follow')
+  return status === 'pending' ? t('profile.cancel_request') : t('communityView.unfollow')
+}
+
+// Deixar de seguir vale na hora, sem perguntar: a pessoa continua na lista com
+// "Seguir" no lugar, para desfazer, até a tela ser atualizada
+async function toggleFollow(person, button) {
+  const { username } = person
+  busy.value = username
+  try {
+    if (person.status) {
+      await api.unfollow(username)
+      person.status = null
+    } else {
+      person.status = (await api.follow(username)).status
+      toast.add({ severity: 'success', detail: t(person.status === 'accepted' ? 'discover.followed' : 'discover.requested', { name: username }), life: 3000 })
+    }
+    feed.value.load()
+  } catch (error) {
+    toast.add({ severity: 'error', detail: error.message, life: 4000 })
+  } finally {
+    busy.value = ''
+    // Desabilitado enquanto carrega, o botão perde o foco do teclado
+    if (document.activeElement === document.body) focusNext({ value: button })
   }
 }
 

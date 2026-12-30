@@ -107,3 +107,27 @@ test('painel: a meta do ano se edita numa linha só', async ({ page }) => {
     await expectSameRow(page.getByRole('button', { name: 'Salvar meta' }), page.getByRole('button', { name: 'Cancelar' }))
   }
 })
+
+test('seguindo: o botão fica na linha do nome, e deixar de seguir se desfaz ali mesmo', async ({ page, request }) => {
+  const writer = await createAccount(request, { prefix: 'btautora' })
+  await request.patch('/api/auth/me/visibility', { data: { isPublic: true, showActivity: true } })
+  await createAccount(page.request, { prefix: 'bts' })
+  const followed = await page.request.post(`/api/social/follow/${writer.username}`)
+  expect((await followed.json()).status, await followed.text()).toBe('accepted')
+
+  for (const width of PHONE_WIDTHS) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto('/community?tab=following')
+    const unfollow = page.getByRole('button', { name: `Deixar de seguir @${writer.username}` })
+    const name = await page.getByRole('link', { name: `@${writer.username}` }).boundingBox()
+    const button = await unfollow.boundingBox()
+    expect(name.y).toBeGreaterThanOrEqual(button.y)
+    expect(name.y + name.height).toBeLessThanOrEqual(button.y + button.height)
+
+    await unfollow.click()
+    const follow = page.getByRole('button', { name: `Seguir @${writer.username}`, exact: true })
+    await expect(follow).toBeFocused()
+    await follow.click()
+    await expect(unfollow).toBeFocused()
+  }
+})
