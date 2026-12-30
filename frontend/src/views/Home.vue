@@ -870,7 +870,7 @@ onMounted(async () => {
   }
 
   .reading-skeleton {
-    height: 239px !important;
+    height: 211px !important;
   }
 
   .shelf-skeleton > :nth-child(n + 3) {

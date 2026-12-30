@@ -39,24 +39,25 @@
         @saved="onProgressSaved"
         @closed="focusUpdate"
       />
-      <div
-        v-if="!progressRef?.editing"
-        class="reading-actions"
-      >
-        <AppButton
-          ref="updateBtn"
-          :label="t('progress.update')"
-          :aria-label="t('progress.updateFor', { title: book.title })"
-          class="btn-primary update-btn"
-          @click="progressRef?.startEditing()"
-        />
-        <AppButton
-          :label="t('home.finished')"
-          class="btn-text"
-          :loading="saving"
-          @click="finish"
-        />
-      </div>
+    </div>
+
+    <div
+      v-if="!progressRef?.editing"
+      class="reading-actions"
+    >
+      <AppButton
+        ref="updateBtn"
+        :label="t('progress.update')"
+        :aria-label="t('progress.updateFor', { title: book.title })"
+        class="btn-primary update-btn"
+        @click="progressRef?.startEditing()"
+      />
+      <AppButton
+        :label="t('home.finished')"
+        class="btn-text"
+        :loading="saving"
+        @click="finish"
+      />
     </div>
 
     <BookDialog
@@ -135,8 +136,9 @@ async function finish() {
 /* Capa, título em serifa, progresso e as ações: atualizar a página é a
    principal (cheia, ocupa a sobra) e "Terminei" fica em texto */
 .reading-card {
-  display: flex;
-  gap: var(--space-4);
+  display: grid;
+  grid-template: 1fr auto / clamp(76px, 24%, 104px) minmax(0, 1fr);
+  gap: 2px var(--space-4);
   min-width: 0;
   padding: var(--space-4);
   border-radius: var(--card-radius);
@@ -144,8 +146,8 @@ async function finish() {
 }
 
 .cover-btn {
-  flex: 0 0 clamp(76px, 24%, 104px);
-  align-self: flex-start;
+  grid-row: 1 / -1;
+  align-self: start;
   padding: 0;
   border: none;
   border-radius: var(--radius-sm);
@@ -162,7 +164,6 @@ async function finish() {
 
 .reading-info {
   display: flex;
-  flex: 1;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
@@ -215,20 +216,34 @@ async function finish() {
 
 .reading-actions {
   display: flex;
+  grid-column: 2;
   flex-wrap: wrap;
-  row-gap: var(--space-2);
   gap: var(--space-2);
-  margin-top: auto;
   padding-top: var(--space-3);
 }
 
 .reading-actions .btn {
+  flex: 1 1 auto;
   min-height: 44px;
   padding-inline: var(--space-3);
   white-space: nowrap;
 }
 
+/* Fica com quase toda a sobra; se a letra grande quebrar a linha, "Terminei"
+   ocupa a de baixo inteira */
 .reading-actions .update-btn {
-  flex: 1 1 auto;
+  flex-grow: 999;
+}
+
+/* Celular: ao lado da capa os dois botões não cabem numa linha; embaixo dela,
+   na largura do cartão, cabem */
+@media (max-width: 639.98px) {
+  .cover-btn {
+    grid-row: 1;
+  }
+
+  .reading-actions {
+    grid-column: 1 / -1;
+  }
 }
 </style>

@@ -79,3 +79,19 @@ test('empréstimo vencido aparece no início e aberto no livro', async ({ page }
   await book.getByRole('button', { name: 'Marcar devolução' }).click()
   await expect(book.getByRole('button', { name: /^Emprestar/ })).toHaveAttribute('aria-expanded', 'false')
 })
+
+test('celular: "Atualizar página" e "Terminei" cabem na mesma linha', async ({ page }, info) => {
+  test.skip(info.project.name === 'desktop', 'no largo os botões ficam ao lado da capa')
+  await createAccount(page.request, { prefix: 'btn' })
+  const { bookId } = await addBook(page.request, { title: 'Anjos partidos', author: 'Richard Morgan', pages: 560 })
+  await page.request.patch(`/api/library/${bookId}/status`, { data: { status: 'reading' } })
+
+  for (const width of [360, 390]) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto('/')
+    const card = page.getByRole('article')
+    const update = await card.getByRole('button', { name: /^Atualizar página/ }).boundingBox()
+    const finish = await card.getByRole('button', { name: 'Terminei' }).boundingBox()
+    expect(finish.y).toBe(update.y)
+  }
+})
