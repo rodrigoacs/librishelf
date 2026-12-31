@@ -13,6 +13,7 @@
     </template>
 
     <SettingsRow
+      ref="currentRow"
       :label="t('settings.plan.current')"
       :value="currentName"
       :help="validity"
@@ -30,7 +31,7 @@
       interactive
       trail-icon=""
       :loading="busy === 'trial'"
-      @click="startTrial"
+      @click="askTrial"
     />
     <SettingsRow
       :label="t('settings.plan.history')"
@@ -38,19 +39,6 @@
       tone="gray"
       interactive
       @click="openHistory"
-    />
-    <!-- Direito de arrependimento: a compra mais recente ainda no prazo -->
-    <SettingsRow
-      v-if="withdrawable"
-      :label="t('settings.plan.withdraw')"
-      :help="t('settings.plan.withdrawHelp', { date: longDate(withdrawable.withdrawableUntil) })"
-      icon="pi pi-replay"
-      tone="blue"
-      interactive
-      danger
-      trail-icon=""
-      :loading="busy === 'withdraw'"
-      @click="askWithdraw(withdrawable)"
     />
     <SettingsRow
       v-if="subscription"
@@ -64,7 +52,6 @@
       :loading="busy === 'cancel'"
       @click="askCancel"
     />
-
     <SettingsRow
       v-if="current?.source === 'apple'"
       :label="t('settings.plan.appStore')"
@@ -73,6 +60,32 @@
       tone="gray"
       :interactive="PRO_SALES === 'apple'"
       @click="manageAppStore"
+    />
+    <!-- Direito de arrependimento: a compra mais recente ainda no prazo. Por
+         último: aparece depois (vem das cobranças) e não pode empurrar o
+         "Cancelar assinatura" debaixo do dedo -->
+    <SettingsRow
+      v-if="withdrawable"
+      :label="t('settings.plan.withdraw')"
+      :help="t('settings.plan.withdrawHelp', { date: longDate(withdrawable.withdrawableUntil) })"
+      icon="pi pi-replay"
+      tone="blue"
+      interactive
+      danger
+      trail-icon=""
+      :loading="busy === 'withdraw'"
+      @click="askWithdraw(withdrawable)"
+    />
+    <SettingsRow
+      v-else-if="historyFailed && hasPurchases(plan)"
+      :label="t('common.retry')"
+      :help="t('settings.plan.loadFailed')"
+      icon="pi pi-refresh"
+      tone="gray"
+      interactive
+      trail-icon=""
+      :loading="historyLoading"
+      @click="retryPayments"
     />
 
     <template #after>
@@ -87,22 +100,29 @@
         :header="t('settings.plan.history')"
         size="sm"
       >
+        <EmptyState
+          v-if="historyFailed"
+          variant="error"
+          compact
+          :level="3"
+          :title="t('common.loadErrorTitle')"
+          :loading="historyLoading"
+          @action="retryPayments"
+        />
         <p
-          v-if="historyLoading"
+          v-else-if="historyLoading"
           class="muted"
           role="status"
         >{{ t('common.loading') }}</p>
-        <p
-          v-else-if="historyFailed"
-          class="muted"
-        >{{ t('common.loadError') }}</p>
         <p
           v-else-if="payments.length === 0"
           class="muted"
         >{{ t('settings.plan.noPayments') }}</p>
         <ul
           v-else
+          ref="paymentList"
           class="payments"
+          tabindex="-1"
         >
           <li
             v-for="payment in payments"
@@ -123,7 +143,7 @@
               <span>{{ t('settings.plan.withdrawHelp', { date: shortDate(payment.withdrawableUntil) }) }}</span>
               <AppButton
                 :label="t('settings.plan.withdraw')"
-                class="btn-text btn-sm"
+                class="btn-text btn-danger btn-sm"
                 :loading="busy === 'withdraw'"
                 @click="askWithdraw(payment)"
               />
@@ -147,11 +167,13 @@ import SettingsRow from './SettingsRow.vue'
 import SettingsGroup from './SettingsGroup.vue'
 import AppDialog from '../ui/AppDialog.vue'
 import AppButton from '../ui/AppButton.vue'
+import EmptyState from '../ui/EmptyState.vue'
 import api from '../../services/api.js'
 import { useToast } from '../../services/toast.js'
 import { useConfirm } from '../../services/confirm.js'
 import { plan, refresh } from '../../services/plan.js'
-import { planLine } from '../../utils/planStatus.js'
+import { hasPurchases, planLine } from '../../utils/planStatus.js'
+import { focusNext } from '../../utils/focusNext.js'
 import { PRO_SALES } from '../../config/app.js'
 
 const { t, locale } = useI18n()
@@ -164,6 +186,13 @@ const historyOpen = ref(false)
 const historyLoading = ref(false)
 const historyFailed = ref(false)
 const payments = ref([])
+
+// A linha tocada some depois de cancelar, desistir ou começar o teste: o foco
+// vai para onde o resultado aparece, senão volta ao começo da página
+const currentRow = ref(null)
+const paymentList = ref(null)
+// O aviso traz data, valor e e-mail: os 4 s de sempre não dão para ler
+const RESULT_LIFE = 8000
 
 const tag = useDateTag()
 const longDate = value => formatLongDate(value, tag.value)
@@ -200,12 +229,24 @@ const statusGroup = status => (status === 'approved' ? 'paid'
     : ['refunded', 'charged_back'].includes(status) ? 'reversed'
       : 'pending')
 
+// Vale uma vez por conta: um toque sem querer não pode gastar o teste
+function askTrial() {
+  confirm.require({
+    header: t('settings.plan.trialTitle'),
+    message: t('settings.plan.trialMessage'),
+    acceptLabel: t('settings.plan.trialStart'),
+    rejectLabel: t('settings.plan.trialLater'),
+    accept: startTrial
+  })
+}
+
 async function startTrial() {
   busy.value = 'trial'
   try {
     const { endsAt } = await api.startTrial()
     await refresh()
     toast.add({ severity: 'success', detail: t('settings.plan.trialStarted', { date: longDate(endsAt) }) })
+    focusNext(currentRow)
   } catch (error) {
     toast.add({ severity: 'error', detail: error.message })
   } finally {
@@ -236,7 +277,8 @@ async function cancel() {
   try {
     const { endsAt } = await api.cancelSubscription()
     await refresh()
-    toast.add({ severity: 'success', detail: endsAt ? t('settings.plan.canceled', { date: longDate(endsAt) }) : t('settings.plan.canceledNow') })
+    toast.add({ severity: 'success', life: RESULT_LIFE, detail: endsAt ? t('settings.plan.canceled', { date: longDate(endsAt) }) : t('settings.plan.canceledNow') })
+    focusNext(currentRow)
   } catch (error) {
     toast.add({ severity: 'error', detail: error.message })
   } finally {
@@ -246,14 +288,21 @@ async function cancel() {
 
 async function loadPayments() {
   historyLoading.value = true
-  historyFailed.value = false
   try {
     payments.value = (await api.planPayments()).payments
+    historyFailed.value = false
   } catch {
     historyFailed.value = true
   } finally {
     historyLoading.value = false
   }
+}
+
+async function retryPayments() {
+  const button = document.activeElement
+  await loadPayments()
+  if (historyFailed.value) focusNext({ value: button })
+  else focusNext(historyOpen.value ? paymentList : currentRow)
 }
 
 function openHistory() {
@@ -264,7 +313,7 @@ function openHistory() {
 // Quem pagou pelo Mercado Pago vê o botão de desistir sem abrir o histórico
 // (o plano atual pode ser outro, com o que foi comprado na fila)
 onMounted(() => {
-  if (current.value?.source === 'mercadopago' || plan.value?.next || subscription.value) loadPayments()
+  if (hasPurchases(plan.value)) loadPayments()
 })
 
 function askWithdraw(payment) {
@@ -285,7 +334,8 @@ async function withdraw(payment) {
   try {
     await api.withdrawPayment(payment.id)
     await Promise.all([refresh(), loadPayments()])
-    toast.add({ severity: 'success', detail: t('settings.plan.withdrawn', { amount: money(payment.amountCents, payment.currency) }) })
+    toast.add({ severity: 'success', life: RESULT_LIFE, detail: t('settings.plan.withdrawn', { amount: money(payment.amountCents, payment.currency) }) })
+    focusNext(historyOpen.value ? paymentList : currentRow)
   } catch (error) {
     toast.add({ severity: 'error', detail: error.message })
   } finally {
@@ -325,6 +375,11 @@ async function withdraw(payment) {
   padding: 0;
   display: flex;
   flex-direction: column;
+}
+
+/* Recebe o foco só por código, depois de carregar ou desistir */
+.payments:focus {
+  outline: none;
 }
 
 .payments li {

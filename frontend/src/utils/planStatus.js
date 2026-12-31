@@ -6,6 +6,9 @@
 /** Dia em que o período já pago acaba (no mensal, sem os dias de folga). */
 export const paidUntil = current => current?.renewsAt ?? current?.endsAt ?? null
 
+/** Já comprou pelo site: há cobranças para mostrar, e talvez uma compra para desistir. */
+export const hasPurchases = plan => plan?.current?.source === 'mercadopago' || Boolean(plan?.next || plan?.subscription)
+
 /** Linha "Plano atual" em Conta → { key, dates, kind? } (chaves de settings.plan) */
 export function planLine(plan, now = Date.now()) {
   const current = plan?.pro ? plan.current : null
@@ -26,7 +29,9 @@ export function planLine(plan, now = Date.now()) {
       : { key: 'overdue', dates: { date, end: current.endsAt } }
   }
   if (subscription?.status === 'scheduled') return { key: 'untilScheduled', dates: { date } }
-  return { key: current.canceledAt ? 'canceledUntil' : 'until', dates: { date } }
+  if (current.canceledAt) return { key: 'canceledUntil', dates: { date } }
+  // Dado pelo Admin: diz que não há cobrança, para ninguém procurar onde cancelar
+  return { key: current.source === 'grant' ? 'granted' : 'until', dates: { date } }
 }
 
 /**

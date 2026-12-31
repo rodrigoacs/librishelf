@@ -24,20 +24,24 @@ test('assinar o mensal e cancelar em Conta', async ({ page }) => {
   const mail = await waitForMail(page.request, user.email, /Pagamento confirmado no Librishelf/)
   expect(mail.text).toContain(`Próxima cobrança: ${charge}`)
 
-  // Preços: não dá para assinar por cima
+  // Planos: não dá para assinar por cima, e o botão leva a onde se cancela
   await page.goto('/pricing')
   await expect(page.getByText(`Seu plano: Mensal, renova em ${charge}.`)).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Sua assinatura atual' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Assinar' })).toHaveCount(0)
+  await page.getByRole('article', { name: 'Mensal', exact: true }).getByRole('link', { name: 'Gerenciar ou cancelar' }).click()
 
-  await page.goto('/settings?section=plan')
   await expect(planGroup(page).getByText(`Renova em ${charge}.`)).toBeVisible()
-  await planGroup(page).getByRole('button', { name: /^Cancelar assinatura/ }).click()
+  await planGroup(page).getByRole('button', { name: `Cancelar assinatura As cobranças param e o Pro vale até ${charge}.` }).click()
   const dialog = page.getByRole('dialog', { name: 'Cancelar a assinatura?' })
   await expect(dialog.getByText(`Seu Pro vale até ${charge}`)).toBeVisible()
   await dialog.getByRole('button', { name: 'Cancelar assinatura' }).click()
 
   await expect(planGroup(page).getByText(`Cancelado. Vale até ${charge}.`)).toBeVisible()
   await expect(planGroup(page).getByRole('button', { name: /^Cancelar assinatura/ })).toHaveCount(0)
+  // A linha tocada sumiu: o foco fica onde está o resultado
+  await expect(planGroup(page).getByRole('button', { name: /^Plano atual/ })).toBeFocused()
+  const receipt = await waitForMail(page.request, user.email, /Assinatura cancelada no Librishelf/)
+  expect(receipt.text).toContain(`Pro ativo até: ${charge}`)
   expect((await fakeSubscriptions(page.request, user.email)).map(item => item.status)).toEqual(['cancelled'])
 })
 

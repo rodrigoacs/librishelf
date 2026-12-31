@@ -5,6 +5,7 @@
        (texto na cor de destaque, sem chevron); `danger` = em vermelho. -->
   <component
     :is="tag"
+    ref="root"
     v-bind="linkAttrs"
     class="grouped-row"
     :class="{ interactive: clickable, 'has-icon': icon, action, danger, disabled }"
@@ -63,7 +64,7 @@
 </template>
 
 <script setup>
-import { computed, useId } from 'vue'
+import { computed, ref, useId } from 'vue'
 import { RouterLink } from 'vue-router'
 
 /**
@@ -96,6 +97,10 @@ const props = defineProps({
   loading: { type: Boolean, default: false }
 })
 const emit = defineEmits(['click'])
+
+// Para o foco voltar à linha por código (utils/focusNext.js)
+const root = ref(null)
+defineExpose({ focus: options => (root.value?.$el ?? root.value)?.focus?.(options) })
 
 const autoHelpId = `row-help-${useId()}`
 const helpId = computed(() => props.helpId || autoHelpId)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkoutLine, isSubscribed, paidUntil, planLine } from './planStatus.js'
+import { checkoutLine, hasPurchases, isSubscribed, paidUntil, planLine } from './planStatus.js'
 import pt from '../locales/pt.json'
 
 const NOW = Date.parse('2027-01-20T12:00:00Z')
@@ -42,10 +42,32 @@ describe('planLine', () => {
     expect(line({ current: annual }).key).toBe('until')
   })
 
+  it('dado pelo Admin: diz que não há cobrança', () => {
+    const granted = { ...monthly, source: 'grant', autoRenew: false, renewsAt: null, endsAt: CHARGE }
+    expect(line({ current: granted })).toEqual({ key: 'granted', dates: { date: CHARGE } })
+    // Teste grátis e App Store seguem com o prazo simples
+    expect(line({ current: { ...granted, kind: 'trial', source: 'trial' } }).key).toBe('until')
+    expect(line({ current: { ...granted, source: 'apple' } }).key).toBe('until')
+  })
+
   it('toda chave existe nos textos', () => {
-    for (const key of ['renews', 'overdue', 'overdueEnded', 'processing', 'freeHelp', 'untilThen', 'untilScheduled', 'canceledUntil', 'lifetime', 'until']) {
+    for (const key of ['renews', 'overdue', 'overdueEnded', 'processing', 'freeHelp', 'untilThen', 'untilScheduled', 'canceledUntil', 'granted', 'lifetime', 'until']) {
       expect(pt.settings.plan[key], key).toBeTypeOf('string')
     }
+  })
+})
+
+describe('hasPurchases', () => {
+  it('compra pelo site: agora, na fila ou só a assinatura', () => {
+    expect(hasPurchases({ current: monthly })).toBe(true)
+    expect(hasPurchases({ current: null, subscription: { status: 'overdue' } })).toBe(true)
+    expect(hasPurchases({ current: { ...annual, source: 'trial' }, next: annual })).toBe(true)
+  })
+
+  it('grátis, cortesia e App Store não têm cobrança aqui', () => {
+    expect(hasPurchases(null)).toBe(false)
+    expect(hasPurchases({ current: { ...monthly, source: 'grant' }, next: null, subscription: null })).toBe(false)
+    expect(hasPurchases({ current: { ...monthly, source: 'apple' }, next: null, subscription: null })).toBe(false)
   })
 })
 

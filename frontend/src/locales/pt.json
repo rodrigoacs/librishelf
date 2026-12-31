@@ -507,6 +507,7 @@
       "renews": "Renova em {date}.",
       "canceledUntil": "Cancelado. Vale até {date}.",
       "until": "Vale até {date}.",
+      "granted": "Cortesia até {date}, sem nenhuma cobrança.",
       "untilThen": "Vale até {date}. Depois, {name} até {end}.",
       "untilScheduled": "Vale até {date}. Depois, continua no mensal.",
       "overdue": "A cobrança de {date} ainda não foi aprovada. O Pro vale até {end}.",
@@ -516,9 +517,14 @@
       "proNote": "Personalização e backup automático fazem parte do Pro. O que você já escolheu ou guardou continua valendo.",
       "trial": "Testar o Pro por 14 dias",
       "trialHelp": "Sem cartão e sem cobrança automática.",
+      "trialTitle": "Começar o teste grátis?",
+      "trialMessage": "O Pro fica liberado por 14 dias a partir de agora. O teste vale uma vez por conta, sem cartão e sem cobrança automática.",
+      "trialStart": "Começar agora",
+      "trialLater": "Agora não",
       "trialStarted": "Teste grátis ativado até {date}.",
       "history": "Histórico de cobranças",
       "noPayments": "Nenhuma cobrança ainda.",
+      "loadFailed": "Não foi possível carregar suas cobranças. Sem elas, a opção de desistir da compra não aparece.",
       "refunded": "reembolsado em {date}",
       "methods": {
         "pix": "Pix",
@@ -534,7 +540,7 @@
       "cancelTitle": "Cancelar a assinatura?",
       "cancelStates": {
         "active": {
-          "help": "O Pro vale até o fim do mês pago.",
+          "help": "As cobranças param e o Pro vale até {date}.",
           "message": "Não haverá novas cobranças. Seu Pro vale até {date}, e seus dados continuam guardados depois disso."
         },
         "scheduled": {
@@ -552,10 +558,10 @@
       },
       "cancelConfirm": "Cancelar assinatura",
       "keep": "Manter",
-      "canceled": "Assinatura cancelada. O Pro vale até {date}.",
-      "canceledNow": "Assinatura cancelada.",
+      "canceled": "Assinatura cancelada. O Pro vale até {date}. A confirmação também vai por e-mail.",
+      "canceledNow": "Assinatura cancelada. A confirmação também vai por e-mail.",
       "withdraw": "Desistir da compra",
-      "withdrawHelp": "Você pode desistir até {date} e receber o valor de volta.",
+      "withdrawHelp": "Até {date}: o valor volta e o Pro desta compra acaba na hora.",
       "withdrawTitle": "Desistir da compra?",
       "withdrawMessage": "Pedimos agora ao Mercado Pago o estorno de {amount} e o Pro desta compra termina na hora. Seus livros e dados continuam na conta.",
       "withdrawMessageMonthly": "Pedimos agora ao Mercado Pago o estorno de {amount}, a assinatura é cancelada e o Pro termina na hora. Seus livros e dados continuam na conta.",

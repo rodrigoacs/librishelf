@@ -81,7 +81,7 @@ const { plan, canUse } = usePlan()
 const { themeChoice, accentColor } = useTheme()
 
 const query = ref('')
-const results = computed(() => searchSettings(query.value, t))
+const results = computed(() => searchSettings(query.value, t, plan.value))
 const groups = computed(() => (props.single
   ? [SETTINGS_SECTIONS]
   : [0, 1, 2].map(group => SETTINGS_SECTIONS.filter(section => section.group === group))))

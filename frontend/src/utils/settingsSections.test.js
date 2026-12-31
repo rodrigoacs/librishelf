@@ -31,4 +31,16 @@ describe('seções da Conta', () => {
     expect(searchSettings('seus dados', t)).toHaveLength(data.terms.length)
     expect(searchSettings('  ', t)).toEqual([])
   })
+
+  it('cancelar e desistir só para quem tem o quê; os outros vão ao plano atual', () => {
+    const t = lookup(pt)
+    const labels = (text, plan) => searchSettings(text, t, plan).map(item => item.label)
+    const purchase = { current: { kind: 'annual', source: 'mercadopago' }, subscription: null }
+    expect(labels('cancelar', { subscription: { status: 'active' } })).toEqual(['Cancelar assinatura'])
+    expect(labels('cancelar', null)).toEqual(['Plano atual'])
+    expect(labels('cancelar', purchase)).toEqual(['Plano atual'])
+    expect(labels('desistir', purchase)).toEqual(['Desistir da compra'])
+    // A seção inteira não repete a linha
+    expect(labels('plano', null)).toEqual(['Plano atual', 'Histórico de cobranças'])
+  })
 })

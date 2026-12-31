@@ -505,8 +505,9 @@
       "freeHelp": "See what Pro adds.",
       "lifetime": "Lifetime, for as long as the service exists.",
       "renews": "Renews on {date}.",
-      "canceledUntil": "Cancelled. Valid until {date}.",
+      "canceledUntil": "Canceled. Valid until {date}.",
       "until": "Valid until {date}.",
+      "granted": "A courtesy until {date}, with no charge.",
       "untilThen": "Valid until {date}. Then, {name} until {end}.",
       "untilScheduled": "Valid until {date}. Then it continues on the monthly plan.",
       "overdue": "The charge due on {date} has not been approved yet. Pro lasts until {end}.",
@@ -516,9 +517,14 @@
       "proNote": "Personalization and automatic backup are part of Pro. What you already chose or saved stays in place.",
       "trial": "Try Pro for 14 days",
       "trialHelp": "No card and no automatic charge.",
+      "trialTitle": "Start the free trial?",
+      "trialMessage": "Pro is turned on for 14 days starting now. The trial works once per account, with no card and no automatic charge.",
+      "trialStart": "Start now",
+      "trialLater": "Not now",
       "trialStarted": "Free trial on until {date}.",
       "history": "Billing history",
       "noPayments": "No charges yet.",
+      "loadFailed": "Could not load your charges. Without them, the option to withdraw from the purchase does not show up.",
       "refunded": "refunded on {date}",
       "methods": {
         "pix": "Pix",
@@ -534,7 +540,7 @@
       "cancelTitle": "Cancel the subscription?",
       "cancelStates": {
         "active": {
-          "help": "Pro lasts until the end of the paid month.",
+          "help": "Charges stop and Pro lasts until {date}.",
           "message": "There will be no new charges. Your Pro lasts until {date}, and your data stays saved after that."
         },
         "scheduled": {
@@ -552,10 +558,10 @@
       },
       "cancelConfirm": "Cancel subscription",
       "keep": "Keep",
-      "canceled": "Subscription cancelled. Pro lasts until {date}.",
-      "canceledNow": "Subscription cancelled.",
+      "canceled": "Subscription canceled. Pro lasts until {date}. The confirmation is also on its way by email.",
+      "canceledNow": "Subscription canceled. The confirmation is also on its way by email.",
       "withdraw": "Withdraw from purchase",
-      "withdrawHelp": "You can withdraw until {date} and get your money back.",
+      "withdrawHelp": "Until {date}: you get your money back and the Pro from this purchase ends right away.",
       "withdrawTitle": "Withdraw from this purchase?",
       "withdrawMessage": "We ask Mercado Pago right now to refund {amount}, and the Pro from this purchase ends immediately. Your books and data stay in your account.",
       "withdrawMessageMonthly": "We ask Mercado Pago right now to refund {amount}, the subscription is canceled and Pro ends immediately. Your books and data stay in your account.",

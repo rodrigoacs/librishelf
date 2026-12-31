@@ -7,7 +7,11 @@ import { nextTick } from 'vue'
  */
 export async function focusNext(target) {
   await nextTick()
-  const focus = () => (target.value?.$el ?? target.value)?.focus?.({ preventScroll: true })
+  const focus = () => {
+    const next = target.value
+    // Componente com focus() próprio (GroupedRow) ou o elemento dele
+    ;(next?.focus ? next : next?.$el)?.focus?.({ preventScroll: true })
+  }
   focus()
   document.querySelector('dialog.confirm-dialog[open]')?.addEventListener('close', focus, { once: true })
 }

@@ -5,6 +5,16 @@
  * de e-mail como #settings-backup) que abrem nela.
  */
 import { normalizeText } from './normalizeText.js'
+import { hasPurchases } from './planStatus.js'
+
+/**
+ * Linhas do Plano que só existem com assinatura ou compra. Sem elas, a busca
+ * por esse nome mostra o "Plano atual", que diz se há algo sendo cobrado.
+ */
+const PLAN_ONLY = {
+  'settings.plan.cancel': plan => Boolean(plan?.subscription),
+  'settings.plan.withdraw': hasPurchases
+}
 
 export const SETTINGS_SECTIONS = [
   {
@@ -47,15 +57,16 @@ export function sectionFromRoute({ query = {}, hash = '' } = {}) {
 
 /**
  * Busca em Conta, sem acento nem maiúscula: [{ section, label }]. O nome da
- * seção acha tudo o que há nela; `t` traduz as chaves.
+ * seção acha tudo o que há nela; `t` traduz as chaves; `plan` é o user.plan.
  */
-export function searchSettings(text, t) {
+export function searchSettings(text, t, plan = null) {
   const wanted = normalizeText(text.trim())
   if (!wanted) return []
   return SETTINGS_SECTIONS.flatMap(section => {
     const whole = normalizeText(t(`settings.sections.${section.id}`)).includes(wanted)
-    return section.terms
-      .map(key => ({ section, label: t(key) }))
-      .filter(item => whole || normalizeText(item.label).includes(wanted))
+    const found = section.terms
+      .filter(key => whole || normalizeText(t(key)).includes(wanted))
+      .map(key => (PLAN_ONLY[key]?.(plan) === false ? 'settings.plan.current' : key))
+    return [...new Set(found)].map(key => ({ section, label: t(key) }))
   })
 }
