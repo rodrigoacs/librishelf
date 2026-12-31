@@ -4,7 +4,8 @@ import { FAKES_URL } from './env.js'
 /**
  * Compra do Pro contra o Mercado Pago falso (e2e/fakes/mercadoPago.js), que
  * abre uma página com "Pagar com cartão", "Pagar com Pix" e "Recusar pagamento"
- * e volta para /plan/return como o Checkout Pro.
+ * e volta para /plan/return como o Checkout Pro. O mensal abre a página da
+ * assinatura, com "Autorizar cartão".
  */
 export const PAY_CARD = 'Pagar com cartão'
 export const PAY_PIX = 'Pagar com Pix'
@@ -48,4 +49,20 @@ export async function payWithoutReturning(api, checkoutUrl, method = 'card') {
 export async function fakePayment(api, id) {
   const { payments } = await (await api.get(`${FAKES_URL}/__fake/payments`)).json()
   return payments.find(payment => payment.id === id)
+}
+
+/** Preços → Assinar (mensal) → autoriza o cartão no falso → volta para o Librishelf */
+export async function subscribeMonthly(page) {
+  await page.goto('/pricing')
+  await page.getByRole('article', { name: 'Mensal', exact: true }).getByRole('button', { name: 'Assinar' }).click()
+  await page.waitForURL(url => url.href.startsWith(`${FAKES_URL}/subscription/`))
+  await expect(page.getByRole('heading', { name: 'Librishelf Pro mensal' })).toBeVisible()
+  await page.getByRole('button', { name: 'Autorizar cartão' }).click()
+  await page.waitForURL(/\/plan\/return\?/)
+}
+
+/** Assinaturas de uma conta no Mercado Pago falso, pelo e-mail de quem paga */
+export async function fakeSubscriptions(api, email) {
+  const { subscriptions } = await (await api.get(`${FAKES_URL}/__fake/subscriptions`)).json()
+  return subscriptions.filter(item => item.payer_email === email)
 }

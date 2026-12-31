@@ -16,6 +16,7 @@ import { clearInbox, inbox, startSmtp } from './mail.js'
  *   GET    /__fake/mail?to=…   e-mails recebidos (mais novos por último)
  *   DELETE /__fake/mail        esvazia a caixa
  *   GET    /__fake/payments    pagamentos criados
+ *   GET    /__fake/subscriptions  assinaturas criadas, com o status atual
  *   GET    /health
  */
 const PORT = Number(process.env.PORT) || 4010
@@ -47,6 +48,7 @@ async function control(req, res, url) {
     return mercadoPago.json(res, 200, { ok: true })
   }
   if (url.pathname === '/__fake/payments') return mercadoPago.json(res, 200, { payments: mercadoPago.allPayments() })
+  if (url.pathname === '/__fake/subscriptions') return mercadoPago.json(res, 200, { subscriptions: mercadoPago.allSubscriptions() })
   return false
 }
 
