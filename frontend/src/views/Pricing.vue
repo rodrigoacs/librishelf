@@ -113,15 +113,26 @@
                 <li>{{ t(`plan.offers.${offer.code}.point1`) }}</li>
                 <li>{{ t(`plan.offers.${offer.code}.point2`) }}</li>
                 <li
+                  v-if="offer.code === 'annual' && saving"
+                  class="strong"
+                >{{ t('plan.annualSaving', { amount: money(saving) }) }}</li>
+                <li
                   v-if="offer.slotsTotal !== null"
-                  class="slots"
+                  class="strong"
                 >{{ offer.slotsLeft > 0 ? t('plan.slotsLeft', { n: offer.slotsLeft, total: offer.slotsTotal }) : t('plan.soldOut') }}</li>
                 <li
                   v-if="offer.endsAt && offer.available"
-                  class="slots"
+                  class="strong"
                 >{{ t('plan.until', { date: longDate(offer.endsAt) }) }}</li>
               </ul>
+              <!-- Já assina: o lugar do botão leva a onde se cancela -->
+              <router-link
+                v-if="offer.code === 'monthly' && subscribed && !lifetime"
+                :to="{ name: 'settings', query: { section: 'plan' } }"
+                class="btn btn-outlined offer-button"
+              >{{ t('plan.manage') }}</router-link>
               <AppButton
+                v-else
                 :label="buttonLabel(offer)"
                 class="offer-button"
                 :class="{ 'btn-outlined': offer.code !== recommended }"
@@ -237,7 +248,7 @@ import { isAuthenticated } from '../services/session.js'
 import { plan, isReady, refresh } from '../services/plan.js'
 import { PRO_FEATURES, FREE_FEATURES, FREE_FEATURES_READY } from '../config/plan.js'
 import { PRO_SALES } from '../config/app.js'
-import { FOUNDER_OFFERS, visibleOffers } from '../utils/offers.js'
+import { FOUNDER_OFFERS, annualSaving, visibleOffers } from '../utils/offers.js'
 import { isSubscribed, paidUntil } from '../utils/planStatus.js'
 
 // Só no app: o código da compra não entra no site (config/app.js)
@@ -282,6 +293,9 @@ const offerGroups = computed(() => [
   { key: 'founder', title: t('plan.founderTitle'), intro: t('plan.founderIntro'), offers: shown.value.filter(offer => FOUNDER_OFFERS.includes(offer.code)) }
 ].filter(group => group.offers.length))
 
+// Por que o anual é o recomendado, com a conta feita
+const saving = computed(() => annualSaving(offers.value))
+
 const isCurrent = offer => current.value?.kind === offer.code
 
 const currentText = computed(() => {
@@ -296,7 +310,7 @@ const currentText = computed(() => {
 const subscribed = computed(() => isSubscribed(plan.value))
 
 function canBuy(offer) {
-  if (lifetime.value || (offer.code === 'monthly' && subscribed.value)) return false
+  if (lifetime.value) return false
   if (offer.code === 'founder_annual' && founderRenewal.value) return true
   return offer.available
 }
@@ -304,7 +318,7 @@ function canBuy(offer) {
 function buttonLabel(offer) {
   if (lifetime.value) return t('plan.haveLifetime')
   if (!offer.available && !(offer.code === 'founder_annual' && founderRenewal.value)) return t('plan.soldOut')
-  if (offer.code === 'monthly') return subscribed.value ? t('plan.subscribed') : t('plan.subscribe')
+  if (offer.code === 'monthly') return t('plan.subscribe')
   return isCurrent(offer) ? t('plan.renew') : t('plan.buy')
 }
 
@@ -490,7 +504,7 @@ onBeforeUnmount(() => window.removeEventListener('pageshow', onPageShow))
   line-height: 1.45;
 }
 
-.offer-points .slots {
+.offer-points .strong {
   color: var(--text-primary);
   font-weight: 600;
 }

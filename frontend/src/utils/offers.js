@@ -22,5 +22,12 @@ export function visibleOffers(offers = [], { founderRenewal = false, now = Date.
     .filter(offer => offer && (offer.available || (offer.code === 'founder_annual' && founderRenewal) || isSoldOutInWindow(offer, now)))
 }
 
+/** Quanto o anual custa a menos que 12 meses do mensal, em centavos (0 = nada a dizer). */
+export function annualSaving(offers = []) {
+  const price = code => offers.find(offer => offer.code === code && offer.available)?.priceCents
+  const [monthly, annual] = [price('monthly'), price('annual')]
+  return monthly && annual ? Math.max(monthly * 12 - annual, 0) : 0
+}
+
 /** Só as que dá para comprar agora (a landing não mostra esgotadas). */
 export const offersForSale = offers => visibleOffers(offers).filter(offer => offer.available)
