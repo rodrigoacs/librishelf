@@ -3,12 +3,13 @@ import { releaseReservations } from './handlers/reservations.js'
 import { cleanupJobs, cleanupTokens } from './handlers/maintenance.js'
 import { sendEmail, billingReminders, sweepFollowEmails } from './handlers/emails.js'
 import { runImport, runCovers, cleanup as cleanupImports } from '../services/importService.js'
-import { processWebhookEvent } from './handlers/webhooks.js'
+import { processWebhookEvent, retryStuckWebhooks } from './handlers/webhooks.js'
 import { reconcile } from './handlers/reconcile.js'
 import * as backupService from '../services/backupService.js'
 import * as appleService from '../services/appleService.js'
 import * as pushService from '../services/pushService.js'
 import * as errorReportService from '../services/errorReportService.js'
+import * as subscriptionService from '../services/subscriptionService.js'
 
 /**
  * Tipo de job → função(payload, job). Lançar erro = tentar de novo depois
@@ -24,6 +25,8 @@ export const HANDLERS = {
   'reservations.release': () => releaseReservations(),
   'jobs.cleanup': () => cleanupJobs(),
   'webhook.process': payload => processWebhookEvent(payload.eventId),
+  'webhooks.retry': () => retryStuckWebhooks(),
+  'subscription.stop': payload => subscriptionService.stop(payload.preapprovalId),
   'mercadopago.reconcile': () => reconcile(),
   'apple.reconcile': () => appleService.reconcile(),
   'email.send': payload => sendEmail(payload),
@@ -48,6 +51,7 @@ export const RECURRING = [
   { type: 'entitlements.expire', everyMinutes: 15 },
   { type: 'reservations.release', everyMinutes: 5 },
   { type: 'jobs.cleanup', everyMinutes: 24 * 60 },
+  { type: 'webhooks.retry', everyMinutes: 60 },
   { type: 'mercadopago.reconcile', everyMinutes: 24 * 60 },
   { type: 'apple.reconcile', everyMinutes: 24 * 60 },
   { type: 'billing.reminders', everyMinutes: 60 },

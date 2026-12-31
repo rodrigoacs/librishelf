@@ -4,6 +4,7 @@ import { transaction as inTransaction } from '../repositories/proGrantRepository
 import * as appleStore from './appleStore.js'
 import { verifyAppleJws } from './appleSignature.js'
 import * as termsService from './termsService.js'
+import * as subscriptionService from './subscriptionService.js'
 import { httpError } from '../utils/httpError.js'
 import STATUS from '../utils/statusCodes.js'
 import logger from '../utils/logger.js'
@@ -30,6 +31,10 @@ export async function start(userId) {
   const { rows: [other] } = await db.query(q.OTHER_PRO, [userId])
   if (other && !other.ends_at) throw httpError('Você já tem o Pro vitalício.', STATUS.CONFLICT, 'ALREADY_LIFETIME')
   if (other) throw httpError('Seu Pro atual ainda está valendo. Quando ele acabar, dá para assinar por aqui.', STATUS.CONFLICT, 'PRO_STILL_ACTIVE')
+  // Mensal do site em atraso ou à espera da cobrança: seriam duas cobrando
+  if ((await subscriptionService.live(userId)).length) {
+    throw httpError('Você já tem uma assinatura mensal ativa.', STATUS.CONFLICT, 'SUBSCRIPTION_ACTIVE')
+  }
 
   const { rows: [user] } = await db.query(q.ACCOUNT_TOKEN, [userId])
   return { accountToken: user.apple_account_token }

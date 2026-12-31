@@ -226,6 +226,8 @@ The `worker` service runs the job queue (table `librishelf.jobs`, consumed with 
 | `reservations.release` | every 5 min | frees founder slots held by unpaid checkouts (`CHECKOUT_TTL_MINUTES`) |
 | `mercadopago.reconcile` | daily | asks Mercado Pago about payments the webhook may have missed |
 | `webhook.process` | on demand | processes a Mercado Pago notification (idempotent) |
+| `webhooks.retry` | hourly | puts notifications that failed or got stuck back in the queue |
+| `subscription.stop` | on demand | cancels a monthly subscription at Mercado Pago when it must not charge again (another plan bought, lifetime granted, refund) |
 | `billing.reminders` | hourly | finds annual plans and free trials about to end and queues the reminder emails |
 | `email.send` | on demand | queued emails, within the mailbox daily limit (`MAIL_DAILY_LIMIT`, `MAIL_DIRECT_RESERVE`) |
 | `follow-emails.sweep` | every 5 min | follower notifications, at most one per `FOLLOW_EMAIL_INTERVAL_HOURS` |

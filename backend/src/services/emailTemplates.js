@@ -703,8 +703,8 @@ const PLAN_LABELS = {
 }
 
 const BILLING_LABELS = {
-  pt: { plan: 'Plano', endsAt: 'Vence em', renewPrice: 'Valor para renovar', amount: 'Valor', method: 'Forma de pagamento', validUntil: 'Pro válido até', duration: 'Duração', lifetime: 'Vitalício', activeUntil: 'Pro ativo até', trialEnds: 'Termina em', pix: 'Pix', card: 'Cartão' },
-  en: { plan: 'Plan', endsAt: 'Ends on', renewPrice: 'Renewal price', amount: 'Amount', method: 'Payment method', validUntil: 'Pro valid until', duration: 'Duration', lifetime: 'Lifetime', activeUntil: 'Pro active until', trialEnds: 'Ends on', pix: 'Pix', card: 'Card' }
+  pt: { plan: 'Plano', endsAt: 'Vence em', renewPrice: 'Valor para renovar', amount: 'Valor', method: 'Forma de pagamento', validUntil: 'Pro válido até', nextCharge: 'Próxima cobrança', duration: 'Duração', lifetime: 'Vitalício', activeUntil: 'Pro ativo até', trialEnds: 'Termina em', pix: 'Pix', card: 'Cartão' },
+  en: { plan: 'Plan', endsAt: 'Ends on', renewPrice: 'Renewal price', amount: 'Amount', method: 'Payment method', validUntil: 'Pro valid until', nextCharge: 'Next charge', duration: 'Duration', lifetime: 'Lifetime', activeUntil: 'Pro active until', trialEnds: 'Ends on', pix: 'Pix', card: 'Card' }
 }
 
 /** Datas no fuso do app (APP_TIME_ZONE, padrão America/Sao_Paulo): "9 de novembro de 2026" */
@@ -755,8 +755,8 @@ export function loanReminderEmail({ dueOn, locale, ...rest }) {
   return build('loanReminder', { ...rest, locale: code, date: formatDate(`${dueOn}T12:00:00Z`, code) })
 }
 
-/** Pagamento confirmado: { name, link, locale, plan, amountCents, currency, method, endsAt } (endsAt nulo = vitalício) */
-export function paymentConfirmedEmail({ plan, amountCents, currency = 'BRL', method, endsAt, locale, ...rest }) {
+/** Pagamento confirmado: { name, link, locale, plan, amountCents, currency, method, endsAt, renewsAt } (endsAt nulo = vitalício; renewsAt = mensal que renova) */
+export function paymentConfirmedEmail({ plan, amountCents, currency = 'BRL', method, endsAt, renewsAt = null, locale, ...rest }) {
   const code = normalizeLocale(locale)
   const L = BILLING_LABELS[code]
   const amount = formatMoney(amountCents, code, currency)
@@ -765,7 +765,9 @@ export function paymentConfirmedEmail({ plan, amountCents, currency = 'BRL', met
     `${L.plan}: ${planLabel(code, plan)}`,
     `${L.amount}: ${amount}`,
     ...(method ? [`${L.method}: ${L[method] || method}`] : []),
-    lifetime ? `${L.duration}: ${L.lifetime}` : `${L.validUntil}: ${formatDate(endsAt, code)}`
+    lifetime ? `${L.duration}: ${L.lifetime}`
+      : renewsAt ? `${L.nextCharge}: ${formatDate(renewsAt, code)}`
+        : `${L.validUntil}: ${formatDate(endsAt, code)}`
   ]
   return build('paid', { ...rest, locale: code, items, amount, planLabel: planLabel(code, plan), lifetime, monthly: plan === 'monthly' })
 }

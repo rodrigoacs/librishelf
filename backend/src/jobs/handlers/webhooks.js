@@ -1,5 +1,6 @@
 import { db } from '../../database/connection.js'
 import { WEBHOOK_QUERIES as q } from '../../database/queries.js'
+import { enqueue } from '../queue.js'
 import { processPayment } from '../../services/paymentService.js'
 import { processPreapproval, processAuthorizedPayment } from '../../services/subscriptionService.js'
 import * as appleService from '../../services/appleService.js'
@@ -46,4 +47,16 @@ export async function processWebhookEvent(eventId) {
     await recordWebhookFailure(event, err)
     throw err
   }
+}
+
+/**
+ * Job webhooks.retry (de hora em hora): notificação que esgotou as tentativas
+ * (rede ou Mercado Pago fora do ar por mais de uma hora) volta para a fila.
+ * Uma tentativa por vez; a próxima hora tenta de novo.
+ */
+export async function retryStuckWebhooks() {
+  const { rows } = await db.query(q.STUCK)
+  for (const { id } of rows) await enqueue('webhook.process', { eventId: id }, { maxAttempts: 1 })
+  if (rows.length) logger.warn('Webhooks parados de volta à fila', { total: rows.length })
+  return { requeued: rows.length }
 }

@@ -6,6 +6,7 @@ import { sendMail } from './mailService.js'
 import * as quota from './emailQuota.js'
 import { renewalReminderEmail, trialEndingEmail, trialEndedEmail, paymentConfirmedEmail, paymentDeclinedEmail, withdrawalConfirmedEmail } from './emailTemplates.js'
 import logger from '../utils/logger.js'
+import { renewsAt } from './subscriptionRules.js'
 import { loanReminderEmail } from './emailTemplates.js'
 import { loanReminderMessage } from './collectionService.js'
 import { backupReadyMessage } from './backupService.js'
@@ -162,7 +163,7 @@ const BUILDERS = {
     if (!row.entitlement_status || row.entitlement_status === 'refunded') return skip('sem Pro liberado')
     return { ...base(row), build: paymentConfirmedEmail, params: {
       link: `${siteUrl()}/settings`, plan: row.offer_code, amountCents: row.amount_cents, currency: row.currency,
-      method: row.method, endsAt: row.ends_at
+      method: row.method, endsAt: row.ends_at, renewsAt: renewsAt(row)
     } }
   },
 

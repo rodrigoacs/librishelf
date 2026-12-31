@@ -6,9 +6,12 @@ import { confirmEmail } from '../helpers/confirmEmail.js'
 import { clearDatabase, closeDatabase } from '../../utils/db.js'
 import { setFetch, API_URL } from '../../services/mercadoPago.js'
 import { sign, buildManifest } from '../../utils/mercadoPagoSignature.js'
-import { addMonth, GRACE_DAYS } from '../../services/subscriptionService.js'
+import { addMonth, GRACE_DAYS } from '../../services/subscriptionRules.js'
 import * as queue from '../../jobs/queue.js'
 import { drain } from '../../jobs/worker.js'
+import { retryStuckWebhooks } from '../../jobs/handlers/webhooks.js'
+import * as vanguarda from '../../services/vanguardaService.js'
+import { waitFor } from '../helpers/waitFor.js'
 
 const PASSWORD = 'estante-7391'
 const SECRET = 'segredo-do-webhook-de-teste'
@@ -30,7 +33,7 @@ setFetch(async (url, options = {}) => {
     const body = JSON.parse(options.body)
     const id = `pre${next()}`
     mp.bodies.push(body)
-    mp.preapprovals.set(id, { id, status: 'pending', external_reference: body.external_reference, init_point: `https://mp.test/subscriptions/checkout?preapproval_id=${id}` })
+    mp.preapprovals.set(id, { id, status: 'pending', external_reference: body.external_reference, auto_recurring: body.auto_recurring, init_point: `https://mp.test/subscriptions/checkout?preapproval_id=${id}` })
     return json(201, mp.preapprovals.get(id))
   }
   if (path === '/checkout/preferences' && method === 'POST') {
@@ -42,6 +45,7 @@ setFetch(async (url, options = {}) => {
     if (!pre) return json(404, { message: 'not found' })
     if (method === 'PUT') {
       if (mp.failCancel) return json(500, { message: 'internal_error' })
+      if (pre.status === 'cancelled') return json(400, { message: 'You can not modify a cancelled preapproval.' })
       Object.assign(pre, JSON.parse(options.body))
       mp.canceled.push(pre.id)
     }
@@ -102,7 +106,7 @@ function webhook(topic, resourceId, eventId = `evt-${topic}-${resourceId}-${Math
     .send({ id: eventId, type: topic, action: `${topic}.updated`, data: { id: resourceId } })
 }
 
-const runJobs = () => drain('teste', { types: ['webhook.process', 'mercadopago.reconcile'] })
+const runJobs = () => drain('teste', { types: ['webhook.process', 'webhooks.retry', 'mercadopago.reconcile', 'subscription.stop'] })
 
 async function signUp(name) {
   await request(app).post('/auth/register').send({ acceptTerms: true, username: name, password: PASSWORD, email: `${name}@example.com` })
@@ -288,7 +292,7 @@ describe('reconciliação', () => {
       `INSERT INTO librishelf.webhook_events (provider, event_id, topic, resource_id, payload, received_at)
        VALUES ('mercadopago', 'evt-perdido', 'merchant_order', '1', '{}', now() - interval '1 hour') RETURNING id`
     )
-    await queue.enqueue('mercadopago.reconcile', {}, { dedupeKey: 'reconcile-teste-2' })
+    await queue.enqueue('webhooks.retry')
     await runJobs()
     const { rows } = await db.query('SELECT processed_at, error FROM librishelf.webhook_events WHERE id = $1', [event.id])
     expect(rows[0].processed_at).not.toBeNull()
@@ -376,5 +380,244 @@ describe('desistência do mensal', () => {
     expect(res.body.plan.pro).toBe(false)
     expect(mp.canceled).toContain(preapprovalId)
     expect(mp.refunds.map(r => r.id)).toEqual([first.paymentId])
+  })
+})
+
+// Assinatura que ainda cobra no Mercado Pago sem dar Pro agora: em atraso,
+// agendada para depois do anual ou autorizada sem a primeira cobrança.
+describe('assinatura viva sem Pro no momento', () => {
+  const mpStatus = id => mp.preapprovals.get(id).status
+  const cancelPlan = name => request(app).post('/plan/subscription/cancel').set(auth(name))
+  const checkout = (name, offer) => request(app).post('/plan/checkout').set(auth(name)).send({ offer })
+  const deleteAccount = name => request(app).delete('/auth/me').set(auth(name)).send({ password: PASSWORD })
+
+  /** Cobrança do mês recusada e a folga já passou: o Mercado Pago segue tentando. */
+  async function overdue(name) {
+    await signUp(name)
+    const { preapprovalId } = await subscribe(name)
+    await webhook('subscription_authorized_payment', charge(preapprovalId).invoiceId)
+    await runJobs()
+    await db.query("UPDATE librishelf.entitlements SET status = 'expired', starts_at = now() - interval '40 days', ends_at = now() - interval '1 day' WHERE user_id = $1", [ids[name]])
+    return preapprovalId
+  }
+
+  /** Mensal assinado com o anual em dia: a primeira cobrança espera ele acabar. */
+  async function scheduled(name) {
+    await signUp(name)
+    await db.query("INSERT INTO librishelf.entitlements (user_id, kind, source, ends_at) VALUES ($1, 'annual', 'grant', now() + interval '30 days')", [ids[name]])
+    const { preapprovalId, reference } = await subscribe(name)
+    expect(new Date(mp.preapprovals.get(preapprovalId).auto_recurring.start_date).getTime()).toBeGreaterThan(Date.now() + 29 * DAY_MS)
+    return { preapprovalId, reference }
+  }
+
+  test('em atraso: excluir a conta cancela no Mercado Pago', async () => {
+    const preapprovalId = await overdue('kira')
+    expect((await deleteAccount('kira')).status).toBe(204)
+    expect(mpStatus(preapprovalId)).toBe('cancelled')
+  })
+
+  test('em atraso: dá para cancelar em Conta', async () => {
+    const preapprovalId = await overdue('lia')
+    expect((await cancelPlan('lia')).status).toBe(200)
+    expect(mpStatus(preapprovalId)).toBe('cancelled')
+  })
+
+  test('em atraso: assinar de novo encerra a antiga (nunca duas cobrando)', async () => {
+    const preapprovalId = await overdue('mel')
+    expect((await checkout('mel', 'monthly')).status).toBe(201)
+    expect(mpStatus(preapprovalId)).toBe('cancelled')
+  })
+
+  test('agendada: o retorno diz que está agendada, mesmo depois do prazo do checkout', async () => {
+    const { reference } = await scheduled('nina')
+    await db.query("UPDATE librishelf.offer_reservations SET expires_at = now() - interval '1 minute' WHERE reference = $1", [reference])
+    await queue.enqueue('reservations.release', {}, { dedupeKey: 'release-agendada' })
+    await drain('teste', { types: ['reservations.release'] })
+    const { body } = await request(app).get(`/plan/checkout/${reference}`).set(auth('nina'))
+    expect(body.state).toBe('scheduled')
+
+    // Dia da primeira cobrança = fim do anual, em Conta e no retorno
+    const { plan } = await me('nina')
+    expect(plan.current.kind).toBe('annual')
+    expect(plan.subscription).toEqual({ status: 'scheduled', nextChargeAt: plan.current.endsAt })
+    expect(body.startsAt).toBe(plan.current.endsAt)
+    // Ainda não foi pago: não é "o próximo Pro"
+    expect(plan.next).toBeNull()
+  })
+
+  test('agendada: não abre outra, dá para cancelar, e excluir a conta cancela', async () => {
+    const first = await scheduled('olga')
+    expect((await checkout('olga', 'monthly')).body.code).toBe('SUBSCRIPTION_ACTIVE')
+    expect((await cancelPlan('olga')).status).toBe(200)
+    expect(mpStatus(first.preapprovalId)).toBe('cancelled')
+
+    const second = await scheduled('pia')
+    expect((await deleteAccount('pia')).status).toBe(204)
+    expect(mpStatus(second.preapprovalId)).toBe('cancelled')
+  })
+
+  test('comprar o anual com o mensal ativo encerra a renovação do mensal', async () => {
+    await signUp('rita')
+    const { preapprovalId } = await subscribe('rita')
+    await webhook('subscription_authorized_payment', charge(preapprovalId).invoiceId)
+    await runJobs()
+
+    const { body } = await checkout('rita', 'annual')
+    const paymentId = next()
+    mp.payments.set(paymentId, {
+      id: Number(paymentId), status: 'approved', external_reference: body.reference, transaction_amount: 49.9,
+      currency_id: 'BRL', payment_method_id: 'pix', payment_type_id: 'bank_transfer', date_approved: new Date().toISOString()
+    })
+    await webhook('payment', paymentId)
+    await runJobs()
+    expect(mpStatus(preapprovalId)).toBe('cancelled')
+
+    // Sem buraco nem folga: o ano começa quando o mês pago acaba
+    const rows = (await db.query('SELECT kind, starts_at, ends_at FROM librishelf.entitlements WHERE user_id = $1', [ids.rita])).rows
+    const [month, year] = ['monthly', 'annual'].map(kind => rows.find(row => row.kind === kind))
+    expect(year.starts_at.getTime()).toBe(month.ends_at.getTime())
+
+    // O retorno fala do anual; Conta mostra o mensal e o que vem depois
+    const start = year.starts_at.toISOString()
+    const end = year.ends_at.toISOString()
+    const { body: result } = await request(app).get(`/plan/checkout/${body.reference}`).set(auth('rita'))
+    expect(result).toMatchObject({ state: 'active', startsAt: start, endsAt: end, renewsAt: null })
+    const { plan } = await me('rita')
+    expect(plan).toMatchObject({ current: { kind: 'monthly', autoRenew: false }, next: { kind: 'annual', startsAt: start, endsAt: end }, subscription: null })
+  })
+
+  test('pausada e reativada no Mercado Pago: volta a renovar e dá para cancelar', async () => {
+    await signUp('sara')
+    const { preapprovalId } = await subscribe('sara')
+    await webhook('subscription_authorized_payment', charge(preapprovalId).invoiceId)
+    await runJobs()
+    const [before] = await monthly('sara')
+    for (const status of ['paused', 'authorized']) {
+      mp.preapprovals.get(preapprovalId).status = status
+      await webhook('subscription_preapproval', preapprovalId)
+      await runJobs()
+    }
+    const [after] = await monthly('sara')
+    expect(after).toMatchObject({ auto_renew: true, canceled_at: null, ends_at: before.ends_at })
+    expect((await cancelPlan('sara')).status).toBe(200)
+  })
+
+  test('a data mostrada é a da próxima cobrança, sem a folga', async () => {
+    await signUp('tina')
+    const { preapprovalId } = await subscribe('tina')
+    await webhook('subscription_authorized_payment', charge(preapprovalId).invoiceId)
+    await runJobs()
+    const { plan } = await me('tina')
+    expect(Math.abs(new Date(plan.current.renewsAt) - addMonth(new Date()))).toBeLessThan(60_000)
+    expect((await cancelPlan('tina')).body.endsAt).toBe(plan.current.renewsAt)
+  })
+})
+
+describe('cobrança que não pode continuar', () => {
+  const reports = async text => (await db.query('SELECT source, message, occurrences FROM librishelf.error_reports WHERE message ILIKE $1', [`%${text}%`])).rows
+  const planOf = async name => (await me(name)).plan
+
+  /** Mensal pago, com o Pro ativo. → { preapprovalId, paymentId } */
+  async function paying(name) {
+    await signUp(name)
+    const { preapprovalId, reference } = await subscribe(name)
+    const { paymentId, invoiceId } = charge(preapprovalId)
+    await webhook('subscription_authorized_payment', invoiceId)
+    await runJobs()
+    return { preapprovalId, paymentId, reference }
+  }
+
+  test('ganhou a Vanguarda pagando o mensal: a renovação para', async () => {
+    const { preapprovalId } = await paying('vera')
+    expect((await planOf('vera')).subscription.status).toBe('active')
+    await db.query("INSERT INTO librishelf.books (user_id, title) SELECT $1, 'Livro ' || n FROM generate_series(1, 10) n", [ids.vera])
+    expect((await vanguarda.check(ids.vera)).status).toBe('granted')
+    await runJobs()
+    expect(mp.preapprovals.get(preapprovalId).status).toBe('cancelled')
+    expect(await planOf('vera')).toMatchObject({ pro: true, current: { lifetime: true }, subscription: null })
+  })
+
+  test('estorno feito no painel do Mercado Pago: tira o Pro e para de cobrar', async () => {
+    const { preapprovalId, paymentId } = await paying('wes')
+    mp.payments.get(paymentId).status = 'refunded'
+    await webhook('payment', paymentId)
+    await runJobs()
+    expect(mp.preapprovals.get(preapprovalId).status).toBe('cancelled')
+    expect(await planOf('wes')).toMatchObject({ pro: false, subscription: null })
+  })
+
+  test('cobrança aprovada depois de o Pro ser estornado: problema registrado e assinatura parada', async () => {
+    const { preapprovalId } = await paying('xico')
+    await db.query("UPDATE librishelf.entitlements SET status = 'refunded' WHERE external_id = $1", [preapprovalId])
+    await webhook('subscription_authorized_payment', charge(preapprovalId).invoiceId)
+    await runJobs()
+    expect(mp.preapprovals.get(preapprovalId).status).toBe('cancelled')
+    expect(await reports('conferir e reembolsar')).toEqual([expect.objectContaining({ source: 'webhook' })])
+  })
+
+  test('cobrança de conta que não existe mais: fica registrada para alguém olhar', async () => {
+    mp.preapprovals.set('preorfa', { id: 'preorfa', status: 'authorized', external_reference: null })
+    await webhook('subscription_authorized_payment', charge('preorfa').invoiceId)
+    await runJobs()
+    expect(await reports('sem conta no Librishelf')).toHaveLength(1)
+  })
+
+  test('já cancelada no Mercado Pago: cancelar em Conta também funciona', async () => {
+    const { preapprovalId } = await paying('yara')
+    mp.preapprovals.get(preapprovalId).status = 'cancelled'
+    const res = await request(app).post('/plan/subscription/cancel').set(auth('yara'))
+    expect(res.status).toBe(200)
+    expect(res.body.plan).toMatchObject({ pro: true, subscription: null, current: { autoRenew: false } })
+  })
+})
+
+describe('volta do Mercado Pago sem aviso ainda', () => {
+  async function authorizeSilently(name) {
+    await signUp(name)
+    const res = await request(app).post('/plan/checkout').set(auth(name)).send({ offer: 'monthly' })
+    const preapprovalId = new URL(res.body.url).searchParams.get('preapproval_id')
+    mp.preapprovals.get(preapprovalId).status = 'authorized'
+    return { preapprovalId, reference: res.body.reference }
+  }
+
+  test('a conferência acha a cobrança mesmo sem payment_id na URL', async () => {
+    const { preapprovalId, reference } = await authorizeSilently('zeca')
+    const sync = () => request(app).post(`/plan/checkout/${reference}/sync`).set(auth('zeca')).send({})
+
+    // Autorizada, sem cobrança ainda: em processamento, não "nada foi cobrado"
+    expect((await sync()).body).toMatchObject({ state: 'processing', plan: { pro: false, subscription: { status: 'processing' } } })
+
+    charge(preapprovalId)
+    expect((await sync()).body).toMatchObject({ state: 'active', plan: { pro: true, subscription: { status: 'active' } } })
+  })
+
+  test('clicar em assinar de novo não cancela a que acabou de ser paga nem abre outra', async () => {
+    const { preapprovalId } = await authorizeSilently('alba')
+    charge(preapprovalId)
+    const again = await request(app).post('/plan/checkout').set(auth('alba')).send({ offer: 'monthly' })
+    expect(again.body.code).toBe('SUBSCRIPTION_ACTIVE')
+    expect(mp.preapprovals.get(preapprovalId).status).toBe('authorized')
+    expect((await me('alba')).plan.pro).toBe(true)
+  })
+
+  test('checkout abandonado: assinar de novo abre outro e cancela o anterior', async () => {
+    await signUp('beto')
+    const open = () => request(app).post('/plan/checkout').set(auth('beto')).send({ offer: 'monthly' })
+    const first = new URL((await open()).body.url).searchParams.get('preapproval_id')
+    // Mesmo com a reserva já vencida aqui, a página antiga ainda aceitaria o cartão
+    await db.query("UPDATE librishelf.offer_reservations SET status = 'released' WHERE preference_id = $1", [first])
+    expect((await open()).status).toBe(201)
+    expect(await waitFor(() => mp.preapprovals.get(first).status === 'cancelled')).toBe(true)
+  })
+})
+
+describe('webhooks parados', () => {
+  test('o que ainda está na fila não é enfileirado de novo', async () => {
+    const { rows: [event] } = await db.query(
+      `INSERT INTO librishelf.webhook_events (provider, event_id, topic, resource_id, payload, received_at)
+       VALUES ('mercadopago', 'evt-na-fila', 'merchant_order', '1', '{}', now() - interval '1 hour') RETURNING id`
+    )
+    await queue.enqueue('webhook.process', { eventId: event.id }, { runAt: new Date(Date.now() + DAY_MS) })
+    expect(await retryStuckWebhooks()).toEqual({ requeued: 0 })
   })
 })

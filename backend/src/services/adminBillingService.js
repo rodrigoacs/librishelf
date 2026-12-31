@@ -105,6 +105,7 @@ export async function grant(adminId, userId, { kind, days, note } = {}) {
       throw httpError('Conta não encontrada.', STATUS.NOT_FOUND, 'USER_NOT_FOUND')
     }
     const { rows: [created] } = await client.query(q.GRANT, [userId, kind, period, adminId, text])
+    if (rule.lifetime) await subscriptionService.queueStopAll(userId, `grant-${created.id}`, client)
     await log(client, adminId, 'pro.grant', userId, { entitlementId: Number(created.id), kind, days: period, note: text })
     return created
   })

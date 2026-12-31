@@ -133,8 +133,9 @@ describe('periódicos', () => {
     const at = Date.parse('2026-11-02T14:47:12Z')
     // Pacote 30: o 9º periódico (backups.sweep) já agendado neste intervalo;
     // pacote 37 acrescentou o 10º (errors.digest, a cada 15 minutos) e o 69, o 11º (apple.reconcile, diário)
+    // pacote 90 acrescentou o 12º (webhooks.retry, a cada hora)
     await queue.enqueue('backups.sweep', {}, { dedupeKey: `backups.sweep:${bucketOf(60, at)}` })
-    expect(await scheduleRecurring(at)).toBe(10)
+    expect(await scheduleRecurring(at)).toBe(11)
     expect(await scheduleRecurring(at)).toBe(0)
     expect(await scheduleRecurring(at + 5 * 60_000)).toBe(2) // só os de 5 minutos viraram
   })

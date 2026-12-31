@@ -23,6 +23,15 @@ export const ENTITLEMENT_QUERIES = {
     LIMIT 1
   `,
 
+  // Pro já pago que começa quando o atual acabar (anual comprado antes do fim).
+  // O mensal agendado não entra: ainda não foi cobrado (ver SUBSCRIPTION_QUERIES.LIVE)
+  NEXT: `
+    SELECT kind, starts_at, ends_at FROM librishelf.entitlements
+    WHERE user_id = $1 AND status = 'active' AND starts_at > now() AND kind <> 'monthly'
+    ORDER BY ends_at DESC
+    LIMIT 1
+  `,
+
   // Quando o último Pro acabou (para "seu Pro acabou em …"); nulo se nunca teve
   // ou se tem um ativo agora. Reembolsado e revogado também contam como fim.
   LAST_ENDED: `
@@ -143,10 +152,13 @@ export const CHECKOUT_QUERIES = {
   `,
 
   // Entitlements que pesam numa compra nova: vitalício (nada a comprar) e o
-  // fim do último período pago (o novo começa depois dele)
+  // fim do último período pago (o novo começa depois dele). $2 = dias de folga
+  // do mensal que renova: não foram pagos, então não contam.
   ACTIVE_PAID: `
     SELECT bool_or(ends_at IS NULL AND kind <> 'trial') AS lifetime,
-           max(ends_at) FILTER (WHERE kind IN ('monthly', 'annual', 'founder_annual')) AS paid_until,
+           max(CASE WHEN kind = 'monthly' AND source = 'mercadopago' AND auto_renew
+                    THEN ends_at - make_interval(days => $2::int) ELSE ends_at END)
+             FILTER (WHERE kind IN ('monthly', 'annual', 'founder_annual')) AS paid_until,
            bool_or(kind = 'founder_annual' AND ends_at > now()) AS founder_annual
     FROM librishelf.entitlements
     WHERE user_id = $1 AND status = 'active' AND (ends_at IS NULL OR ends_at > now())
@@ -154,7 +166,7 @@ export const CHECKOUT_QUERIES = {
 
   // Reserva aberta da mesma pessoa e oferta (clicou de novo em "assinar")
   OPEN_RESERVATION: `
-    SELECT id, holds_slot, preference_id FROM librishelf.offer_reservations
+    SELECT id, holds_slot FROM librishelf.offer_reservations
     WHERE user_id = $1 AND offer_code = $2 AND status = 'pending'
     FOR UPDATE
   `,
@@ -193,13 +205,21 @@ export const CHECKOUT_QUERIES = {
   `,
 
   RESERVATION_OF_USER: `
-    SELECT r.id, r.offer_code, r.status, r.expires_at, r.checkout_url, r.reference,
-           p.status AS payment_status, p.method AS payment_method, p.entitlement_id, p.problem
+    SELECT r.id, r.offer_code, r.status, r.expires_at, r.checkout_url, r.reference, r.preference_id,
+           p.status AS payment_status, p.method AS payment_method, p.entitlement_id, p.problem,
+           s.starts_at AS scheduled_for,
+           e.kind, e.source, e.starts_at, e.ends_at, e.auto_renew
     FROM librishelf.offer_reservations r
+    -- Mensal que espera o Pro já pago acabar
+    LEFT JOIN librishelf.entitlements s
+      ON r.offer_code = 'monthly' AND s.source = 'mercadopago' AND s.external_id = r.preference_id
+     AND s.auto_renew AND s.starts_at > now()
     LEFT JOIN LATERAL (
       SELECT status, method, entitlement_id, problem FROM librishelf.payments
       WHERE reservation_id = r.id ORDER BY (status = 'approved') DESC, updated_at DESC LIMIT 1
     ) p ON true
+    -- Pro que esta compra liberou
+    LEFT JOIN librishelf.entitlements e ON e.id = p.entitlement_id
     WHERE r.reference = $1 AND r.user_id = $2
   `,
 
@@ -208,6 +228,15 @@ export const CHECKOUT_QUERIES = {
     FROM librishelf.offer_reservations r
     JOIN librishelf.offers o ON o.code = r.offer_code
     WHERE r.reference = $1
+    FOR UPDATE OF r
+  `,
+
+  RESERVATION_BY_PAYMENT: `
+    SELECT r.id, r.user_id, r.offer_code, r.status, r.holds_slot, r.amount_cents, r.reference, r.preference_id, o.duration, o.slots_total, o.slots_used
+    FROM librishelf.payments p
+    JOIN librishelf.offer_reservations r ON r.id = p.reservation_id
+    JOIN librishelf.offers o ON o.code = r.offer_code
+    WHERE p.provider = 'mercadopago' AND p.external_id = $1
     FOR UPDATE OF r
   `,
 
@@ -293,6 +322,21 @@ export const WEBHOOK_QUERIES = {
 
   RESET: `
     UPDATE librishelf.webhook_events SET processed_at = NULL, error = NULL WHERE id = $1
+  `,
+
+  // Webhooks sem processar (worker parado, Mercado Pago ou rede fora do ar) e
+  // que não estão mais na fila: as tentativas do job acabam em cerca de 1 hora
+  STUCK: `
+    SELECT w.id FROM librishelf.webhook_events w
+    WHERE w.processed_at IS NULL AND w.received_at < now() - interval '10 minutes'
+      AND w.received_at > now() - interval '30 days' AND w.attempts < 30
+      AND NOT EXISTS (
+        SELECT 1 FROM librishelf.jobs j
+        WHERE j.type = 'webhook.process' AND j.done_at IS NULL AND j.failed_at IS NULL
+          AND j.payload->>'eventId' = w.id::text
+      )
+    ORDER BY w.received_at
+    LIMIT 500
   `
 }
 
@@ -300,12 +344,36 @@ export const WEBHOOK_QUERIES = {
 // assinatura (external_id = id do preapproval), estendido a cada cobrança
 // aprovada; cada cobrança é um pagamento em payments.
 export const SUBSCRIPTION_QUERIES = {
-  ACTIVE_MONTHLY: `
-    SELECT id, external_id, ends_at, auto_renew FROM librishelf.entitlements
-    WHERE user_id = $1 AND kind = 'monthly' AND source = 'mercadopago' AND status = 'active'
-      AND auto_renew AND (ends_at IS NULL OR ends_at > now())
-    ORDER BY ends_at DESC NULLS FIRST
-    LIMIT 1
+  // Assinaturas que ainda podem cobrar no Mercado Pago, dando Pro agora ou não:
+  // em dia, em atraso, agendada para depois do anual e a autorizada que ainda
+  // não teve a primeira cobrança (só a reserva, sem entitlement)
+  LIVE: `
+    SELECT e.external_id AS preapproval_id, e.id AS entitlement_id, e.status, e.starts_at, e.ends_at
+    FROM librishelf.entitlements e
+    WHERE e.user_id = $1 AND e.kind = 'monthly' AND e.source = 'mercadopago'
+      AND e.auto_renew AND e.external_id IS NOT NULL
+    UNION ALL
+    SELECT r.preference_id, NULL, NULL, NULL, NULL
+    FROM librishelf.offer_reservations r
+    WHERE r.user_id = $1 AND r.offer_code = 'monthly' AND r.status = 'confirmed' AND r.preference_id IS NOT NULL
+      AND NOT EXISTS (
+        SELECT 1 FROM librishelf.entitlements e WHERE e.source = 'mercadopago' AND e.external_id = r.preference_id
+      )
+    ORDER BY ends_at DESC NULLS LAST
+  `,
+
+  // Checkouts do mensal sem cobrança: a página do Mercado Pago ainda aceita o
+  // cartão depois de a reserva vencer aqui
+  UNFINISHED: `
+    SELECT r.preference_id AS preapproval_id
+    FROM librishelf.offer_reservations r
+    WHERE r.user_id = $1 AND r.offer_code = 'monthly' AND r.preference_id IS NOT NULL
+      AND (r.status = 'pending' OR (r.status = 'released' AND r.created_at > now() - interval '30 days'))
+      AND NOT EXISTS (
+        SELECT 1 FROM librishelf.entitlements e WHERE e.source = 'mercadopago' AND e.external_id = r.preference_id
+      )
+    ORDER BY r.created_at DESC
+    LIMIT 20
   `,
 
   // Reserva do mensal pelo id do preapproval (cobranças sem external_reference)
@@ -323,7 +391,7 @@ export const SUBSCRIPTION_QUERIES = {
   `,
 
   ENTITLEMENT_LOCK: `
-    SELECT id, status, ends_at, auto_renew FROM librishelf.entitlements
+    SELECT id, kind, source, status, ends_at, auto_renew FROM librishelf.entitlements
     WHERE source = 'mercadopago' AND external_id = $1 AND kind = 'monthly'
     FOR UPDATE
   `,
@@ -332,6 +400,26 @@ export const SUBSCRIPTION_QUERIES = {
     INSERT INTO librishelf.entitlements (user_id, kind, source, starts_at, ends_at, external_id, auto_renew)
     VALUES ($1, 'monthly', 'mercadopago', $2, $3, $4, true)
     RETURNING id
+  `,
+
+  // Pausada e reativada no Mercado Pago: volta a renovar, com a folga que o
+  // CANCEL_MONTHLY tirou
+  RESUME_MONTHLY: `
+    UPDATE librishelf.entitlements
+    SET ends_at = ends_at + make_interval(days => $2::int),
+        status = CASE WHEN ends_at + make_interval(days => $2::int) > now() THEN 'active' ELSE status END,
+        auto_renew = true, canceled_at = NULL, updated_at = now()
+    WHERE id = $1 AND NOT auto_renew AND status IN ('active', 'expired')
+    RETURNING id
+  `,
+
+  // Assinatura encerrada antes da primeira cobrança: a compra não aconteceu
+  RELEASE_UNCHARGED: `
+    UPDATE librishelf.offer_reservations SET status = 'released', updated_at = now()
+    WHERE offer_code = 'monthly' AND preference_id = $1 AND status IN ('pending', 'confirmed')
+      AND NOT EXISTS (
+        SELECT 1 FROM librishelf.entitlements e WHERE e.source = 'mercadopago' AND e.external_id = $1
+      )
   `,
 
   // Cobrança aprovada: mais um mês. Vencido por atraso da cobrança volta a valer.
@@ -354,7 +442,7 @@ export const SUBSCRIPTION_QUERIES = {
         canceled_at = COALESCE(canceled_at, now()),
         updated_at = now()
     WHERE source = 'mercadopago' AND external_id = $1 AND kind = 'monthly'
-    RETURNING id, user_id, ends_at
+    RETURNING id, user_id, status, starts_at, ends_at
   `,
 
   // first_charge: no mensal, só a primeira cobrança da assinatura dá direito
@@ -392,26 +480,22 @@ export const SUBSCRIPTION_QUERIES = {
     LIMIT 500
   `,
 
-  // Assinaturas: as que ainda renovam e as que começaram há pouco
+  // Assinaturas: as que ainda renovam, as encerradas há pouco (uma pausada no
+  // Mercado Pago pode voltar), as que esperam a primeira cobrança e as novas
   RECONCILE_PREAPPROVALS: `
     SELECT DISTINCT preapproval_id FROM (
       SELECT external_id AS preapproval_id FROM librishelf.entitlements
-      WHERE kind = 'monthly' AND source = 'mercadopago' AND auto_renew AND status IN ('active', 'expired')
+      WHERE kind = 'monthly' AND source = 'mercadopago'
+        AND (auto_renew OR canceled_at > now() - interval '30 days')
       UNION
       SELECT preference_id FROM librishelf.offer_reservations
-      WHERE offer_code = 'monthly' AND preference_id IS NOT NULL AND created_at > now() - interval '3 days'
+      WHERE offer_code = 'monthly' AND preference_id IS NOT NULL
+        AND (status = 'confirmed' AND NOT EXISTS (
+               SELECT 1 FROM librishelf.entitlements e WHERE e.source = 'mercadopago' AND e.external_id = preference_id
+             ) OR created_at > now() - interval '3 days')
     ) s
     WHERE preapproval_id IS NOT NULL
     LIMIT 1000
-  `,
-
-  // Webhooks que ficaram sem processar (worker parado, tópico novo…)
-  RECONCILE_WEBHOOKS: `
-    SELECT id FROM librishelf.webhook_events
-    WHERE processed_at IS NULL AND received_at < now() - interval '10 minutes'
-      AND received_at > now() - interval '30 days' AND attempts < 20
-    ORDER BY received_at
-    LIMIT 500
   `
 }
 
@@ -442,7 +526,7 @@ export const BILLING_EMAIL_QUERIES = {
   PAYMENT: `
     SELECT p.id, p.user_id, p.offer_code, p.method, p.amount_cents, p.currency, p.status, p.refunded_at,
            r.status AS reservation_status,
-           e.ends_at, e.status AS entitlement_status,
+           e.ends_at, e.status AS entitlement_status, e.kind, e.source, e.auto_renew,
            EXISTS (
              SELECT 1 FROM librishelf.payments p2
              WHERE p2.reservation_id = p.reservation_id AND p2.id <> p.id

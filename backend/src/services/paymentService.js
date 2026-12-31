@@ -4,7 +4,9 @@ import * as mercadoPago from './mercadoPago.js'
 import { PermanentJobError } from '../jobs/errors.js'
 import { SUBSCRIPTION_QUERIES as s } from '../database/queries.js'
 import * as subscriptionService from './subscriptionService.js'
+import { GRACE_DAYS } from './subscriptionRules.js'
 import * as billingEmails from './billingEmailService.js'
+import { recordPaymentProblem } from './errorReportService.js'
 import logger from '../utils/logger.js'
 
 /**
@@ -26,6 +28,8 @@ export function methodOf(payment) {
   return null
 }
 
+const ORPHAN_CHARGE = 'Cobrança de assinatura aprovada sem conta no Librishelf; cancelar e reembolsar no Mercado Pago'
+
 const cents = amount => Math.round(Number(amount) * 100)
 
 /** Só o necessário: nada de cartão, documento, nome ou endereço de quem pagou */
@@ -46,17 +50,21 @@ export async function processPayment(paymentId, { expectedReference = null, prea
   }
 
   const reference = payment.external_reference || null
-  if (!reference && !preapprovalId) return { result: 'ignored', reason: 'sem external_reference' }
   // Volta do navegador: o pagamento informado precisa ser desta compra
   if (expectedReference && reference !== expectedReference) return { result: 'ignored', reason: 'outra compra' }
   if (!STATUSES.has(payment.status)) throw new PermanentJobError(`Status desconhecido: ${payment.status}`)
 
-  return transaction(async (client) => {
+  const outcome = await transaction(async (client) => {
     let reservation = reference ? (await client.query(q.RESERVATION_LOCK, [reference])).rows[0] : null
     // Cobrança do mensal sem external_reference: acha pela assinatura
     if (!reservation && preapprovalId) reservation = (await client.query(s.RESERVATION_BY_PREAPPROVAL, [preapprovalId])).rows[0]
+    // Pagamento que já está aqui (estorno de uma cobrança sem external_reference)
+    if (!reservation) reservation = (await client.query(q.RESERVATION_BY_PAYMENT, [String(payment.id)])).rows[0]
     // Não é de uma compra do Librishelf (ou a conta foi excluída)
-    if (!reservation) return { result: 'ignored', reason: 'reserva não encontrada' }
+    if (!reservation) {
+      const orphan = payment.status === 'approved' && Boolean(preapprovalId)
+      return { result: 'ignored', reason: orphan ? ORPHAN_CHARGE : 'reserva não encontrada', orphan }
+    }
 
     const externalId = String(payment.id)
     const values = {
@@ -80,6 +88,8 @@ export async function processPayment(paymentId, { expectedReference = null, prea
     // Estornado ou contestado: o Pro desta compra sai
     if (['refunded', 'charged_back'].includes(payment.status)) {
       if (row.entitlement_id) await client.query(q.REFUND_ENTITLEMENT, [row.entitlement_id])
+      // Mensal: sem isto, o cartão seguiria sendo cobrado por um Pro que saiu
+      if (reservation.offer_code === 'monthly') await subscriptionService.queueStop(reservation.preference_id, `refund-${row.id}`, client)
       logger.info('Pagamento estornado', { paymentId: externalId, status: payment.status, entitlementId: row.entitlement_id })
       return { result: 'refunded', paymentId: row.id }
     }
@@ -113,7 +123,7 @@ export async function processPayment(paymentId, { expectedReference = null, prea
       await client.query(q.SLOT_TAKE, [reservation.offer_code])
     }
 
-    const paid = (await client.query(q.ACTIVE_PAID, [reservation.user_id])).rows[0]
+    const paid = (await client.query(q.ACTIVE_PAID, [reservation.user_id, GRACE_DAYS])).rows[0]
     const lifetime = reservation.duration === 'lifetime'
     const startsAt = lifetime || !paid.paid_until || new Date(paid.paid_until) < new Date()
       ? new Date()
@@ -125,10 +135,16 @@ export async function processPayment(paymentId, { expectedReference = null, prea
 
     await client.query(q.SET_PAYMENT_ENTITLEMENT, [row.id, entitlement.id])
     await client.query(q.CONFIRM_RESERVATION, [reservation.id])
+    // Tinha o mensal: para de renovar (o mês pago continua e este vem depois)
+    await subscriptionService.queueStopAll(reservation.user_id, `payment-${row.id}`, client)
     await billingEmails.queuePaymentConfirmed(row.id, client)
     logger.info('Pro liberado por pagamento', { userId: reservation.user_id, offer: reservation.offer_code, paymentId: externalId, method: values.method })
     return { result: 'granted', paymentId: row.id, entitlementId: entitlement.id }
   })
+
+  // Dinheiro recebido sem Pro: precisa de alguém olhando (Admin → Erros e o resumo por e-mail)
+  if (outcome.result === 'problem' || outcome.orphan) await recordPaymentProblem(outcome.reason)
+  return outcome
 }
 
 async function problem(client, paymentId, reason) {

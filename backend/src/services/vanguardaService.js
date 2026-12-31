@@ -1,4 +1,5 @@
 import * as repo from '../repositories/proGrantRepository.js'
+import { queueStopAll } from './subscriptionService.js'
 import logger from '../utils/logger.js'
 
 /**
@@ -49,6 +50,8 @@ export async function check(userId) {
 
     await repo.insertBadge(userId, BADGE, client)
     await repo.takeSlot(OFFER_CODE, client)
+    // Assinava o mensal: não paga mais pelo que agora é para sempre
+    await queueStopAll(userId, `vanguarda-${entitlementId}`, client)
     logger.info('Vanguarda concedida', { userId, slot })
     return { status: 'granted', slot }
   })

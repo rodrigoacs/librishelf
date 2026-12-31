@@ -6,6 +6,8 @@ import * as mercadoPago from './mercadoPago.js'
 import * as appleService from './appleService.js'
 import * as subscriptionService from './subscriptionService.js'
 import * as termsService from './termsService.js'
+import { processPayment } from './paymentService.js'
+import { GRACE_DAYS, paidEnd, renewsAt } from './subscriptionRules.js'
 import { httpError } from '../utils/httpError.js'
 import STATUS from '../utils/statusCodes.js'
 import logger from '../utils/logger.js'
@@ -62,6 +64,8 @@ export async function start(userId, offerCode) {
   if (!mercadoPago.isConfigured()) {
     throw httpError('Pagamentos indisponíveis no momento.', STATUS.SERVICE_UNAVAILABLE, 'PAYMENTS_UNAVAILABLE')
   }
+  const monthly = offerCode === 'monthly'
+  const abandoned = monthly ? await subscriptionService.abandonedCheckout(userId, { processPayment }) : null
 
   const reservation = await transaction(async (client) => {
     const buyer = (await client.query(q.BUYER, [userId])).rows[0]
@@ -72,14 +76,12 @@ export async function start(userId, offerCode) {
     // Compra só com os termos vigentes aceitos (preço, renovação e reembolso)
     await termsService.assertAccepted(userId, client)
 
-    const paid = (await client.query(q.ACTIVE_PAID, [userId])).rows[0]
+    const paid = (await client.query(q.ACTIVE_PAID, [userId, GRACE_DAYS])).rows[0]
     if (paid.lifetime) throw httpError('Você já tem o Pro vitalício.', STATUS.CONFLICT, 'ALREADY_LIFETIME')
     if (await appleService.isRenewing(userId, client)) {
       throw httpError('Você já assina o Pro pela App Store. Cancele lá antes de assinar por aqui.', STATUS.CONFLICT, 'APPLE_SUBSCRIPTION_ACTIVE')
     }
-    if (offerCode === 'monthly' && await subscriptionService.hasActive(userId, client)) {
-      throw httpError('Você já tem uma assinatura mensal ativa.', STATUS.CONFLICT, 'SUBSCRIPTION_ACTIVE')
-    }
+    const overdue = monthly ? await subscriptionService.assertCanSubscribe(userId, client) : []
 
     const offer = (await client.query(q.OFFER_LOCK, [offerCode])).rows[0]
     // Fundador anual: o preço vale enquanto renovar antes de vencer, mesmo
@@ -91,10 +93,7 @@ export async function start(userId, offerCode) {
 
     // Clicou de novo: a reserva anterior sai (e devolve a vaga, se tinha)
     const previous = (await client.query(q.OPEN_RESERVATION, [userId, offerCode])).rows[0]
-    let staleSubscription = null
     if (previous) {
-      // Assinatura aberta e abandonada: cancela no Mercado Pago (depois do COMMIT)
-      if (offerCode === 'monthly') staleSubscription = previous.preference_id
       await client.query(q.RELEASE_ONE, [previous.id])
       if (previous.holds_slot) {
         await client.query(q.SLOT_GIVE_BACK, [offerCode])
@@ -112,17 +111,21 @@ export async function start(userId, offerCode) {
 
     const reference = crypto.randomUUID()
     const { rows } = await client.query(q.INSERT_RESERVATION, [userId, offerCode, reference, CHECKOUT_TTL_MINUTES, holdsSlot, offer.price_cents])
-    return { ...rows[0], email: buyer.email, priceCents: offer.price_cents, paidUntil: paid.paid_until, staleSubscription }
+    return { ...rows[0], email: buyer.email, priceCents: offer.price_cents, paidUntil: paid.paid_until, overdue }
   })
 
-  if (reservation.staleSubscription) {
-    mercadoPago.cancelPreapproval(reservation.staleSubscription)
-      .catch(err => logger.warn('Não foi possível cancelar a assinatura abandonada', { preapprovalId: reservation.staleSubscription, message: err.message }))
+  // Assinatura aberta e abandonada: a página dela ainda aceitaria o cartão
+  if (abandoned) {
+    subscriptionService.stop(abandoned)
+      .catch(err => logger.warn('Não foi possível cancelar a assinatura abandonada', { preapprovalId: abandoned, message: err.message }))
   }
 
   try {
+    // A que venceu sem pagar ainda tentaria cobrar: para antes de a nova nascer
+    for (const preapprovalId of reservation.overdue) await subscriptionService.stop(preapprovalId)
+
     // Mensal: assinatura (preapproval); o resto: preferência do Checkout Pro
-    const created = offerCode === 'monthly'
+    const created = monthly
       ? await mercadoPago.createPreapproval(subscriptionService.preapprovalBody({
         reference: reservation.reference,
         email: reservation.email,
@@ -175,28 +178,57 @@ function preferenceBody(offerCode, reservation) {
   }
 }
 
+async function reservationOf(userId, reference) {
+  const row = (await db.query(q.RESERVATION_OF_USER, [reference, userId])).rows[0]
+  if (!row) throw httpError('Compra não encontrada.', STATUS.NOT_FOUND, 'CHECKOUT_NOT_FOUND')
+  return row
+}
+
+function stateOf(row) {
+  if (row.entitlement_id) return 'active'
+  if (row.problem) return 'problem'
+  if (row.payment_status === 'approved') return 'processing'
+  if (['pending', 'in_process', 'authorized'].includes(row.payment_status)) return 'pending'
+  if (['rejected', 'cancelled'].includes(row.payment_status)) return 'rejected'
+  if (row.scheduled_for) return 'scheduled'
+  // Mensal: cartão autorizado, à espera da primeira cobrança
+  if (row.status === 'confirmed') return 'processing'
+  return row.status === 'released' ? 'expired' : 'waiting'
+}
+
 /** Página de retorno: o que o servidor sabe da compra (nunca da URL de volta) */
 export async function status(userId, reference) {
-  const { rows } = await db.query(q.RESERVATION_OF_USER, [reference, userId])
-  const row = rows[0]
-  if (!row) throw httpError('Compra não encontrada.', STATUS.NOT_FOUND, 'CHECKOUT_NOT_FOUND')
-
-  const state = row.entitlement_id ? 'active'
-    : row.problem ? 'problem'
-      : row.payment_status === 'approved' ? 'processing'
-        : ['pending', 'in_process', 'authorized'].includes(row.payment_status) ? 'pending'
-          : ['rejected', 'cancelled'].includes(row.payment_status) ? 'rejected'
-            : row.status === 'released' ? 'expired'
-              : 'waiting'
-
+  const row = await reservationOf(userId, reference)
   return {
     reference: row.reference,
     offer: row.offer_code,
     subscription: row.offer_code === 'monthly',
-    state,
+    state: stateOf(row),
+    // Período desta compra (o Pro atual pode ser outro). Agendada: startsAt é
+    // o dia da primeira cobrança. endsAt nulo com state 'active' = vitalício
+    startsAt: iso(row.starts_at ?? row.scheduled_for),
+    endsAt: iso(paidEnd(row)),
+    renewsAt: iso(renewsAt(row)),
     method: row.payment_method,
     expiresAt: iso(row.expires_at),
     // Reabrir o mesmo checkout enquanto a reserva vale
     url: row.status === 'pending' && new Date(row.expires_at) > new Date() ? row.checkout_url : null
   }
+}
+
+/**
+ * Volta do Mercado Pago: confere já na API, sem esperar o webhook. O
+ * paymentId da URL só serve de dica (o que vale é a resposta da API); a
+ * assinatura volta sem ele e é conferida pelo id guardado na reserva.
+ */
+export async function sync(userId, reference, paymentId) {
+  const row = await reservationOf(userId, reference)
+  const check = row.offer_code === 'monthly' && row.preference_id
+    ? () => subscriptionService.syncPreapproval(row.preference_id, { processPayment })
+    : /^\d{1,20}$/.test(paymentId) && (() => processPayment(paymentId, { expectedReference: reference }))
+  if (check) {
+    // Falhou agora: o webhook e a reconciliação resolvem depois
+    await check().catch(err => logger.warn('Conferência do pagamento na volta falhou', { reference, message: err.message }))
+  }
+  return status(userId, reference)
 }

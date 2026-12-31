@@ -12,6 +12,11 @@ export async function current(userId, client = db) {
   return rows[0] || null
 }
 
+export async function next(userId, client = db) {
+  const { rows } = await client.query(q.NEXT, [userId])
+  return rows[0] || null
+}
+
 export async function lastEnded(userId, client = db) {
   const { rows } = await client.query(q.LAST_ENDED, [userId])
   return rows[0]?.ended_at ?? null

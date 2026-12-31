@@ -8,12 +8,10 @@ import * as appleService from '../services/appleService.js'
 import * as subscriptionService from '../services/subscriptionService.js'
 import * as withdrawalService from '../services/withdrawalService.js'
 import * as vanguardaService from '../services/vanguardaService.js'
-import { processPayment } from '../services/paymentService.js'
 import STATUS from '../utils/statusCodes.js'
 import sendError from '../utils/sendError.js'
 import { httpError } from '../utils/httpError.js'
 import { track } from '../utils/metrics.js'
-import logger from '../utils/logger.js'
 
 // Plano Pro: ofertas (público), teste grátis e checkout da própria conta.
 // O estado do plano continua vindo de /auth/me.
@@ -78,22 +76,14 @@ router.get('/checkout/:reference', async (req, res) => {
   }
 })
 
-// Volta do Mercado Pago com ?payment_id=…: confere já na API, sem esperar o
-// webhook. O id só serve de dica; o que vale é a resposta da API.
+// Volta do Mercado Pago ({ paymentId } se veio na URL): confere já na API, sem
+// esperar o webhook. → estado da compra + plan
 router.post('/checkout/:reference/sync', sensitiveLimiter, async (req, res) => {
   try {
     const { reference } = req.params
     checkReference(reference)
-    await checkoutService.status(req.user.id, reference) // 404 se não é desta conta
-
-    const paymentId = String(req.body?.paymentId ?? '')
-    if (/^\d{1,20}$/.test(paymentId)) {
-      await processPayment(paymentId, { expectedReference: reference })
-        // Falhou agora: o webhook e a reconciliação resolvem depois
-        .catch(err => logger.warn('Conferência do pagamento na volta falhou', { paymentId, message: err.message }))
-    }
     res.status(STATUS.OK).json({
-      ...(await checkoutService.status(req.user.id, reference)),
+      ...(await checkoutService.sync(req.user.id, reference, String(req.body?.paymentId ?? ''))),
       plan: await entitlementService.planOf(req.user.id)
     })
   } catch (error) {

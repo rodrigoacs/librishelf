@@ -124,6 +124,11 @@ export function recordWebhookFailure(event, error) {
   return record({ source: 'webhook', message: error?.message, location: `${event.provider}/${event.topic}`, detail: { attempts: event.attempts } })
 }
 
+/** Pagamento aprovado que não liberou o Pro: a mensagem não leva id nem conta (ver Admin → Pagamentos). */
+export function recordPaymentProblem(reason) {
+  return record({ source: 'webhook', message: reason, location: 'mercadopago/pagamento sem pro' })
+}
+
 // Navegador
 
 const CLIENT_KINDS = new Set(['vue', 'error', 'unhandledrejection'])
