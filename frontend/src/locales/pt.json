@@ -2746,6 +2746,8 @@
     "title": "Pagamento",
     "reopen": "Abrir o pagamento de novo",
     "tryAgain": "Tentar de novo",
+    "checkAgain": "Conferir de novo",
+    "start": "Comece por aqui",
     "toAccount": "Ir para Conta",
     "activeLifetime": "Seu Pro vitalício está ativo. Ele vale enquanto o serviço existir.",
     "activeUntil": "Seu Pro está ativo até {date}.",
@@ -2762,6 +2764,10 @@
       "checking": {
         "title": "Conferindo",
         "body": "Conferindo o pagamento com o Mercado Pago."
+      },
+      "unreachable": {
+        "title": "Ainda sem resposta",
+        "body": "Não conseguimos conferir o pagamento agora. Se você já pagou, não pague de novo: o Pro é liberado mesmo com esta tela fechada, e a confirmação vai por e-mail."
       },
       "processing": {
         "title": "Confirmando o pagamento",

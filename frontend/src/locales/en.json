@@ -2746,6 +2746,8 @@
     "title": "Payment",
     "reopen": "Open the payment again",
     "tryAgain": "Try again",
+    "checkAgain": "Check again",
+    "start": "Start here",
     "toAccount": "Go to Account",
     "activeLifetime": "Your lifetime Pro is active. It lasts for as long as the service exists.",
     "activeUntil": "Your Pro is active until {date}.",
@@ -2762,6 +2764,10 @@
       "checking": {
         "title": "Checking",
         "body": "Checking the payment with Mercado Pago."
+      },
+      "unreachable": {
+        "title": "No answer yet",
+        "body": "We could not check the payment right now. If you already paid, do not pay again: Pro is turned on even with this screen closed, and the confirmation goes by email."
       },
       "processing": {
         "title": "Confirming the payment",

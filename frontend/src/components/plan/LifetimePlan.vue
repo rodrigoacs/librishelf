@@ -17,35 +17,12 @@
     <p>{{ t('plan.lifetime.text') }}</p>
   </section>
 
-  <section aria-labelledby="lifetime-yours">
-    <h2
-      id="lifetime-yours"
-      class="section-title"
-    >{{ t('plan.lifetime.yours') }}</h2>
-    <GroupedList>
-      <GroupedRow
-        v-for="item in items"
-        :key="item.feature"
-        :label="t(`pro.features.${item.feature}.name`)"
-        :help="item.help"
-        :icon="item.icon"
-        :to="item.to"
-      >
-        <template #trailing>
-          <span class="go">{{ t(`plan.lifetime.actions.${item.feature}`) }}</span>
-        </template>
-      </GroupedRow>
-    </GroupedList>
-  </section>
+  <ProShortcuts :title="t('plan.lifetime.yours')" />
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import GroupedList from '../ui/GroupedList.vue'
-import GroupedRow from '../ui/GroupedRow.vue'
-import api from '../../services/api.js'
-import { PRO_FEATURES } from '../../config/plan.js'
+import ProShortcuts from './ProShortcuts.vue'
 
 /**
  * Quem tem o Pro para sempre não precisa de vitrine: vê que está tudo pago e
@@ -53,32 +30,6 @@ import { PRO_FEATURES } from '../../config/plan.js'
  */
 defineProps({ name: { type: String, required: true } })
 const { t } = useI18n()
-
-const settings = section => ({ name: 'settings', query: { section } })
-const PLACES = {
-  stats_advanced: { icon: 'pi pi-chart-line', to: { name: 'dashboard', query: { tab: 'habits' } } },
-  collector: { icon: 'pi pi-box', to: { name: 'library' } },
-  personalization: { icon: 'pi pi-palette', to: settings('appearance') },
-  auto_backup: { icon: 'pi pi-cloud', to: settings('data') },
-  page_visits: { icon: 'pi pi-eye', to: settings('public') }
-}
-
-const visits = ref(null)
-const items = computed(() => PRO_FEATURES.map(feature => ({
-  feature,
-  ...PLACES[feature],
-  help: feature === 'page_visits' && visits.value !== null
-    ? t('plan.lifetime.visits', { n: visits.value }, visits.value)
-    : t(`plan.lifetime.help.${feature}`)
-})))
-
-onMounted(async () => {
-  try {
-    visits.value = (await api.getPageVisits(30)).total
-  } catch {
-    // Sem o número, fica a descrição do recurso
-  }
-})
 </script>
 
 <style scoped>
@@ -109,14 +60,5 @@ onMounted(async () => {
 
 .lifetime p {
   margin: 0;
-}
-
-.section-title {
-  margin: 0 0 var(--space-3);
-}
-
-.go {
-  flex: none;
-  color: var(--main-color);
 }
 </style>

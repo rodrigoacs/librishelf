@@ -12,17 +12,34 @@
         aria-hidden="true"
       ></i>
       <div class="status-text">
-        <h2 class="status-title">{{ t(`planReturn.states.${view}.title`) }}</h2>
+        <h2
+          ref="statusTitle"
+          class="status-title"
+          tabindex="-1"
+        >{{ t(`planReturn.states.${view}.title`) }}</h2>
         <p class="status-body">{{ body }}</p>
       </div>
     </section>
 
+    <ProShortcuts
+      v-if="hasPro && startsNow"
+      :title="t('planReturn.start')"
+    />
+
     <div class="actions">
       <AppButton
-        v-if="['pending', 'waiting'].includes(view) && checkout?.url"
+        v-if="canReopen"
         :label="t('planReturn.reopen')"
         icon="pi pi-external-link"
         @click="reopen"
+      />
+      <AppButton
+        v-if="canCheckAgain"
+        :label="t('planReturn.checkAgain')"
+        icon="pi pi-refresh"
+        :class="{ 'btn-outlined': canReopen }"
+        :loading="asking"
+        @click="checkAgain"
       />
       <router-link
         v-if="['rejected', 'expired'].includes(view)"
@@ -44,9 +61,11 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '../components/ui/PageHeader.vue'
 import AppButton from '../components/ui/AppButton.vue'
+import ProShortcuts from '../components/plan/ProShortcuts.vue'
 import api from '../services/api.js'
-import { refresh } from '../services/plan.js'
+import { hasPro, refresh } from '../services/plan.js'
 import { checkoutLine } from '../utils/planStatus.js'
+import { focusNext } from '../utils/focusNext.js'
 
 /**
  * Volta do Mercado Pago: /plan/return?result=…&ref=<referência>&payment_id=…
@@ -54,6 +73,10 @@ import { checkoutLine } from '../utils/planStatus.js'
  * Confere o pagamento na hora (sync) e depois consulta o estado enquanto ele
  * estiver em andamento. O que vale é a resposta do servidor, nunca o
  * "result" da URL.
+ *
+ * Sem resposta (quem volta do app do banco costuma trocar de rede), continua
+ * tentando, diz que não conseguiu e deixa a pessoa pedir de novo: a tela nunca
+ * para em "Conferindo".
  */
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -66,9 +89,15 @@ const WAITING = ['processing', 'pending', 'waiting']
 const checkout = ref(null)
 const failed = ref(false)
 const timedOut = ref(false)
-const startedAt = Date.now()
+const failures = ref(0)
+const asking = ref(false)
+const statusTitle = ref(null)
+let startedAt = Date.now()
 let timer = null
-let syncedAgain = false
+let left = false
+// Conferir no Mercado Pago conta no limite de ações da conta, o mesmo de
+// cancelar e desistir: uma vez ao chegar e outra se demorar
+let syncsLeft = 2
 
 const reference = typeof route.query.ref === 'string' ? route.query.ref : ''
 const isSubscription = route.query.result === 'subscription'
@@ -77,18 +106,24 @@ const canSync = Boolean(paymentId) || isSubscription
 
 const view = computed(() => {
   if (!reference || failed.value) return 'unknown'
-  if (!checkout.value) return 'checking'
+  // Uma falha só não assusta: a próxima tentativa vem em segundos
+  if (!checkout.value) return failures.value > 1 ? 'unreachable' : 'checking'
   return checkout.value.state
 })
 
 const tone = computed(() => {
-  const fixed = { active: 'ok', scheduled: 'ok', rejected: 'bad', expired: 'bad', problem: 'warn', unknown: 'warn' }[view.value]
+  const fixed = { active: 'ok', scheduled: 'ok', rejected: 'bad', expired: 'bad', problem: 'warn', unknown: 'warn', unreachable: 'warn' }[view.value]
   if (fixed) return fixed
   return timedOut.value ? 'warn' : 'wait'
 })
 const icon = computed(() => ({
   ok: 'pi pi-check-circle', bad: 'pi pi-times-circle', warn: 'pi pi-exclamation-circle', wait: 'pi pi-spinner pi-spin'
 }[tone.value]))
+
+const canReopen = computed(() => ['pending', 'waiting'].includes(view.value) && Boolean(checkout.value?.url))
+const canCheckAgain = computed(() => view.value === 'unreachable' || (timedOut.value && WAITING.includes(view.value)))
+// Comprado para depois do plano atual: ainda não há o que começar a usar
+const startsNow = computed(() => view.value === 'active' && checkoutLine(checkout.value).key !== 'planReturn.activeLater')
 
 const longDate = value => formatLongDate(value, dateTag(locale.value))
 
@@ -107,37 +142,73 @@ function reopen() {
 }
 
 async function check({ sync = false } = {}) {
+  const syncing = sync && canSync && syncsLeft > 0
   try {
-    const result = sync && canSync
+    const result = syncing
       ? await api.syncCheckout(reference, paymentId)
       : await api.checkoutStatus(reference)
+    if (syncing) syncsLeft--
     checkout.value = result
-    if (['active', 'scheduled'].includes(result.state)) await refresh()
+    failures.value = 0
+    if (['active', 'scheduled'].includes(result.state)) await refresh().catch(() => { /* a Conta atualiza ao abrir */ })
   } catch (error) {
+    // Sem rede (status 0) o servidor nem soube: não gasta a conferência
+    if (syncing && error.status) syncsLeft--
+    failures.value++
     // 404: a referência não é desta conta (ou não existe)
     if (error.status === 404 || error.status === 400) failed.value = true
   }
   schedule()
 }
 
+/** Recomeça a contagem e confere já. */
+async function restart() {
+  if (asking.value) return
+  asking.value = true
+  startedAt = Date.now()
+  // O botão volta só depois de MAX_POLL_MS: uma conferência a mais por vez
+  if (timedOut.value) syncsLeft = Math.max(syncsLeft, 1)
+  await check({ sync: true })
+  asking.value = false
+  timedOut.value = false
+}
+
+async function checkAgain() {
+  const button = document.activeElement
+  await restart()
+  // Carregando, o botão perde o foco: volta a ele ou vai ao resultado
+  focusNext(canCheckAgain.value ? { value: button } : statusTitle)
+}
+
+/** A internet voltou: não espera a próxima tentativa. */
+function onOnline() {
+  if (!failed.value && (!checkout.value || WAITING.includes(checkout.value.state))) restart()
+}
+
 function schedule() {
   clearTimeout(timer)
-  if (failed.value || !checkout.value || !WAITING.includes(checkout.value.state)) return
+  if (left || failed.value || (checkout.value && !WAITING.includes(checkout.value.state))) return
   const elapsed = Date.now() - startedAt
   if (elapsed > MAX_POLL_MS) {
     timedOut.value = true
     return
   }
-  const sync = !syncedAgain && canSync && elapsed > SECOND_SYNC_MS
-  if (sync) syncedAgain = true
+  // A primeira conferência ainda não foi feita, ou já passou tempo para outra
+  const sync = syncsLeft === 2 || elapsed > SECOND_SYNC_MS
   timer = setTimeout(() => check({ sync }), POLL_MS)
 }
 
 onMounted(() => {
-  if (reference) check({ sync: true })
+  if (!reference) return
+  check({ sync: true })
+  window.addEventListener('online', onOnline)
 })
 
-onBeforeUnmount(() => clearTimeout(timer))
+onBeforeUnmount(() => {
+  left = true
+  clearTimeout(timer)
+  window.removeEventListener('online', onOnline)
+})
 </script>
 
 <style scoped>
@@ -184,6 +255,11 @@ onBeforeUnmount(() => clearTimeout(timer))
   margin: 0 0 var(--space-1);
   font-size: var(--fs-md);
   color: var(--text-primary);
+}
+
+/* Recebe o foco só por código, quando o botão de conferir some */
+.status-title:focus {
+  outline: none;
 }
 
 .status-body {

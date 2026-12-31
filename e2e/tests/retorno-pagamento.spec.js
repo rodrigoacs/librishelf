@@ -22,6 +22,68 @@ test('pagamento recusado: nada de Pro e tentar de novo', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Pagamento confirmado' })).toBeVisible()
 })
 
+test('sem rede na volta: avisa, confere de novo e mostra por onde começar', async ({ page }) => {
+  await createAccount(page.request, { prefix: 'red' })
+  const status = '**/api/plan/checkout/**'
+  await page.route(status, route => route.abort())
+  await openAnnualCheckout(page)
+  await payOnFake(page, PAY_CARD)
+
+  await expect(page.getByRole('heading', { name: 'Ainda sem resposta' })).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(/Se você já pagou, não pague de novo/)).toBeVisible()
+  const again = page.getByRole('button', { name: 'Conferir de novo' })
+  await again.click()
+  await expect(again).toBeFocused()
+
+  await page.unroute(status)
+  await again.click()
+  const title = page.getByRole('heading', { name: 'Pagamento confirmado' })
+  await expect(title).toBeVisible()
+  await expect(title).toBeFocused()
+
+  await page.getByRole('region', { name: 'Comece por aqui' }).getByRole('link', { name: /^Personalização/ }).click()
+  await expect(page).toHaveURL(/\/settings\?section=appearance/)
+})
+
+test('a rede volta sozinha: a tela confirma sem ninguém tocar', async ({ page }) => {
+  await createAccount(page.request, { prefix: 'aut' })
+  const status = '**/api/plan/checkout/**'
+  await page.route(status, route => route.abort())
+  await openAnnualCheckout(page)
+  await payOnFake(page, PAY_CARD)
+  await expect(page.getByRole('heading', { name: 'Ainda sem resposta' })).toBeVisible({ timeout: 15_000 })
+
+  await page.unroute(status)
+  await expect(page.getByRole('heading', { name: 'Pagamento confirmado' })).toBeVisible({ timeout: 15_000 })
+})
+
+test('demorou demais: "Conferir de novo" pergunta outra vez ao Mercado Pago', async ({ page }) => {
+  await createAccount(page.request, { prefix: 'dem' })
+  await page.clock.install()
+  let syncs = 0
+  const status = '**/api/plan/checkout/**'
+  await page.route(status, route => {
+    if (route.request().url().endsWith('/sync')) syncs++
+    return route.fulfill({ json: { state: 'pending', offer: 'annual', url: null, expiresAt: null } })
+  })
+  await openAnnualCheckout(page)
+  await payOnFake(page, PAY_CARD)
+  await expect(page.getByRole('heading', { name: 'Esperando o pagamento' })).toBeVisible()
+
+  // As duas conferências automáticas, e a tela para de perguntar
+  await page.clock.fastForward(50_000)
+  await expect.poll(() => syncs, { timeout: 15_000 }).toBe(2)
+  await page.clock.fastForward(4 * 60_000)
+  const again = page.getByRole('button', { name: 'Conferir de novo' })
+  await expect(again).toBeVisible()
+
+  await page.unroute(status)
+  const asked = page.waitForRequest(request => request.url().endsWith('/sync'))
+  await again.click()
+  await asked
+  await expect(page.getByRole('heading', { name: 'Pagamento confirmado' })).toBeVisible()
+})
+
 test('volta sem pagar e reabre o mesmo pagamento', async ({ page }) => {
   await createAccount(page.request, { prefix: 'vol' })
   const { reference } = await startCheckout(page.request)
