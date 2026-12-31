@@ -159,8 +159,10 @@ function onClick(event) {
   cursor: pointer;
 }
 
+/* --bg-input, não --bg-hover: neste o texto de ajuda e o vermelho ficam abaixo
+   de 4,5:1 no tema claro (groupedRow.test.js) */
 .grouped-row.interactive:hover:not(.disabled) {
-  background: var(--bg-hover);
+  background: var(--bg-input);
 }
 
 .grouped-row.interactive:focus-visible {
