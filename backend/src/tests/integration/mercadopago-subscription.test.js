@@ -106,6 +106,10 @@ function webhook(topic, resourceId, eventId = `evt-${topic}-${resourceId}-${Math
     .send({ id: eventId, type: topic, action: `${topic}.updated`, data: { id: resourceId } })
 }
 
+/** Comprovantes de cancelamento na fila, do mais novo para o mais antigo */
+const canceledEmails = async name => (await db.query(
+  `SELECT payload FROM librishelf.jobs WHERE type = 'email.send' AND payload->>'kind' = 'subscription_canceled'
+   AND (payload->>'userId')::int = $1 ORDER BY id DESC`, [ids[name]])).rows.map(row => row.payload)
 const runJobs = () => drain('teste', { types: ['webhook.process', 'webhooks.retry', 'mercadopago.reconcile', 'subscription.stop'] })
 
 async function signUp(name) {
@@ -223,6 +227,7 @@ describe('mensal', () => {
     expect(res.body.plan).toMatchObject({ pro: true, current: { kind: 'monthly', autoRenew: false } })
     expect(res.body.plan.current.canceledAt).not.toBeNull()
     expect(new Date(res.body.endsAt).getTime()).toBe(new Date(before.ends_at).getTime() - GRACE_DAYS * DAY_MS)
+    expect(await canceledEmails('bia')).toEqual([expect.objectContaining({ entitlementId: Number(before.id) })])
 
     // O webhook do cancelamento chega depois: não tira a folga de novo
     await webhook('subscription_preapproval', before.external_id)
@@ -230,6 +235,7 @@ describe('mensal', () => {
     expect(new Date((await monthly('bia'))[0].ends_at).toISOString()).toBe(res.body.endsAt)
 
     expect((await request(app).post('/plan/subscription/cancel').set(auth('bia'))).body.code).toBe('SUBSCRIPTION_NOT_FOUND')
+    expect(await canceledEmails('bia')).toHaveLength(1)
   })
 
   test('Mercado Pago cancela sozinho (3 cobranças recusadas): renovação desligada', async () => {
@@ -449,6 +455,8 @@ describe('assinatura viva sem Pro no momento', () => {
     const first = await scheduled('olga')
     expect((await checkout('olga', 'monthly')).body.code).toBe('SUBSCRIPTION_ACTIVE')
     expect((await cancelPlan('olga')).status).toBe(200)
+    // Ainda não dava Pro: o e-mail não promete uma data
+    expect(await canceledEmails('olga')).toEqual([expect.objectContaining({ entitlementId: null })])
     expect(mpStatus(first.preapprovalId)).toBe('cancelled')
 
     const second = await scheduled('pia')

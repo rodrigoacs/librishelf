@@ -7,7 +7,7 @@ import { clearDatabase, closeDatabase } from '../../utils/db.js'
 import { testOutbox } from '../../services/mailService.js'
 import { setFetch, API_URL } from '../../services/mercadoPago.js'
 import { processPayment } from '../../services/paymentService.js'
-import { scanDue, TRIAL_WARNING_DAYS } from '../../services/billingEmailService.js'
+import { queueSubscriptionCanceled, scanDue, TRIAL_WARNING_DAYS } from '../../services/billingEmailService.js'
 import * as quota from '../../services/emailQuota.js'
 import * as queue from '../../jobs/queue.js'
 import { HANDLERS, RECURRING, RetryLaterError } from '../../jobs/registry.js'
@@ -320,6 +320,46 @@ describe('pagamentos', () => {
     await processPayment(paymentId)
     await sendJobs()
     expect(mailsTo('vera')).toHaveLength(0)
+  })
+})
+
+describe('assinatura cancelada', () => {
+  const cancel = (userId, entitlementId = null) =>
+    queueSubscriptionCanceled({ userId, preapprovalId: `pre-${userId}`, entitlementId })
+
+  test('com o mês pago: diz até quando vale, uma vez só', async () => {
+    const wal = await user('wal')
+    const monthly = await entitlement(wal, 'monthly', { endsInDays: 12 })
+    await cancel(wal, monthly)
+    await cancel(wal, monthly)
+    await sendJobs()
+
+    const mails = mailsTo('wal')
+    expect(mails).toHaveLength(1)
+    expect(mails[0].subject).toBe('Assinatura cancelada no Librishelf')
+    expect(mails[0].text).toMatch(/Pro ativo até: \d/)
+    expect(mails[0].text).toContain('não haverá novas cobranças')
+    expect(mails[0].text).toContain('/settings?section=plan')
+  })
+
+  test('sem mês pago: confirma sem prometer data, no idioma da conta', async () => {
+    const xan = await user('xan', { locale: 'en' })
+    await cancel(xan)
+    await sendJobs()
+    const [mail] = mailsTo('xan')
+    expect(mail.subject).toBe('Subscription canceled on Librishelf')
+    expect(mail.text).toContain('there will be no new charges')
+    expect(mail.text).not.toMatch(/Pro active until/)
+  })
+
+  test('desistiu logo depois, ou e-mail não confirmado: não sai', async () => {
+    const yan = await user('yan')
+    await cancel(yan, await entitlement(yan, 'monthly', { endsInDays: 12, status: 'refunded' }))
+    const zoe = await user('zoe', { verified: false })
+    await cancel(zoe)
+    const results = await sendJobs()
+    expect(results.map(row => row.result.reason).sort()).toEqual(['compra estornada', 'e-mail não confirmado'])
+    expect(testOutbox()).toHaveLength(0)
   })
 })
 

@@ -502,6 +502,12 @@ export const SUBSCRIPTION_QUERIES = {
 // E-mails de cobrança: o que o job precisa para montar o e-mail na hora de
 // enviar, e a varredura de vencimentos.
 export const BILLING_EMAIL_QUERIES = {
+  // Aviso que não depende de um Pro nem de um pagamento
+  USER: `
+    SELECT id AS user_id, name, email, email_locale, email_verified_at
+    FROM librishelf.users WHERE id = $1
+  `,
+
   ENTITLEMENT: `
     SELECT e.id, e.user_id, e.kind, e.source, e.status, e.ends_at, e.auto_renew,
            u.name, u.email, u.email_locale, u.email_verified_at,

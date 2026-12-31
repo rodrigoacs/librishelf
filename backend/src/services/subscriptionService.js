@@ -4,7 +4,7 @@ import { transaction } from '../repositories/proGrantRepository.js'
 import * as mercadoPago from './mercadoPago.js'
 import { enqueue } from '../jobs/queue.js'
 import { PermanentJobError } from '../jobs/errors.js'
-import { queuePaymentConfirmed } from './billingEmailService.js'
+import { queuePaymentConfirmed, queueSubscriptionCanceled } from './billingEmailService.js'
 import { withdrawableUntil } from './withdrawalRules.js'
 import { GRACE_DAYS, GRACE_MS, addMonth, paidEnd, subscriptionState, blocksNewSubscription } from './subscriptionRules.js'
 import { httpError } from '../utils/httpError.js'
@@ -230,7 +230,7 @@ export async function cancel(userId) {
   const rows = await live(userId)
   if (!rows.length) throw httpError('Você não tem assinatura mensal ativa.', STATUS.NOT_FOUND, 'SUBSCRIPTION_NOT_FOUND')
 
-  let endsAt = null
+  let paid = null
   for (const { preapproval_id: preapprovalId } of rows) {
     let row
     try {
@@ -241,10 +241,13 @@ export async function cancel(userId) {
       throw httpError('Não foi possível cancelar a assinatura agora. Tente de novo em instantes.', STATUS.BAD_GATEWAY, 'SUBSCRIPTION_STOP_FAILED')
     }
     const givesPro = row?.status === 'active' && new Date(row.starts_at) <= new Date() && new Date(row.ends_at) > new Date()
-    if (givesPro && (!endsAt || row.ends_at > endsAt)) endsAt = row.ends_at
+    if (givesPro && (!paid || row.ends_at > paid.ends_at)) paid = row
   }
   logger.info('Assinatura mensal cancelada pela pessoa', { userId, total: rows.length })
-  return { endsAt: endsAt ? new Date(endsAt).toISOString() : null }
+  // Já está cancelada: sem o comprovante por e-mail, a tela ainda confirma
+  await queueSubscriptionCanceled({ userId, preapprovalId: rows[0].preapproval_id, entitlementId: paid ? Number(paid.id) : null })
+    .catch(err => logger.error('E-mail de assinatura cancelada não enfileirado', { userId, message: err.message }))
+  return { endsAt: paid ? new Date(paid.ends_at).toISOString() : null }
 }
 
 /**

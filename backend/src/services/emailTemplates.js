@@ -218,6 +218,19 @@ const TEXTS = {
       note: 'No cartão, o estorno aparece na fatura conforme o prazo do emissor. No Pix, o valor volta para a conta de onde saiu.',
       ignore: 'Você recebeu este e-mail porque desistiu de uma compra no Librishelf. Se não foi você, troque a senha e escreva para contato@librishelf.com.'
     },
+    canceled: {
+      subject: 'Assinatura cancelada no Librishelf',
+      preheader: ({ date }) => (date ? `Sem novas cobranças. O Pro vale até ${date}.` : 'Sem novas cobranças.'),
+      title: 'Assinatura cancelada',
+      greeting: name => `Olá, ${name}.`,
+      body: ({ date }) => (date
+        ? 'Sua assinatura mensal foi cancelada e não haverá novas cobranças. O mês já pago continua valendo até a data abaixo, e seus livros e dados ficam na conta depois disso.'
+        : 'Sua assinatura mensal foi cancelada e não haverá novas cobranças. Seus livros e dados continuam na conta.'),
+      line: line => line,
+      button: 'Ver meu plano',
+      note: 'Para voltar ao Pro, é só escolher um plano de novo.',
+      ignore: 'Você recebeu este e-mail porque a assinatura da sua conta no Librishelf foi cancelada. Se não foi você, troque a senha e escreva para contato@librishelf.com.'
+    },
     declined: {
       subject: 'Pagamento recusado no Librishelf',
       preheader: ({ renewal }) => (renewal
@@ -418,6 +431,19 @@ const TEXTS = {
       button: 'Open my account',
       note: 'On cards, the refund shows on your statement within the issuer’s time frame. With Pix, the money goes back to the account it came from.',
       ignore: 'You got this email because you withdrew from a purchase on Librishelf. If it was not you, change your password and write to contato@librishelf.com.'
+    },
+    canceled: {
+      subject: 'Subscription canceled on Librishelf',
+      preheader: ({ date }) => (date ? `No new charges. Pro lasts until ${date}.` : 'No new charges.'),
+      title: 'Subscription canceled',
+      greeting: name => `Hi, ${name}.`,
+      body: ({ date }) => (date
+        ? 'Your monthly subscription was canceled and there will be no new charges. The month you already paid lasts until the date below, and your books and data stay in your account after that.'
+        : 'Your monthly subscription was canceled and there will be no new charges. Your books and data stay in your account.'),
+      line: line => line,
+      button: 'See my plan',
+      note: 'To go back to Pro, just choose a plan again.',
+      ignore: 'You got this email because the subscription on your Librishelf account was canceled. If it was not you, change your password and write to contato@librishelf.com.'
     },
     declined: {
       subject: 'Payment declined on Librishelf',
@@ -783,6 +809,18 @@ export function withdrawalConfirmedEmail({ plan, amountCents, currency = 'BRL', 
     ...(method ? [`${L.method}: ${L[method] || method}`] : [])
   ]
   return build('withdrawn', { ...rest, locale: code, items, amount })
+}
+
+/** Mensal cancelado em Conta: { name, link, locale, activeUntil } (nulo = o Pro não vinha dele) */
+export function subscriptionCanceledEmail({ activeUntil = null, locale, ...rest }) {
+  const code = normalizeLocale(locale)
+  const L = BILLING_LABELS[code]
+  const date = activeUntil ? formatDate(activeUntil, code) : ''
+  const items = [
+    `${L.plan}: ${planLabel(code, 'monthly')}`,
+    ...(date ? [`${L.activeUntil}: ${date}`] : [])
+  ]
+  return build('canceled', { ...rest, locale: code, items, date })
 }
 
 /**

@@ -8,7 +8,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { resetPasswordEmail, verifyEmailEmail, emailChangedEmail, passwordChangedEmail, followDigestEmail, reviewReportEmail } from '../services/emailTemplates.js'
-import { renewalReminderEmail, trialEndingEmail, trialEndedEmail, paymentConfirmedEmail, paymentDeclinedEmail } from '../services/emailTemplates.js'
+import { renewalReminderEmail, trialEndingEmail, trialEndedEmail, paymentConfirmedEmail, paymentDeclinedEmail, subscriptionCanceledEmail } from '../services/emailTemplates.js'
 import { loanReminderEmail } from '../services/emailTemplates.js'
 import { backupReadyEmail } from '../services/emailTemplates.js'
 
@@ -41,6 +41,8 @@ const emails = {
   'backup-en': backupReadyEmail({ name: 'Rodrigo', link: `${base}/settings#settings-backup`, locale: 'en', books: 1, createdAt: new Date(), keep: 5 }),
   'emprestimo-pt': loanReminderEmail({ name: 'Rodrigo', link: `${base}/loans`, locale: 'pt', title: 'Silas e o Inverno', borrower: 'Marina', dueOn: '2026-11-20' }),
   'emprestimo-en': loanReminderEmail({ name: 'Rodrigo', link: `${base}/loans`, locale: 'en', title: 'Silas and the Winter', borrower: 'Marina', dueOn: '2026-11-20' }),
+  'assinatura-cancelada-pt': subscriptionCanceledEmail({ name: 'Rodrigo', link: `${base}/settings?section=plan`, locale: 'pt', activeUntil: inDays(20) }),
+  'assinatura-cancelada-en': subscriptionCanceledEmail({ name: 'Rodrigo', link: `${base}/settings?section=plan`, locale: 'en' }),
   'pagamento-anual-pt': paymentConfirmedEmail({ name: 'Rodrigo', link: `${base}/settings`, locale: 'pt', plan: 'annual', amountCents: 4990, method: 'pix', endsAt: inDays(365) }),
   'pagamento-vitalicio-pt': paymentConfirmedEmail({ name: 'Rodrigo', link: `${base}/settings`, locale: 'pt', plan: 'founder_lifetime', amountCents: 14990, method: 'card', endsAt: null }),
   'pagamento-mensal-en': paymentConfirmedEmail({ name: 'Rodrigo', link: `${base}/settings`, locale: 'en', plan: 'monthly', amountCents: 690, method: 'card', endsAt: inDays(33) }),

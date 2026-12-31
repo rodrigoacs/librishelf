@@ -4,7 +4,7 @@ import { enqueue } from '../jobs/queue.js'
 import { PermanentJobError, RetryLaterError } from '../jobs/errors.js'
 import { sendMail } from './mailService.js'
 import * as quota from './emailQuota.js'
-import { renewalReminderEmail, trialEndingEmail, trialEndedEmail, paymentConfirmedEmail, paymentDeclinedEmail, withdrawalConfirmedEmail } from './emailTemplates.js'
+import { renewalReminderEmail, trialEndingEmail, trialEndedEmail, paymentConfirmedEmail, paymentDeclinedEmail, withdrawalConfirmedEmail, subscriptionCanceledEmail } from './emailTemplates.js'
 import logger from '../utils/logger.js'
 import { renewsAt } from './subscriptionRules.js'
 import { loanReminderEmail } from './emailTemplates.js'
@@ -54,6 +54,14 @@ export function queuePaymentConfirmed(paymentId, client) {
 /** Desistência da compra (pacote 36b): confirmação por e-mail, além da tela. */
 export function queueWithdrawalConfirmed(paymentId, client) {
   return enqueue(EMAIL_JOB, { kind: 'withdrawal_confirmed', paymentId }, options(`email:withdrawal:${paymentId}`), client)
+}
+
+/**
+ * Botão "Cancelar assinatura": comprovante por e-mail. `entitlementId` só
+ * quando o mês pago ainda dá Pro (o e-mail diz até quando).
+ */
+export function queueSubscriptionCanceled({ userId, preapprovalId, entitlementId = null }, client) {
+  return enqueue(EMAIL_JOB, { kind: 'subscription_canceled', userId, entitlementId }, options(`email:subscription-canceled:${preapprovalId}`), client)
 }
 
 /**
@@ -177,6 +185,19 @@ const BUILDERS = {
     } }
   },
 
+  async subscription_canceled({ userId, entitlementId }) {
+    const user = (await db.query(q.USER, [userId])).rows[0]
+    if (!user) return skip('conta não existe mais')
+    if (!reachable(user)) return skip('e-mail não confirmado')
+    const row = entitlementId ? await entitlementRow(entitlementId) : null
+    // Desistiu logo depois: esse e-mail já diz que o Pro acabou
+    if (row?.status === 'refunded') return skip('compra estornada')
+    return { ...base(user), build: subscriptionCanceledEmail, params: {
+      link: `${siteUrl()}/settings?section=plan`,
+      activeUntil: row?.status === 'active' && isFuture(row.ends_at) ? row.ends_at : null
+    } }
+  },
+
   async payment_declined({ paymentId }) {
     const row = await paymentRow(paymentId)
     if (!row) return skip('pagamento não existe mais')
@@ -198,7 +219,7 @@ const BUILDERS = {
 export const EMAIL_KINDS = Object.freeze(Object.keys(BUILDERS))
 
 /**
- * Handler do job email.send: { kind, entitlementId | paymentId }.
+ * Handler do job email.send: { kind, entitlementId | paymentId | userId }.
  * → { sent: kind } | { skipped: kind, reason }
  */
 export async function sendQueued(payload = {}) {
