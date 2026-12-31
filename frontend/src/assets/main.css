@@ -1457,6 +1457,9 @@ html[data-nav="book-close"]::view-transition-new(root) {
 }
 
 .data-table thead th {
+  /* Prende o .sr-only do cabeçalho na célula: solto, ele escapa da rolagem da
+     tabela e alarga a página inteira no celular */
+  position: relative;
   color: var(--text-secondary);
   font-weight: 600;
   font-size: var(--fs-xs);
