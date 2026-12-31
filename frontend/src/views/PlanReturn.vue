@@ -27,7 +27,7 @@
       <router-link
         v-if="['rejected', 'expired'].includes(view)"
         :to="{ name: 'pricing', query: checkout?.offer ? { offer: checkout.offer } : {} }"
-        class="link-btn tall"
+        class="btn btn-primary"
       >{{ t('planReturn.tryAgain') }}</router-link>
       <router-link
         :to="{ name: 'settings', query: { section: 'plan' } }"
@@ -45,10 +45,12 @@ import { useI18n } from 'vue-i18n'
 import PageHeader from '../components/ui/PageHeader.vue'
 import AppButton from '../components/ui/AppButton.vue'
 import api from '../services/api.js'
-import { plan, refresh } from '../services/plan.js'
+import { refresh } from '../services/plan.js'
+import { checkoutLine } from '../utils/planStatus.js'
 
 /**
  * Volta do Mercado Pago: /plan/return?result=…&ref=<referência>&payment_id=…
+ * (a assinatura volta sem payment_id: o servidor confere pelo id dela).
  * Confere o pagamento na hora (sync) e depois consulta o estado enquanto ele
  * estiver em andamento. O que vale é a resposta do servidor, nunca o
  * "result" da URL.
@@ -69,7 +71,9 @@ let timer = null
 let syncedAgain = false
 
 const reference = typeof route.query.ref === 'string' ? route.query.ref : ''
+const isSubscription = route.query.result === 'subscription'
 const paymentId = [route.query.payment_id, route.query.collection_id].find(value => typeof value === 'string' && /^\d{1,20}$/.test(value)) || null
+const canSync = Boolean(paymentId) || isSubscription
 
 const view = computed(() => {
   if (!reference || failed.value) return 'unknown'
@@ -78,7 +82,7 @@ const view = computed(() => {
 })
 
 const tone = computed(() => {
-  const fixed = { active: 'ok', rejected: 'bad', expired: 'bad', problem: 'warn', unknown: 'warn' }[view.value]
+  const fixed = { active: 'ok', scheduled: 'ok', rejected: 'bad', expired: 'bad', problem: 'warn', unknown: 'warn' }[view.value]
   if (fixed) return fixed
   return timedOut.value ? 'warn' : 'wait'
 })
@@ -89,16 +93,13 @@ const icon = computed(() => ({
 const longDate = value => formatLongDate(value, dateTag(locale.value))
 
 const body = computed(() => {
-  if (view.value === 'active') {
-    const current = plan.value?.current
-    if (current?.lifetime) return t('planReturn.activeLifetime')
-    if (current?.endsAt) return t('planReturn.activeUntil', { date: longDate(current.endsAt) })
-  }
   if (view.value === 'pending' && checkout.value?.expiresAt) {
     return t('planReturn.pendingUntil', { date: new Date(checkout.value.expiresAt).toLocaleString(dateTag(locale.value), { dateStyle: 'short', timeStyle: 'short' }) })
   }
   if (timedOut.value && WAITING.includes(view.value)) return t('planReturn.slow')
-  return t(`planReturn.states.${view.value}.body`)
+  if (!checkout.value || failed.value) return t(`planReturn.states.${view.value}.body`)
+  const { key, dates } = checkoutLine(checkout.value)
+  return t(key, { date: longDate(dates.date), end: longDate(dates.end) })
 })
 
 function reopen() {
@@ -107,11 +108,11 @@ function reopen() {
 
 async function check({ sync = false } = {}) {
   try {
-    const result = sync && paymentId
+    const result = sync && canSync
       ? await api.syncCheckout(reference, paymentId)
       : await api.checkoutStatus(reference)
     checkout.value = result
-    if (result.state === 'active') await refresh()
+    if (['active', 'scheduled'].includes(result.state)) await refresh()
   } catch (error) {
     // 404: a referência não é desta conta (ou não existe)
     if (error.status === 404 || error.status === 400) failed.value = true
@@ -127,7 +128,7 @@ function schedule() {
     timedOut.value = true
     return
   }
-  const sync = !syncedAgain && paymentId && elapsed > SECOND_SYNC_MS
+  const sync = !syncedAgain && canSync && elapsed > SECOND_SYNC_MS
   if (sync) syncedAgain = true
   timer = setTimeout(() => check({ sync }), POLL_MS)
 }

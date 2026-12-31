@@ -507,6 +507,11 @@
       "renews": "Renova em {date}.",
       "canceledUntil": "Cancelado. Vale até {date}.",
       "until": "Vale até {date}.",
+      "untilThen": "Vale até {date}. Depois, {name} até {end}.",
+      "untilScheduled": "Vale até {date}. Depois, continua no mensal.",
+      "overdue": "A cobrança de {date} ainda não foi aprovada. O Pro vale até {end}.",
+      "overdueEnded": "A cobrança de {date} não foi aprovada. Você pode cancelar ou assinar de novo com outro cartão.",
+      "processing": "Cartão autorizado. O Pro começa com a primeira cobrança.",
       "ended": "Seu Pro acabou em {date}. O que você guardou nos recursos Pro continua visível; para mudar, é preciso o Pro de novo.",
       "proNote": "Personalização e backup automático fazem parte do Pro. O que você já escolheu ou guardou continua valendo.",
       "trial": "Testar o Pro por 14 dias",
@@ -526,9 +531,25 @@
         "pending": "em andamento"
       },
       "cancel": "Cancelar assinatura",
-      "cancelHelp": "O Pro vale até o fim do mês pago.",
       "cancelTitle": "Cancelar a assinatura?",
-      "cancelMessage": "Não haverá novas cobranças. Seu Pro vale até {date}, e seus dados continuam guardados depois disso.",
+      "cancelStates": {
+        "active": {
+          "help": "O Pro vale até o fim do mês pago.",
+          "message": "Não haverá novas cobranças. Seu Pro vale até {date}, e seus dados continuam guardados depois disso."
+        },
+        "scheduled": {
+          "help": "A primeira cobrança é em {date}.",
+          "message": "A cobrança de {date} não será feita. O Pro que você já tem continua valendo."
+        },
+        "overdue": {
+          "help": "O Mercado Pago ainda vai tentar cobrar de novo.",
+          "message": "O Mercado Pago para de tentar cobrar. Como o mês desde {date} não foi pago, o Pro do mensal termina agora."
+        },
+        "processing": {
+          "help": "Falta a primeira cobrança.",
+          "message": "O Mercado Pago não fará novas cobranças."
+        }
+      },
       "cancelConfirm": "Cancelar assinatura",
       "keep": "Manter",
       "canceled": "Assinatura cancelada. O Pro vale até {date}.",
@@ -1526,6 +1547,7 @@
     "CHECKOUT_NOT_FOUND": "Compra não encontrada.",
     "SUBSCRIPTION_ACTIVE": "Você já tem uma assinatura mensal ativa.",
     "SUBSCRIPTION_NOT_FOUND": "Você não tem assinatura mensal ativa.",
+    "SUBSCRIPTION_STOP_FAILED": "Não foi possível cancelar a assinatura agora. Tente de novo em instantes.",
     "PRO_GRANT_KIND_INVALID": "Tipo de Pro inválido.",
     "PRO_GRANT_DAYS_INVALID": "Prazo inválido: de {min} a {max} dias.",
     "ENTITLEMENT_NOT_FOUND": "Pro não encontrado.",
@@ -2617,6 +2639,8 @@
     "subscribed": "Sua assinatura atual",
     "haveLifetime": "Você já tem o vitalício",
     "currentUntil": "Seu plano: {name}, até {date}.",
+    "currentRenews": "Seu plano: {name}, renova em {date}.",
+    "switchNote": "Se você comprar outro plano, a assinatura mensal para de renovar. O mês já pago continua valendo.",
     "trialText": "Quer experimentar antes? O teste grátis dura 14 dias, sem cartão e sem cobrança automática.",
     "trialButton": "Testar 14 dias grátis",
     "finePrint": "Pagamento pelo Mercado Pago. O Librishelf não recebe os dados do cartão. Ao comprar, você aceita os {terms}, com as regras de renovação e reembolso: você pode desistir em até 7 dias e receber o valor de volta.",
@@ -2725,6 +2749,13 @@
     "toAccount": "Ir para Conta",
     "activeLifetime": "Seu Pro vitalício está ativo. Ele vale enquanto o serviço existir.",
     "activeUntil": "Seu Pro está ativo até {date}.",
+    "activeRenews": "Seu Pro está ativo. A próxima cobrança é em {date}.",
+    "activeLater": "Este plano começa em {date}, quando o atual acabar, e vale até {end}.",
+    "scheduledFrom": "Nada foi cobrado agora. A primeira cobrança é em {date}, quando o Pro que você já tem acabar.",
+    "subscription": {
+      "processing": "O cartão foi autorizado. O Pro é liberado quando a primeira cobrança for aprovada.",
+      "rejected": "O cartão não foi aprovado. Dá para tentar de novo com outro cartão ou comprar o anual com Pix."
+    },
     "pendingUntil": "Assim que o pagamento for aprovado, o Pro é liberado. O pagamento pode ser feito até {date}.",
     "slow": "Está demorando mais que o normal. Quando o pagamento for confirmado, você recebe um e-mail e o Pro aparece em Conta.",
     "states": {
@@ -2743,6 +2774,10 @@
       "waiting": {
         "title": "Esperando o pagamento",
         "body": "Ainda não recebemos o pagamento desta compra."
+      },
+      "scheduled": {
+        "title": "Assinatura confirmada",
+        "body": "A primeira cobrança é feita quando o Pro que você já tem acabar."
       },
       "active": {
         "title": "Pagamento confirmado",

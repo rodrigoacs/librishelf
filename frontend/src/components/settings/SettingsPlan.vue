@@ -53,9 +53,9 @@
       @click="askWithdraw(withdrawable)"
     />
     <SettingsRow
-      v-if="canCancel"
+      v-if="subscription"
       :label="t('settings.plan.cancel')"
-      :help="t('settings.plan.cancelHelp')"
+      :help="cancelText('help')"
       icon="pi pi-times-circle"
       tone="red"
       interactive
@@ -151,6 +151,7 @@ import api from '../../services/api.js'
 import { useToast } from '../../services/toast.js'
 import { useConfirm } from '../../services/confirm.js'
 import { plan, refresh } from '../../services/plan.js'
+import { planLine } from '../../utils/planStatus.js'
 import { PRO_SALES } from '../../config/app.js'
 
 const { t, locale } = useI18n()
@@ -173,13 +174,12 @@ const current = computed(() => (plan.value?.pro ? plan.value.current : null))
 const currentName = computed(() => (current.value ? t(`plan.kinds.${current.value.kind}`) : t('settings.plan.free')))
 
 const validity = computed(() => {
-  const item = current.value
-  if (!item) return t('settings.plan.freeHelp')
-  if (item.lifetime) return t('settings.plan.lifetime')
-  const date = longDate(item.endsAt)
-  if (item.autoRenew) return t('settings.plan.renews', { date })
-  if (item.canceledAt) return t('settings.plan.canceledUntil', { date })
-  return t('settings.plan.until', { date })
+  const { key, kind, dates } = planLine(plan.value)
+  return t(`settings.plan.${key}`, {
+    name: kind ? t(`plan.kinds.${kind}`) : '',
+    date: longDate(dates.date),
+    end: longDate(dates.end)
+  })
 })
 
 const endedText = computed(() => {
@@ -188,7 +188,9 @@ const endedText = computed(() => {
 })
 
 const trialAvailable = computed(() => Boolean(plan.value?.trial?.available) && !plan.value?.pro)
-const canCancel = computed(() => current.value?.kind === 'monthly' && current.value.autoRenew && current.value.source === 'mercadopago')
+// Mensal do Mercado Pago que ainda cobra, mesmo sem dar Pro agora
+const subscription = computed(() => plan.value?.subscription ?? null)
+const cancelText = part => t(`settings.plan.cancelStates.${subscription.value.status}.${part}`, { date: longDate(subscription.value.nextChargeAt) })
 
 // Compra ainda no prazo de desistência (a mais recente primeiro, como vem da API)
 const withdrawable = computed(() => payments.value.find(payment => payment.withdrawableUntil) ?? null)
@@ -221,7 +223,7 @@ async function manageAppStore() {
 function askCancel() {
   confirm.require({
     header: t('settings.plan.cancelTitle'),
-    message: t('settings.plan.cancelMessage', { date: longDate(current.value.endsAt) }),
+    message: cancelText('message'),
     acceptLabel: t('settings.plan.cancelConfirm'),
     rejectLabel: t('settings.plan.keep'),
     acceptClass: 'btn-danger',
@@ -260,8 +262,9 @@ function openHistory() {
 }
 
 // Quem pagou pelo Mercado Pago vê o botão de desistir sem abrir o histórico
+// (o plano atual pode ser outro, com o que foi comprado na fila)
 onMounted(() => {
-  if (current.value?.source === 'mercadopago') loadPayments()
+  if (current.value?.source === 'mercadopago' || plan.value?.next || subscription.value) loadPayments()
 })
 
 function askWithdraw(payment) {

@@ -134,6 +134,10 @@
           </div>
         </template>
 
+        <p
+          v-if="selling && !lifetime && plan?.subscription"
+          class="switch-note"
+        >{{ t('plan.switchNote') }}</p>
         <div
           v-if="trialAvailable"
           class="trial"
@@ -214,7 +218,7 @@ import { formatMoney } from '../utils/money.js'
 import { formatLongDate } from '../utils/dates.js'
 import { useDateTag } from '../composables/useDateTag.js'
 import AppTag from '../components/ui/AppTag.vue'
-import { computed, defineAsyncComponent, onMounted, ref } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '../components/ui/PageHeader.vue'
@@ -234,6 +238,7 @@ import { plan, isReady, refresh } from '../services/plan.js'
 import { PRO_FEATURES, FREE_FEATURES, FREE_FEATURES_READY } from '../config/plan.js'
 import { PRO_SALES } from '../config/app.js'
 import { FOUNDER_OFFERS, visibleOffers } from '../utils/offers.js'
+import { isSubscribed, paidUntil } from '../utils/planStatus.js'
 
 // Só no app: o código da compra não entra no site (config/app.js)
 const AppleOffers = import.meta.env.MODE === 'app'
@@ -281,11 +286,17 @@ const isCurrent = offer => current.value?.kind === offer.code
 
 const currentText = computed(() => {
   if (!plan.value?.pro || !current.value || lifetime.value) return ''
-  return t('plan.currentUntil', { name: t(`plan.kinds.${current.value.kind}`), date: longDate(current.value.endsAt) })
+  const renews = current.value.autoRenew && new Date(paidUntil(current.value)) > new Date()
+  return t(renews ? 'plan.currentRenews' : 'plan.currentUntil', {
+    name: t(`plan.kinds.${current.value.kind}`),
+    date: longDate(renews ? paidUntil(current.value) : current.value.endsAt)
+  })
 })
 
+const subscribed = computed(() => isSubscribed(plan.value))
+
 function canBuy(offer) {
-  if (lifetime.value) return false
+  if (lifetime.value || (offer.code === 'monthly' && subscribed.value)) return false
   if (offer.code === 'founder_annual' && founderRenewal.value) return true
   return offer.available
 }
@@ -293,8 +304,8 @@ function canBuy(offer) {
 function buttonLabel(offer) {
   if (lifetime.value) return t('plan.haveLifetime')
   if (!offer.available && !(offer.code === 'founder_annual' && founderRenewal.value)) return t('plan.soldOut')
-  if (isCurrent(offer)) return offer.code === 'monthly' ? t('plan.subscribed') : t('plan.renew')
-  return offer.code === 'monthly' ? t('plan.subscribe') : t('plan.buy')
+  if (offer.code === 'monthly') return subscribed.value ? t('plan.subscribed') : t('plan.subscribe')
+  return isCurrent(offer) ? t('plan.renew') : t('plan.buy')
 }
 
 async function load() {
@@ -339,7 +350,19 @@ async function startTrial() {
 
 const selling = PRO_SALES === 'web'
 
-onMounted(() => { if (selling) load() })
+// Voltou do Mercado Pago pelo histórico: o navegador pode devolver a tela como
+// estava, com o botão girando (https://web.dev/articles/bfcache)
+function onPageShow(event) {
+  if (!event.persisted) return
+  busy.value = ''
+  if (isAuthenticated.value) refresh().catch(() => { /* fica o plano que já estava na tela */ })
+}
+
+onMounted(() => {
+  if (selling) load()
+  window.addEventListener('pageshow', onPageShow)
+})
+onBeforeUnmount(() => window.removeEventListener('pageshow', onPageShow))
 </script>
 
 <style scoped>
@@ -474,6 +497,13 @@ onMounted(() => { if (selling) load() })
 
 .offer-button {
   width: 100%;
+}
+
+.switch-note {
+  margin: var(--space-4) 0 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
 }
 
 .trial {

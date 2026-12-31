@@ -507,6 +507,11 @@
       "renews": "Renews on {date}.",
       "canceledUntil": "Cancelled. Valid until {date}.",
       "until": "Valid until {date}.",
+      "untilThen": "Valid until {date}. Then, {name} until {end}.",
+      "untilScheduled": "Valid until {date}. Then it continues on the monthly plan.",
+      "overdue": "The charge due on {date} has not been approved yet. Pro lasts until {end}.",
+      "overdueEnded": "The charge due on {date} was not approved. You can cancel or subscribe again with another card.",
+      "processing": "Card authorized. Pro starts with the first charge.",
       "ended": "Your Pro ended on {date}. What you saved in the Pro features stays visible; changing it needs Pro again.",
       "proNote": "Personalization and automatic backup are part of Pro. What you already chose or saved stays in place.",
       "trial": "Try Pro for 14 days",
@@ -526,9 +531,25 @@
         "pending": "in progress"
       },
       "cancel": "Cancel subscription",
-      "cancelHelp": "Pro lasts until the end of the paid month.",
       "cancelTitle": "Cancel the subscription?",
-      "cancelMessage": "There will be no new charges. Your Pro lasts until {date}, and your data stays saved after that.",
+      "cancelStates": {
+        "active": {
+          "help": "Pro lasts until the end of the paid month.",
+          "message": "There will be no new charges. Your Pro lasts until {date}, and your data stays saved after that."
+        },
+        "scheduled": {
+          "help": "The first charge is on {date}.",
+          "message": "The charge on {date} will not be made. The Pro you already have stays valid."
+        },
+        "overdue": {
+          "help": "Mercado Pago will still try to charge again.",
+          "message": "Mercado Pago stops trying to charge. Since the month from {date} was not paid, the monthly Pro ends now."
+        },
+        "processing": {
+          "help": "Waiting for the first charge.",
+          "message": "Mercado Pago will make no new charges."
+        }
+      },
       "cancelConfirm": "Cancel subscription",
       "keep": "Keep",
       "canceled": "Subscription cancelled. Pro lasts until {date}.",
@@ -1526,6 +1547,7 @@
     "CHECKOUT_NOT_FOUND": "Purchase not found.",
     "SUBSCRIPTION_ACTIVE": "You already have an active monthly subscription.",
     "SUBSCRIPTION_NOT_FOUND": "You have no active monthly subscription.",
+    "SUBSCRIPTION_STOP_FAILED": "We could not cancel the subscription right now. Try again in a moment.",
     "PRO_GRANT_KIND_INVALID": "Invalid Pro type.",
     "PRO_GRANT_DAYS_INVALID": "Invalid length: from {min} to {max} days.",
     "ENTITLEMENT_NOT_FOUND": "Pro not found.",
@@ -2617,6 +2639,8 @@
     "subscribed": "Your current subscription",
     "haveLifetime": "You already have lifetime",
     "currentUntil": "Your plan: {name}, until {date}.",
+    "currentRenews": "Your plan: {name}, renews on {date}.",
+    "switchNote": "If you buy another plan, the monthly subscription stops renewing. The month you already paid stays valid.",
     "trialText": "Want to try it first? The free trial lasts 14 days, with no card and no automatic charge.",
     "trialButton": "Try 14 days free",
     "finePrint": "Payments by Mercado Pago. Librishelf never receives your card details. By buying, you accept the {terms}, including the renewal and refund rules: you can withdraw within 7 days and get your money back.",
@@ -2725,6 +2749,13 @@
     "toAccount": "Go to Account",
     "activeLifetime": "Your lifetime Pro is active. It lasts for as long as the service exists.",
     "activeUntil": "Your Pro is active until {date}.",
+    "activeRenews": "Your Pro is active. The next charge is on {date}.",
+    "activeLater": "This plan starts on {date}, when the current one ends, and lasts until {end}.",
+    "scheduledFrom": "Nothing was charged now. The first charge is on {date}, when the Pro you already have ends.",
+    "subscription": {
+      "processing": "The card was authorized. Pro is turned on when the first charge is approved.",
+      "rejected": "The card was not approved. You can try again with another card or buy the annual plan with Pix."
+    },
     "pendingUntil": "As soon as the payment is approved, Pro is turned on. You can pay until {date}.",
     "slow": "This is taking longer than usual. When the payment is confirmed, you get an email and Pro shows up in Account.",
     "states": {
@@ -2743,6 +2774,10 @@
       "waiting": {
         "title": "Waiting for the payment",
         "body": "We have not received the payment for this purchase yet."
+      },
+      "scheduled": {
+        "title": "Subscription confirmed",
+        "body": "The first charge is made when the Pro you already have ends."
       },
       "active": {
         "title": "Payment confirmed",
